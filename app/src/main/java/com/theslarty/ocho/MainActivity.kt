@@ -13,8 +13,12 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
 
+    private lateinit var sdata : DataManager
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        sdata = DataManager()
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)

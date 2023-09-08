@@ -1,18 +1,19 @@
 package com.theslarty.ocho.ui.home
 
 import android.os.Bundle
+import android.os.Environment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ArrayAdapter
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
-
-import android.widget.ArrayAdapter
-import android.widget.ListView
 import com.theslarty.ocho.MainActivity
-
 import com.theslarty.ocho.databinding.FragmentHomeBinding
+import android.provider.MediaStore
+import java.io.File
+
 
 class HomeFragment : Fragment() {
 
@@ -36,33 +37,38 @@ class HomeFragment : Fragment() {
         val textView: TextView = binding.textHome
         val textView2: TextView = binding.textHome2
 
-
         homeViewModel.text.observe(viewLifecycleOwner) {
             textView.text = "suckit"
             textView2.text = "suckit2"
         }
 
+        val items = mutableListOf<String>()
+        items.add("one")
+        items.add("two")
+        items.add("three")
+
+        var downloadFolder = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
+
+
+/
+        if (downloadFolder != null) {
+            items.add(downloadFolder.toString())
+        };
+
         // use arrayadapter and define an array
         val arrayAdapter: ArrayAdapter<*>
-        val users = arrayOf(
-            "Virat Kohli", "Rohit Sharma", "Steve Smith",
-            "Kane Williamson", "Ross Taylor"
-        )
-
-//        val adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1,listOf("car", "plane"))
-
-
-        // access the listView from xml file
-//        var mListView = binding.userlist
-//        arrayAdapter = ArrayAdapter(this,
-//            android.R.layout.textView, users)
-//        mListView.adapter = arrayAdapter
-
         val context = context as MainActivity
-//        val centerlist = resources.getStringArray(R.array.region1)
+
+
+        if (downloadFolder != null) {
+            downloadFolder.walkTopDown().forEach {
+                println(it)
+                items.add(it.toString())
+            }
+        }
 
         val lv = binding.userlist //context.findViewById(android.R.id.userlist) as ListView
-        val adapter = ArrayAdapter(context, android.R.layout.simple_list_item_1, users)
+        val adapter = ArrayAdapter(context, android.R.layout.simple_list_item_1, items.toTypedArray())
         lv.adapter = adapter
 
 
