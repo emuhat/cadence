@@ -26,6 +26,12 @@
         android:textAlignment="center"
         android:textSize="50sp" />
 
+    <Button
+        android:id="@+id/derp_button"
+        android:layout_height="wrap_content"
+        android:layout_width="wrap_content"
+        android:text="derp" />
+
     <ListView
         android:id="@+id/userlist"
         android:layout_width="match_parent"
