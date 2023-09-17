@@ -1,6 +1,7 @@
 package com.theslarty.ocho.ui.home
 
 import android.R.attr.button
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -13,6 +14,8 @@ import androidx.lifecycle.ViewModelProvider
 import com.theslarty.ocho.MainActivity
 import com.theslarty.ocho.databinding.FragmentHomeBinding
 import android.os.Environment
+import android.widget.Toast
+import androidx.core.content.ContextCompat
 
 class HomeFragment : Fragment() {
 
@@ -44,16 +47,25 @@ class HomeFragment : Fragment() {
         derpButton.setOnClickListener(View.OnClickListener {
             // Code here executes on main thread after user presses button
 
-
+            _items.clear()
             _items.add("four")
+
+            if (ContextCompat.checkSelfPermission(context,
+                    android.Manifest.permission.READ_MEDIA_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                val toast = Toast.makeText(context, "Yes permission granted!", Toast.LENGTH_SHORT) // in Activity
+                toast.show()
+            }
+            else
+            {
+                val toast = Toast.makeText(context, "NO permission granted.", Toast.LENGTH_SHORT) // in Activity
+                toast.show()
+            }
+
 
             var downloadFolder = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
 
             if (downloadFolder != null) {
                 _items.add(downloadFolder.toString())
-            };
-
-            if (downloadFolder != null) {
                 downloadFolder.walkTopDown().forEach {
                     println(it)
                     _items.add(it.toString())
