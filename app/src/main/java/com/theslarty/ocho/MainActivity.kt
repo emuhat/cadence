@@ -2,6 +2,7 @@ package com.theslarty.ocho
 
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.util.Log
 import android.widget.Toast
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import androidx.appcompat.app.AppCompatActivity
@@ -16,12 +17,12 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
 
-    private lateinit var sdata : DataManager
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        sdata = DataManager()
+        Log.d("LIZARD", "PreDBInit")
+        DataManager.shared = DataManager(this)
+        Log.d("LIZARD", "PostDBInit")
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
