@@ -15,6 +15,7 @@ import com.theslarty.ocho.MainActivity
 import com.theslarty.ocho.databinding.FragmentHomeBinding
 import android.os.Environment
 import android.widget.Toast
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 
 class HomeFragment : Fragment() {
@@ -57,8 +58,19 @@ class HomeFragment : Fragment() {
             }
             else
             {
-                val toast = Toast.makeText(context, "NO permission granted.", Toast.LENGTH_SHORT) // in Activity
-                toast.show()
+//                val toast = Toast.makeText(context, "NO permission granted.", Toast.LENGTH_SHORT) // in Activity
+//                toast.show()
+
+                if (ActivityCompat.shouldShowRequestPermissionRationale(context,
+                        android.Manifest.permission.READ_MEDIA_AUDIO))
+                {
+                    ActivityCompat.requestPermissions(context, arrayOf(android.Manifest.permission.READ_MEDIA_AUDIO), 1)
+                }
+                else
+                {
+                    ActivityCompat.requestPermissions(context, arrayOf(android.Manifest.permission.READ_MEDIA_AUDIO), 1)
+                }
+
             }
 
 
