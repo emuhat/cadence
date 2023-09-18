@@ -11,7 +11,6 @@ import android.view.ViewGroup
 import com.theslarty.ocho.DataManager
 import com.theslarty.ocho.R
 import com.theslarty.ocho.Song
-import com.theslarty.ocho.ui.songlist.PlaceholderContent
 import java.util.ArrayList
 
 /**

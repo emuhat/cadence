@@ -6,7 +6,6 @@ import android.view.ViewGroup
 import android.widget.TextView
 import com.theslarty.ocho.Song
 
-import com.theslarty.ocho.ui.songlist.PlaceholderContent.PlaceholderItem
 import com.theslarty.ocho.databinding.SongItemBinding
 
 /**
@@ -26,13 +25,12 @@ class SongItemRecyclerViewAdapter(
                 false
             )
         )
-
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = values[position]
         holder.idView.text = item.id.toString()
-        holder.contentView.text = item.filename
+        holder.contentView.text = item.title
     }
 
     override fun getItemCount(): Int = values.size
