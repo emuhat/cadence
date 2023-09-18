@@ -10,16 +10,36 @@ class DBHelper(context: Context, name: String?,
                   factory: SQLiteDatabase.CursorFactory?, version: Int)
     : SQLiteOpenHelper(context, DATABASE_NAME, factory, DATABASE_VERSION) {
 
+    companion object {
+        private val DATABASE_VERSION = 1
+        private val DATABASE_NAME = "ochoDB.db"
+        val TABLE_SONGS = "songs"
+
+        val COLUMN_ID = "_id"
+        val COLUMN_SONG_TITLE = "title"
+        val COLUMN_SONG_FILENAME = "filename"
+        val INDEX_SONGS_FILENAME = "idx_songs_filename"
+    }
+
     override fun onCreate(db: SQLiteDatabase) {
 
         Log.d("LIZARD", "DBHelper onCreate A")
 
-        val CREATE_PRODUCTS_TABLE = ("CREATE TABLE "
+        val CREATE_SONGS_TABLE = ("CREATE TABLE "
                 + TABLE_SONGS + "("
                 + COLUMN_ID + " INTEGER PRIMARY KEY,"
-                + COLUMN_TITLE + " TEXT"
+                + COLUMN_SONG_TITLE + " TEXT,"
+                + COLUMN_SONG_FILENAME + " TEXT"
                 + ")")
-        db.execSQL(CREATE_PRODUCTS_TABLE)
+        Log.d("LIZARD", CREATE_SONGS_TABLE)
+        db.execSQL(CREATE_SONGS_TABLE)
+
+
+        val CREATE_SONGS_FILENAME_INDEX = ("CREATE UNIQUE INDEX "
+                + INDEX_SONGS_FILENAME + " ON "
+                + TABLE_SONGS + "(" + COLUMN_SONG_FILENAME + ")")
+        Log.d("LIZARD", CREATE_SONGS_FILENAME_INDEX)
+        db.execSQL(CREATE_SONGS_FILENAME_INDEX)
 
         Log.d("LIZARD", "DBHelper onCreate B")
     }
@@ -28,14 +48,22 @@ class DBHelper(context: Context, name: String?,
                            newVersion: Int) {
 
         Log.d("LIZARD", "DBHelper onUpgrade")
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_SONGS)
-        onCreate(db)
+
+//        // Kill the filename index
+//        db.execSQL("DROP INDEX IF EXISTS " + INDEX_SONGS_FILENAME)
+//
+//        //
+//        db.execSQL("DROP TABLE IF EXISTS " + TABLE_SONGS)
+
+
+
+        nuke()      // long term this is a very bad idea
     }
 
     fun addSong(song: Song) {
 
         val values = ContentValues()
-        values.put(COLUMN_TITLE, song.title)
+        values.put(COLUMN_SONG_TITLE, song.title)
 
         val db = this.writableDatabase
 
@@ -49,21 +77,16 @@ class DBHelper(context: Context, name: String?,
 
         val db = this.writableDatabase
 
+        // Kill the filename index
+        db.execSQL("DROP INDEX IF EXISTS " + INDEX_SONGS_FILENAME)
+
+        // kill the songs table
         val CREATE_PRODUCTS_TABLE = ("DROP TABLE " + TABLE_SONGS)
         db.execSQL(CREATE_PRODUCTS_TABLE)
 
         this.onCreate(db)
 
         Log.d("LIZARD", "DBHelper nuke done")
-    }
-
-    companion object {
-        private val DATABASE_VERSION = 1
-        private val DATABASE_NAME = "ochoDB.db"
-        val TABLE_SONGS = "songs"
-
-        val COLUMN_ID = "_id"
-        val COLUMN_TITLE = "title"
     }
 }
 class DataManager(context: Context) {
