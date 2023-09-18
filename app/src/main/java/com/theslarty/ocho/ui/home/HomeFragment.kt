@@ -2,6 +2,8 @@ package com.theslarty.ocho.ui.home
 
 import android.R.attr.button
 import android.content.pm.PackageManager
+import android.media.MediaMetadata.METADATA_KEY_ALBUM
+import android.media.MediaMetadataRetriever
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -46,10 +48,20 @@ class HomeFragment : Fragment() {
         val textView2: TextView = binding.textHome2
         val derpButton: Button = binding.derpButton
         val nukeButton: Button = binding.nukeButton
+        val checkButton: Button = binding.checkButton
 
         val context = context as MainActivity
 
 
+
+        checkButton.setOnClickListener(View.OnClickListener {
+            val toast = Toast.makeText(context, "CHECK.", Toast.LENGTH_SHORT) // in Activity
+            toast.show()
+
+            Log.d("LIZARD", "PreCheck")
+            DataManager.shared.db.countSongs()
+            Log.d("LIZARD", "PostCheck")
+        })
 
 
         nukeButton.setOnClickListener(View.OnClickListener {
@@ -94,7 +106,44 @@ class HomeFragment : Fragment() {
                 _items.add(downloadFolder.toString())
                 downloadFolder.walkTopDown().forEach {
                     println(it)
-                    _items.add(it.toString())
+
+                    if (it.isDirectory())
+                    {
+                        return@forEach
+                    }
+
+                    try
+                    {
+                        var mmr = MediaMetadataRetriever()
+                        mmr.setDataSource(it.toString())
+                        var title = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
+                        Log.d("LIZARD", "title "  + title)
+
+                        DataManager.shared.db.addSong( Song(title, it.toString()) )
+                    }
+                    catch(e: Throwable)
+                    {
+
+                    }
+
+
+                    var pathStr = it.toString().lowercase()
+
+                    var dotIndex = pathStr.lastIndexOf(".")
+                    if (dotIndex == -1) {
+                        return@forEach
+                    }
+
+
+
+                    var extension = pathStr.substring(dotIndex)
+                    if (extension != ".mp3") {
+                        return@forEach
+                    }
+
+                    Log.d("LIZARD", "ext "  + extension)
+
+                    _items.add(pathStr)
                 }
             }
 

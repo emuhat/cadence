@@ -24,9 +24,10 @@ class MainActivity : AppCompatActivity() {
         DataManager.shared = DataManager(this)
         Log.d("LIZARD", "PostDBInit")
 
-        Log.d("LIZARD", "PreSong")
-        DataManager.shared.db.addSong( Song("Cool song bro") )
-        Log.d("LIZARD", "PostSong")
+//        Log.d("LIZARD", "PreSong")
+//        DataManager.shared.db.addSong( Song("Cool song bro", "one.two/three") )
+//        DataManager.shared.db.countSongs()
+//        Log.d("LIZARD", "PostSong")
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
