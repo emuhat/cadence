@@ -20,9 +20,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        Log.d("LIZARD", "PreDBInit")
         DataManager.shared = DataManager(this)
-        Log.d("LIZARD", "PostDBInit")
 
 //        Log.d("LIZARD", "PreSong")
 //        DataManager.shared.db.addSong( Song("Cool song bro", "one.two/three") )

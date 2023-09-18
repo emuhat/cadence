@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import com.theslarty.ocho.DataManager
 import com.theslarty.ocho.Song
 
 import com.theslarty.ocho.databinding.SongItemBinding
@@ -31,11 +32,13 @@ class SongItemRecyclerViewAdapter(
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        val item = values[position]
-        holder.idView.text = item.title
+        val song = values[position]
+        holder.idView.text = song.title
         holder.contentView.text = "artist"
         holder.layout.setOnClickListener {
             Log.d("LIZARD", "Clicked!!! " + position)
+
+            DataManager.shared.songPlayer.playSong(song)
         }
     }
 
