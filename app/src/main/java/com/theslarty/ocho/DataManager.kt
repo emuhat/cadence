@@ -78,6 +78,20 @@ class DBHelper(context: Context, name: String?,
         Log.d("LIZARD", "DBHelper addSong " + song.filename + ret)
     }
 
+    fun doesSongExistAtPath(path: String): Boolean {
+        val db = this.writableDatabase
+        val query =
+            "SELECT EXISTS(SELECT $COLUMN_SONG_FILENAME FROM $TABLE_SONGS WHERE $COLUMN_SONG_FILENAME=?)"
+
+        db.rawQuery(query, arrayOf(path)).use { // .use requires API 16
+            if (it.moveToFirst()) {
+                return if (it.getInt(0) > 0) true else false
+            }
+        }
+
+        return false
+    }
+
     fun countSongs(): MutableList<Song>
     {
         val ret = arrayListOf<Song>()

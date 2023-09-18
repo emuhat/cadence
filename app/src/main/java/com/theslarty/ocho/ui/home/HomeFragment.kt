@@ -112,6 +112,13 @@ class HomeFragment : Fragment() {
                         return@forEach
                     }
 
+                    var pathStr = it.toString()
+
+                    if (DataManager.shared.db.doesSongExistAtPath(pathStr))
+                    {
+                        return@forEach
+                    }
+
                     try
                     {
                         var mmr = MediaMetadataRetriever()
@@ -119,31 +126,13 @@ class HomeFragment : Fragment() {
                         var title = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
                         Log.d("LIZARD", "title "  + title)
 
-                        DataManager.shared.db.addSong( Song(title, it.toString()) )
+                        DataManager.shared.db.addSong( Song(title, pathStr) )
+                        _items.add(pathStr)
                     }
                     catch(e: Throwable)
                     {
-
                     }
 
-
-                    var pathStr = it.toString().lowercase()
-
-                    var dotIndex = pathStr.lastIndexOf(".")
-                    if (dotIndex == -1) {
-                        return@forEach
-                    }
-
-
-
-                    var extension = pathStr.substring(dotIndex)
-                    if (extension != ".mp3") {
-                        return@forEach
-                    }
-
-                    Log.d("LIZARD", "ext "  + extension)
-
-                    _items.add(pathStr)
                 }
             }
 
