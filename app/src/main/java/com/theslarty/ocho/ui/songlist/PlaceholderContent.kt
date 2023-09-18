@@ -21,11 +21,11 @@ object PlaceholderContent {
      */
     val ITEM_MAP: MutableMap<String, PlaceholderItem> = HashMap()
 
-    private val COUNT = 25
+//    private val COUNT = 25
 
     init {
         // Add some sample items.
-        for (i in 1..COUNT) {
+        for (i in 1..10) {
             addItem(createPlaceholderItem(i))
         }
     }

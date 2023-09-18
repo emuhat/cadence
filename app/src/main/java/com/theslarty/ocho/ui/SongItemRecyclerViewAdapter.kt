@@ -4,6 +4,7 @@ import androidx.recyclerview.widget.RecyclerView
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.TextView
+import com.theslarty.ocho.Song
 
 import com.theslarty.ocho.ui.songlist.PlaceholderContent.PlaceholderItem
 import com.theslarty.ocho.databinding.SongItemBinding
@@ -13,7 +14,7 @@ import com.theslarty.ocho.databinding.SongItemBinding
  * TODO: Replace the implementation with code for your data type.
  */
 class SongItemRecyclerViewAdapter(
-    private val values: List<PlaceholderItem>
+    private val values: List<Song>
 ) : RecyclerView.Adapter<SongItemRecyclerViewAdapter.ViewHolder>() {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -30,8 +31,8 @@ class SongItemRecyclerViewAdapter(
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = values[position]
-        holder.idView.text = item.id
-        holder.contentView.text = item.content
+        holder.idView.text = item.id.toString()
+        holder.contentView.text = item.filename
     }
 
     override fun getItemCount(): Int = values.size

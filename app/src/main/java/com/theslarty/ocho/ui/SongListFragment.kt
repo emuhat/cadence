@@ -8,8 +8,11 @@ import androidx.recyclerview.widget.RecyclerView
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import com.theslarty.ocho.DataManager
 import com.theslarty.ocho.R
+import com.theslarty.ocho.Song
 import com.theslarty.ocho.ui.songlist.PlaceholderContent
+import java.util.ArrayList
 
 /**
  * A fragment representing a list of Items.
@@ -17,6 +20,7 @@ import com.theslarty.ocho.ui.songlist.PlaceholderContent
 class SongListFragment : Fragment() {
 
     private var columnCount = 1
+    private var SONG_ITEMS: MutableList<Song> = ArrayList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -24,6 +28,8 @@ class SongListFragment : Fragment() {
         arguments?.let {
             columnCount = it.getInt(ARG_COLUMN_COUNT)
         }
+
+        SONG_ITEMS = DataManager.shared.db.countSongs()
     }
 
     override fun onCreateView(
@@ -39,7 +45,7 @@ class SongListFragment : Fragment() {
                     columnCount <= 1 -> LinearLayoutManager(context)
                     else -> GridLayoutManager(context, columnCount)
                 }
-                adapter = SongItemRecyclerViewAdapter(PlaceholderContent.ITEMS)
+                adapter = SongItemRecyclerViewAdapter(SONG_ITEMS)
             }
         }
         return view

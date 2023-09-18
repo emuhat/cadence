@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase.CONFLICT_IGNORE
 import android.util.Log
+import java.util.ArrayList
 
 class DBHelper(context: Context, name: String?,
                   factory: SQLiteDatabase.CursorFactory?, version: Int)
@@ -77,8 +78,10 @@ class DBHelper(context: Context, name: String?,
         Log.d("LIZARD", "DBHelper addSong " + song.filename + ret)
     }
 
-    fun countSongs()
+    fun countSongs(): MutableList<Song>
     {
+        val ret = arrayListOf<Song>()
+
         val query =
         "SELECT $COLUMN_ID, $COLUMN_SONG_TITLE, $COLUMN_SONG_FILENAME FROM $TABLE_SONGS"
 
@@ -90,18 +93,20 @@ class DBHelper(context: Context, name: String?,
 
         Log.d("LIZARD", "Count START")
         while (cursor.moveToNext()) {
-            val id = Integer.parseInt(cursor.getString(0))
+            val id = cursor.getInt(0)
             val title = cursor.getString(1)
             val filename = cursor.getString(2)
             product = Song(id, title, filename)
             Log.d("LIZARD", filename)
 
-
+            ret.add(Song(id, title, filename))
         }
         cursor.close()
         Log.d("LIZARD", "Count END")
 
         db.close()
+
+        return ret
     }
 
     fun nuke()
