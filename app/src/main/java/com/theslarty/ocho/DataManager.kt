@@ -14,8 +14,8 @@ class DBHelper(context: Context, name: String?,
 
         Log.d("LIZARD", "DBHelper onCreate A")
 
-        val CREATE_PRODUCTS_TABLE = ("CREATE TABLE " +
-                TABLE_PRODUCTS + "("
+        val CREATE_PRODUCTS_TABLE = ("CREATE TABLE "
+                + TABLE_SONGS + "("
                 + COLUMN_ID + " INTEGER PRIMARY KEY,"
                 + COLUMN_TITLE + " TEXT"
                 + ")")
@@ -28,21 +28,35 @@ class DBHelper(context: Context, name: String?,
                            newVersion: Int) {
 
         Log.d("LIZARD", "DBHelper onUpgrade")
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_PRODUCTS)
+        db.execSQL("DROP TABLE IF EXISTS " + TABLE_SONGS)
         onCreate(db)
     }
 
+    fun addSong(song: Song) {
+
+        val values = ContentValues()
+        values.put(COLUMN_TITLE, song.title)
+
+        val db = this.writableDatabase
+
+        db.insert(TABLE_SONGS, null, values)
+        db.close()
+    }
+
     companion object {
-        private val DATABASE_VERSION = 2
+        private val DATABASE_VERSION = 1
         private val DATABASE_NAME = "ochoDB.db"
-        val TABLE_PRODUCTS = "songs"
+        val TABLE_SONGS = "songs"
 
         val COLUMN_ID = "_id"
         val COLUMN_TITLE = "title"
     }
 }
 class DataManager(context: Context) {
-//    ...
+
+    val db = DBHelper(context, null, null, 1)
+
+    //    ...
     companion object {
         lateinit var shared: DataManager
     }
