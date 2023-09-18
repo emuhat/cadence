@@ -14,9 +14,12 @@ import androidx.lifecycle.ViewModelProvider
 import com.theslarty.ocho.MainActivity
 import com.theslarty.ocho.databinding.FragmentHomeBinding
 import android.os.Environment
+import android.util.Log
 import android.widget.Toast
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import com.theslarty.ocho.DataManager
+import com.theslarty.ocho.Song
 
 class HomeFragment : Fragment() {
 
@@ -42,35 +45,46 @@ class HomeFragment : Fragment() {
         val textView: TextView = binding.textHome
         val textView2: TextView = binding.textHome2
         val derpButton: Button = binding.derpButton
+        val nukeButton: Button = binding.nukeButton
 
         val context = context as MainActivity
 
+
+
+
+        nukeButton.setOnClickListener(View.OnClickListener {
+                val toast = Toast.makeText(context, "NUKE.", Toast.LENGTH_SHORT) // in Activity
+                toast.show()
+
+            Log.d("LIZARD", "PreNuke")
+            DataManager.shared.db.nuke()
+            Log.d("LIZARD", "PostNuke")
+        })
+
+
         derpButton.setOnClickListener(View.OnClickListener {
-            // Code here executes on main thread after user presses button
 
             _items.clear()
             _items.add("four")
 
             if (ContextCompat.checkSelfPermission(context,
-                    android.Manifest.permission.READ_MEDIA_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                val toast = Toast.makeText(context, "Yes permission granted!", Toast.LENGTH_SHORT) // in Activity
-                toast.show()
+                    android.Manifest.permission.READ_MEDIA_AUDIO) == PackageManager.PERMISSION_GRANTED)
+            {
             }
             else
             {
 //                val toast = Toast.makeText(context, "NO permission granted.", Toast.LENGTH_SHORT) // in Activity
 //                toast.show()
 
-                if (ActivityCompat.shouldShowRequestPermissionRationale(context,
-                        android.Manifest.permission.READ_MEDIA_AUDIO))
-                {
+//                if (ActivityCompat.shouldShowRequestPermissionRationale(context,
+//                        android.Manifest.permission.READ_MEDIA_AUDIO))
+//                {
+//                    ActivityCompat.requestPermissions(context, arrayOf(android.Manifest.permission.READ_MEDIA_AUDIO), 1)
+//                }
+//                else
+//                {
                     ActivityCompat.requestPermissions(context, arrayOf(android.Manifest.permission.READ_MEDIA_AUDIO), 1)
-                }
-                else
-                {
-                    ActivityCompat.requestPermissions(context, arrayOf(android.Manifest.permission.READ_MEDIA_AUDIO), 1)
-                }
-
+//                }
             }
 
 

@@ -30,7 +30,13 @@
         android:id="@+id/derp_button"
         android:layout_height="wrap_content"
         android:layout_width="wrap_content"
-        android:text="derp" />
+        android:text="Scan for songs" />
+
+    <Button
+        android:id="@+id/nuke_button"
+        android:layout_height="wrap_content"
+        android:layout_width="wrap_content"
+        android:text="Nuke DB" />
 
     <ListView
         android:id="@+id/userlist"

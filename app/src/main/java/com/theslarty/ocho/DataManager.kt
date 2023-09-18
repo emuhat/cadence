@@ -43,6 +43,20 @@ class DBHelper(context: Context, name: String?,
         db.close()
     }
 
+    fun nuke()
+    {
+        Log.d("LIZARD", "DBHelper nuke start")
+
+        val db = this.writableDatabase
+
+        val CREATE_PRODUCTS_TABLE = ("DROP TABLE " + TABLE_SONGS)
+        db.execSQL(CREATE_PRODUCTS_TABLE)
+
+        this.onCreate(db)
+
+        Log.d("LIZARD", "DBHelper nuke done")
+    }
+
     companion object {
         private val DATABASE_VERSION = 1
         private val DATABASE_NAME = "ochoDB.db"
