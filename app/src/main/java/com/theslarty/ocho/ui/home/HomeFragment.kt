@@ -27,8 +27,6 @@ class HomeFragment : Fragment() {
 
     private var _binding: FragmentHomeBinding? = null
 
-    private var _items = mutableListOf<String>()
-
     // This property is only valid between onCreateView and
     // onDestroyView.
     private val binding get() = _binding!!
@@ -48,20 +46,8 @@ class HomeFragment : Fragment() {
         val textView2: TextView = binding.textHome2
         val derpButton: Button = binding.derpButton
         val nukeButton: Button = binding.nukeButton
-        val checkButton: Button = binding.checkButton
 
         val context = context as MainActivity
-
-
-
-        checkButton.setOnClickListener(View.OnClickListener {
-            val toast = Toast.makeText(context, "CHECK.", Toast.LENGTH_SHORT) // in Activity
-            toast.show()
-
-            Log.d("LIZARD", "PreCheck")
-            DataManager.shared.db.countSongs()
-            Log.d("LIZARD", "PostCheck")
-        })
 
 
         nukeButton.setOnClickListener(View.OnClickListener {
@@ -75,9 +61,6 @@ class HomeFragment : Fragment() {
 
 
         derpButton.setOnClickListener(View.OnClickListener {
-
-            _items.clear()
-            _items.add("four")
 
             if (ContextCompat.checkSelfPermission(context,
                     android.Manifest.permission.READ_MEDIA_AUDIO) == PackageManager.PERMISSION_GRANTED)
@@ -103,7 +86,6 @@ class HomeFragment : Fragment() {
             var downloadFolder = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
 
             if (downloadFolder != null) {
-                _items.add(downloadFolder.toString())
                 downloadFolder.walkTopDown().forEach {
                     println(it)
 
@@ -127,7 +109,6 @@ class HomeFragment : Fragment() {
                         Log.d("LIZARD", "title "  + title)
 
                         DataManager.shared.db.addSong( Song(title, pathStr) )
-                        _items.add(pathStr)
                     }
                     catch(e: Throwable)
                     {
@@ -135,10 +116,6 @@ class HomeFragment : Fragment() {
 
                 }
             }
-
-            val lv = binding.userlist //context.findViewById(android.R.id.userlist) as ListView
-            val adapter = ArrayAdapter(context, android.R.layout.simple_list_item_1, _items.toTypedArray())
-            lv.adapter = adapter
         })
 
 
@@ -147,15 +124,6 @@ class HomeFragment : Fragment() {
             textView2.text = "suckit2"
         }
 
-        _items.add("one")
-        _items.add("two")
-        _items.add("three")
-
-
-
-        val lv = binding.userlist //context.findViewById(android.R.id.userlist) as ListView
-        val adapter = ArrayAdapter(context, android.R.layout.simple_list_item_1, _items.toTypedArray())
-        lv.adapter = adapter
 
         return root
     }

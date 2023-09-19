@@ -38,7 +38,7 @@ class SongItemRecyclerViewAdapter(
         holder.layout.setOnClickListener {
             Log.d("LIZARD", "Clicked!!! " + position)
 
-            DataManager.shared.songPlayer.playSong(song)
+            DataManager.shared.sessionPlayer.playSong(song)
         }
     }
 
