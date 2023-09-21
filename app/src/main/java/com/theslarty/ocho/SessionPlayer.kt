@@ -5,28 +5,57 @@ import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.PlaybackParams
 import android.net.Uri
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Looper
+import android.os.Message
 import android.util.Log
 import java.io.File
-import kotlin.properties.Delegates
 
-class SessionPlayer(context: Context)
+class SessionPlayer
 {
     class Notifications {
         var onPlaySong: ((Song) -> Unit)? = null
     }
 
+    private var _customHandler: CustomHandler
+    private var _handlerThread: HandlerThread
+    private var _mainThreadHandler: Handler
+
+    // MAIN THREAD stuff
+    var _context : Context
     private var _observers = mutableListOf<Notifications>()
 
-    var mediaPlayer = MediaPlayer()
-    var context = context
+    // SONG THREAD stuff
+    private lateinit var _mediaPlayer: MediaPlayer
 
-    fun addObserver(notifications: Notifications)
+    companion object
     {
-        _observers.add(notifications)
+        private const val PLAY_SONG_COMMAND = 0
     }
 
-    fun playSong(song: Song) {
-        Log.d("LIZARD", "PlaySong yo!!! " + song.title)
+    class CustomHandler(owner: SessionPlayer, looper: Looper): Handler(looper) {
+
+        var _owner = owner
+
+        override fun handleMessage(msg: Message) {
+            super.handleMessage(msg)
+//            Log.d("LIZARD", "Inside thread handle message " + msg.what)
+
+            if (msg.what == PLAY_SONG_COMMAND)
+            {
+                _owner.playSongInThread(msg.obj as Song)
+            }
+        }
+    }
+
+    private fun initMediaStuff() {
+        Log.d("LIZARD", "initMediaStuff()")
+        _mediaPlayer = MediaPlayer()
+    }
+
+    private fun playSongInThread(song: Song) {
+        Log.d("LIZARD", " ply song in thread " + song.filename)
 
         val file: File = File(song.filename)
         val uri: Uri = Uri.fromFile(file)
@@ -35,7 +64,12 @@ class SessionPlayer(context: Context)
 //        playbackParams.setSpeed(2.0f)
 
         try {
-            mediaPlayer.apply {
+            _mediaPlayer.apply {
+
+                if(isPlaying()){
+                    stop()
+                }
+
                 reset()
                 setAudioAttributes(
                     AudioAttributes.Builder()
@@ -43,23 +77,59 @@ class SessionPlayer(context: Context)
                         .setUsage(AudioAttributes.USAGE_MEDIA)
                         .build()
                 )
-                setDataSource(context, uri)
+                setDataSource(_context, uri)
                 prepare()
                 setPlaybackParams(playbackParams)
                 start()
-
-
-                _observers.forEach {
-                    if (it.onPlaySong != null)
-                    {
-                        it.onPlaySong?.let { it(song) }
-                    }
-                }
             }
         }
         catch(e: IllegalStateException)
         {
             Log.d("LIZARD", e.cause.toString())
+        }
+    }
+
+    fun addObserver(notifications: Notifications)
+    {
+        _observers.add(notifications)
+    }
+
+    constructor(context: Context) {
+        Log.d("LIZARD", "primary constructor")
+        _context = context
+
+        _mainThreadHandler = Handler()
+
+        var owner = this
+        _handlerThread = HandlerThread("").apply {
+            start()
+            _customHandler = CustomHandler(owner, looper)
+
+            // Make the thread init everything that needs to be initialized there
+            _customHandler.post(object : Runnable {
+                override fun run () {
+                    Log.d("LIZARD", "Init all the stuff in thread")
+
+                    owner.initMediaStuff()
+                }
+            })
+        }
+    }
+
+    fun playSong(song: Song) {
+        Log.d("LIZARD", "PlaySong yo!!! " + song.title)
+
+        _customHandler.obtainMessage().also { msg ->
+            msg.what = PLAY_SONG_COMMAND
+            _customHandler.sendMessage(msg)
+            msg.obj = song
+        }
+
+        _observers.forEach {
+            if (it.onPlaySong != null)
+            {
+                it.onPlaySong?.let { it(song) }
+            }
         }
     }
 }
