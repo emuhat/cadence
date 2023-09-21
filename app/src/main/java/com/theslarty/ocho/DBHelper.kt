@@ -77,7 +77,7 @@ class DBHelper(context: Context, name: String?,
     }
 
     fun doesSongExistAtPath(path: String): Boolean {
-        val db = this.writableDatabase
+        val db = this.readableDatabase
         val query =
             "SELECT EXISTS(SELECT $COLUMN_SONG_FILENAME FROM $TABLE_SONGS WHERE $COLUMN_SONG_FILENAME=?)"
 
@@ -97,7 +97,7 @@ class DBHelper(context: Context, name: String?,
         val query =
             "SELECT $COLUMN_ID, $COLUMN_SONG_TITLE, $COLUMN_SONG_FILENAME FROM $TABLE_SONGS"
 
-        val db = this.writableDatabase
+        val db = this.readableDatabase
 
         val cursor = db.rawQuery(query, null)
 
@@ -119,6 +119,29 @@ class DBHelper(context: Context, name: String?,
         db.close()
 
         return ret
+    }
+
+    fun randomSong() : Song?
+    {
+        Log.d("LIZARD", "Random Song")
+        val query =
+            "SELECT $COLUMN_ID, $COLUMN_SONG_TITLE, $COLUMN_SONG_FILENAME FROM $TABLE_SONGS ORDER BY RANDOM() LIMIT 1"
+
+        val db = this.readableDatabase
+        val cursor = db.rawQuery(query, null)
+        var product: Song? = null
+
+        if (cursor.moveToNext()) {
+            val id = cursor.getInt(0)
+            val title = cursor.getString(1)
+            val filename = cursor.getString(2)
+            Log.d("LIZARD", "Random Song filename " + filename)
+            var product = Song(id, title, filename)
+            Log.d("LIZARD", "Random Song product.filename " + product.filename)
+            return product
+        }
+
+        return null
     }
 
     fun nuke()

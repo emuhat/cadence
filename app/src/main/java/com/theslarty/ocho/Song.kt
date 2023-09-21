@@ -6,7 +6,6 @@ class Song {
     var filename: String
 
     constructor(title: String?, filename: String) {
-//        this.id = id
         this.title = title
         this.filename = filename
     }

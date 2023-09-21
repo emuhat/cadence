@@ -1,13 +1,19 @@
 package com.theslarty.ocho.ui.session_player
 
 import android.os.Bundle
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
 import android.widget.TextView
+import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
+import com.theslarty.ocho.DataManager
+import com.theslarty.ocho.SessionPlayer
 import com.theslarty.ocho.databinding.FragmentSessionPlayerBinding
+import com.theslarty.ocho.Song
 
 class SessionPlayerFragment : Fragment() {
 
@@ -27,11 +33,44 @@ class SessionPlayerFragment : Fragment() {
 
         _binding = FragmentSessionPlayerBinding.inflate(inflater, container, false)
         val root: View = binding.root
+        val playPauseButton: Button = binding.playPauseButton
 
         val textView: TextView = binding.textSessionPlayer
         sessionPlayerViewModel.text.observe(viewLifecycleOwner) {
             textView.text = it
         }
+
+
+
+
+        val onPlaySong : (Song) -> Unit = { song: Song ->
+//            Log.d("LIZARD", "SONG STARTED PLAYING FROM FRAGMENT " + song.filename)
+            textView.text = song.title
+        }
+
+        var notifications = SessionPlayer.Notifications()
+        notifications.onPlaySong = onPlaySong
+
+        var sessionPlayer = DataManager.shared.sessionPlayer
+        sessionPlayer.addObserver(notifications)
+
+
+        playPauseButton.setOnClickListener(View.OnClickListener {
+            var db = DataManager.shared.db
+            var song = db.randomSong()
+
+            if (song != null)
+            {
+                sessionPlayer.playSong(song)
+            }
+            else
+            {
+                val toast = Toast.makeText(context, "No Song!", Toast.LENGTH_SHORT) // in Activity
+                toast.show()
+            }
+        })
+
+
         return root
     }
 
