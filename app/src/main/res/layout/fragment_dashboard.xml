@@ -14,10 +14,16 @@
         android:layout_marginEnd="8dp"
         android:textAlignment="center" />
 
-    <fragment
-        android:id="@+id/foobar_thing"
-        android:name="com.theslarty.ocho.ui.SongListFragment"
+<!--    <fragment-->
+<!--        android:id="@+id/foobar_thing"-->
+<!--        android:name="com.theslarty.ocho.ui.SongListFragment"-->
+<!--        android:layout_width="match_parent"-->
+<!--        android:layout_height="wrap_content" />-->
+
+    <!-- creating a frame layout for displaying a child fragment -->
+    <FrameLayout
+        android:id="@+id/childFragmentContainer"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:layout_height="match_parent"/>
 
 </LinearLayout>
