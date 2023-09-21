@@ -2,5 +2,5 @@
     <string name="app_name">Ocho</string>
     <string name="title_home">Playlists</string>
     <string name="title_dashboard">Dashboard</string>
-    <string name="title_notifications">Notifications</string>
+    <string name="title_session_player">Player</string>
 </resources>
