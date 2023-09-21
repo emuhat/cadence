@@ -1,18 +1,28 @@
 package com.theslarty.ocho
 
+import android.util.Log
+
 class Song {
     var id: Int = -1
-    var title: String?
     var filename: String
+    var title: String?
+    var artist: String?
+    var album: String?
 
-    constructor(title: String?, filename: String) {
-        this.title = title
+    constructor(filename: String, title: String?, artist: String?, album: String?) {
         this.filename = filename
+        this.title = title
+        this.artist = artist
+        this.album = album
+
+//        Log.d("LIZARD", "init construct: " + title + " " + artist + " " + album)
     }
 
-    constructor(id: Int, title: String?, filename: String) {
+    constructor(id: Int, filename: String, title: String?, artist: String?, album: String?) {
         this.id = id
-        this.title = title
         this.filename = filename
+        this.title = title
+        this.artist = artist
+        this.album = album
     }
 }

@@ -34,7 +34,7 @@ class SongItemRecyclerViewAdapter(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val song = values[position]
         holder.idView.text = song.title
-        holder.contentView.text = "artist"
+        holder.contentView.text = song.artist + " " + song.album
         holder.layout.setOnClickListener {
             Log.d("LIZARD", "Clicked!!! " + position)
 

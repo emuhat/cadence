@@ -72,10 +72,10 @@ class SongScanner
 
                     var mmr = MediaMetadataRetriever()
                     mmr.setDataSource(it.toString())
-                    var title = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
-//                    Log.d("LIZARD", "title "  + title)
-
-                    DataManager.shared.db.addSong( Song(title, pathStr) )
+                    var title : String? = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
+                    var artist : String? = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
+                    var album : String? = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM)
+                    DataManager.shared.db.addSong( Song(pathStr, title, artist, album) )
 
                     numSongsFound += 1
 //                    _onSongFound(numSongsFound)

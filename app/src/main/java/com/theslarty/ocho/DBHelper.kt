@@ -16,8 +16,11 @@ class DBHelper(context: Context, name: String?,
         val TABLE_SONGS = "songs"
 
         val COLUMN_ID = "_id"
-        val COLUMN_SONG_TITLE = "title"
         val COLUMN_SONG_FILENAME = "filename"
+        val COLUMN_SONG_TITLE = "title"
+        val COLUMN_SONG_ARTIST = "artist"
+        val COLUMN_SONG_ALBUM = "album"
+
         val INDEX_SONGS_FILENAME = "idx_songs_filename"
     }
 
@@ -28,8 +31,10 @@ class DBHelper(context: Context, name: String?,
         val CREATE_SONGS_TABLE = ("CREATE TABLE "
                 + TABLE_SONGS + "("
                 + COLUMN_ID + " INTEGER PRIMARY KEY,"
-                + COLUMN_SONG_TITLE + " TEXT,"
-                + COLUMN_SONG_FILENAME + " TEXT"
+                + COLUMN_SONG_FILENAME + " TEXT, "
+                + COLUMN_SONG_TITLE + " TEXT, "
+                + COLUMN_SONG_ARTIST + " TEXT, "
+                + COLUMN_SONG_ALBUM + " TEXT "
                 + ")")
         Log.d("LIZARD", CREATE_SONGS_TABLE)
         db.execSQL(CREATE_SONGS_TABLE)
@@ -49,13 +54,8 @@ class DBHelper(context: Context, name: String?,
 
         Log.d("LIZARD", "DBHelper onUpgrade")
 
-//        // Kill the filename index
 //        db.execSQL("DROP INDEX IF EXISTS " + INDEX_SONGS_FILENAME)
-//
-//        //
 //        db.execSQL("DROP TABLE IF EXISTS " + TABLE_SONGS)
-
-
 
         nuke()      // long term this is a very bad idea
     }
@@ -67,6 +67,14 @@ class DBHelper(context: Context, name: String?,
         if (song.title != null)
         {
             values.put(COLUMN_SONG_TITLE, song.title)
+        }
+        if (song.artist != null)
+        {
+            values.put(COLUMN_SONG_ARTIST, song.artist)
+        }
+        if (song.album != null)
+        {
+            values.put(COLUMN_SONG_ALBUM, song.album)
         }
 
         val db = this.writableDatabase
@@ -95,23 +103,24 @@ class DBHelper(context: Context, name: String?,
         val ret = arrayListOf<Song>()
 
         val query =
-            "SELECT $COLUMN_ID, $COLUMN_SONG_TITLE, $COLUMN_SONG_FILENAME FROM $TABLE_SONGS"
+            "SELECT $COLUMN_ID, $COLUMN_SONG_FILENAME, $COLUMN_SONG_TITLE, $COLUMN_SONG_ARTIST, $COLUMN_SONG_ALBUM FROM $TABLE_SONGS"
+
+        Log.d("LIZARD", query)
 
         val db = this.readableDatabase
 
         val cursor = db.rawQuery(query, null)
 
-        var product: Song? = null
-
         Log.d("LIZARD", "Count START")
         while (cursor.moveToNext()) {
             val id = cursor.getInt(0)
-            val title = cursor.getString(1)
-            val filename = cursor.getString(2)
-            product = Song(id, title, filename)
-            Log.d("LIZARD", filename)
+            val filename = cursor.getString(1)
+            val title = cursor.getString(2)
+            val artist = cursor.getString(3)
+            val album = cursor.getString(4)
+            Log.d("LIZARD", filename + " " + title + " " + artist + " " + album)
 
-            ret.add(Song(id, title, filename))
+            ret.add(Song(id, filename, title, artist, album))
         }
         cursor.close()
         Log.d("LIZARD", "Count END")
@@ -125,7 +134,7 @@ class DBHelper(context: Context, name: String?,
     {
         Log.d("LIZARD", "Random Song")
         val query =
-            "SELECT $COLUMN_ID, $COLUMN_SONG_TITLE, $COLUMN_SONG_FILENAME FROM $TABLE_SONGS ORDER BY RANDOM() LIMIT 1"
+            "SELECT $COLUMN_ID, $COLUMN_SONG_FILENAME, $COLUMN_SONG_TITLE, $COLUMN_SONG_ARTIST, $COLUMN_SONG_ALBUM FROM $TABLE_SONGS ORDER BY RANDOM() LIMIT 1"
 
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)
@@ -133,10 +142,12 @@ class DBHelper(context: Context, name: String?,
 
         if (cursor.moveToNext()) {
             val id = cursor.getInt(0)
-            val title = cursor.getString(1)
-            val filename = cursor.getString(2)
+            val filename = cursor.getString(1)
+            val title = cursor.getString(2)
+            val artist = cursor.getString(3)
+            val album = cursor.getString(4)
             Log.d("LIZARD", "Random Song filename " + filename)
-            var product = Song(id, title, filename)
+            var product = Song(id, filename, title, artist, album)
             Log.d("LIZARD", "Random Song product.filename " + product.filename)
             return product
         }
