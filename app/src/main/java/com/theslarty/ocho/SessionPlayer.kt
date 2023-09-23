@@ -18,10 +18,11 @@ class SessionPlayer
         var onPlaySong: ((Song) -> Unit)? = null
     }
 
+    var metronome: Metronome
+
     private var _customHandler: CustomHandler
     private var _handlerThread: HandlerThread
     private var _mainThreadHandler: Handler
-    private var _metronome: Metronome
 
     // MAIN THREAD stuff
     var _context : Context
@@ -102,7 +103,7 @@ class SessionPlayer
         Log.d("LIZARD", "primary constructor")
         _context = context
 
-        _metronome = Metronome(_context)
+        metronome = Metronome(_context)
 
         _mainThreadHandler = Handler()
 
@@ -138,9 +139,5 @@ class SessionPlayer
                 it.onPlaySong?.let { it(song) }
             }
         }
-    }
-
-    fun startMetronome() {
-        _metronome.start()
     }
 }

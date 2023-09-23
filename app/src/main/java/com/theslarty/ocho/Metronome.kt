@@ -12,8 +12,14 @@ class Metronome
     private var _metronomeHandler: Handler
 
     private lateinit var _tickPlayer: MediaPlayer
+    private var _running = false
+    private var _period : Long = 120
+
+    val running get() = _running
 
     constructor(context: Context) {
+
+        setBPM(120)
 
         _tickPlayer = MediaPlayer.create(context, R.raw.tick)
 
@@ -23,13 +29,26 @@ class Metronome
         }
     }
 
+    fun setBPM(bpm: Int)
+    {
+        _period = (60000.0f / bpm.toFloat()).toLong()
+    }
+
+    fun stop()
+    {
+        _running = false
+    }
+
     fun start() {
-        val fBPM = Integer(120).toFloat()
-        val period = (60000.0f / fBPM).toLong()
+        _running = true
+
         _metronomeHandler.post(object : Runnable {
             override fun run () {
-                _tickPlayer.start()
-                _metronomeHandler.postDelayed(this, period)
+                if (_running)
+                {
+                    _tickPlayer.start()
+                    _metronomeHandler.postDelayed(this, _period)
+                }
             }
         })
     }
