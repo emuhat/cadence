@@ -8,7 +8,7 @@ import android.os.HandlerThread
 import android.util.Log
 
 
-class ToneGenerator {
+class Metronome {
     var sampleRate = 8000
     var sample: DoubleArray? = null
     var generatedSnd: ByteArray? = null
@@ -17,6 +17,7 @@ class ToneGenerator {
     var m_bStop = false
     var m_audioTrack: AudioTrack? = null
     var m_play_length = 1000 //in seconds
+
     @Synchronized
     fun stop() {
         m_bStop = true
@@ -45,12 +46,15 @@ class ToneGenerator {
                     m_audioTrack = AudioTrack(
                         AudioManager.STREAM_MUSIC,
                         sampleRate, AudioFormat.CHANNEL_OUT_MONO,
-                        AudioFormat.ENCODING_PCM_16BIT, 2 * sampleRate,
+                        AudioFormat.ENCODING_PCM_16BIT,
+                        4 * sampleRate,     // need to figure this out..
                         AudioTrack.MODE_STREAM
                     )
                     while (!m_bStop && m_play_length-- > 0) {
-                        genTone(iToneStep++)
+                        genTone()
                         m_audioTrack!!.write(generatedSnd!!, 0, generatedSnd!!.size)
+
+                        iToneStep++
                         if (iToneStep == 1) {
                             m_audioTrack!!.play()
                         }
@@ -65,17 +69,28 @@ class ToneGenerator {
         m_PlayThread!!.start()
     }
 
-    //Generate tone data for 1 seconds
     @Synchronized
-    fun genTone(iStep: Int) {
-        sample = DoubleArray(sampleRate)
-        for (i in 0 until sampleRate) {
-            sample!![i] = Math.sin(2 * Math.PI * (i + iStep * sampleRate) / (sampleRate / m_ifreq))
+    fun genTone() {
+
+        val toneSamples = 1000
+        val silenceSamples = 7000
+        val nSamples = toneSamples + silenceSamples
+
+        sample = DoubleArray(nSamples)
+
+        // gen sine wave
+        for (i in 0 until toneSamples) {
+            sample!![i] = Math.sin(2 * Math.PI * i / (sampleRate / m_ifreq))
+        }
+
+        // gen silence
+        for (i in toneSamples until toneSamples + silenceSamples) {
+            sample!![i] = 0.0
         }
 
         // convert to 16 bit pcm sound array
         // assumes the sample buffer is normalised.
-        generatedSnd = ByteArray(2 * sampleRate)
+        generatedSnd = ByteArray(2 * nSamples)
         var idx = 0
         for (dVal in sample!!) {
             // scale to maximum amplitude
@@ -88,163 +103,14 @@ class ToneGenerator {
 
     companion object {
         fun PlayTone(freq: Int, play_length: Int) {
-            val player = ToneGenerator()
+            val player = Metronome()
             player.m_ifreq = freq
             player.m_play_length = play_length
             player.play()
         }
     }
-}
 
-
-
-
-
-class AudioGenerator(private val sampleRate: Int) {
-    private var audioTrack: AudioTrack? = null
-    fun getSineWave(samples: Int, sampleRate: Int, frequencyOfTone: Double): DoubleArray {
-        val sample = DoubleArray(samples)
-        for (i in 0 until samples) {
-            sample[i] = Math.sin(2 * Math.PI * i / (sampleRate / frequencyOfTone))
-        }
-        return sample
-    }
-
-    fun get16BitPcm(samples: DoubleArray): ByteArray {
-        val generatedSound = ByteArray(2 * samples.size)
-        var index = 0
-        for (sample in samples) {
-            // scale to maximum amplitude
-            val maxSample = (sample * Short.MAX_VALUE).toInt().toShort()
-            // in 16 bit wav PCM, first byte is the low order byte
-            generatedSound[index++] = (maxSample.toInt() and 0x00ff).toByte()
-            generatedSound[index++] = (maxSample.toInt() and 0xff00 ushr 8).toByte()
-        }
-        return generatedSound
-    }
-
-    fun createPlayer() {
-        audioTrack = AudioTrack(
-            AudioManager.STREAM_MUSIC,
-            sampleRate, AudioFormat.CHANNEL_CONFIGURATION_MONO,
-            AudioFormat.ENCODING_PCM_16BIT, sampleRate,
-            AudioTrack.MODE_STREAM
-        )
-
-    }
-
-    fun startAudioTrack()
-    {
-        audioTrack!!.play()
-    }
-
-    fun writeSound(samples: DoubleArray) {
-        val generatedSnd = get16BitPcm(samples)
-        audioTrack!!.write(generatedSnd, 0, generatedSnd.size)
-    }
-
-    fun destroyAudioTrack() {
-        audioTrack!!.stop()
-        audioTrack!!.release()
-    }
-}
-
-
-class Metronome
-{
-
-    private var tone = ToneGenerator()
-
-//    private val bpm = 0.0
-//    private val beat = 0
-//    private val noteValue = 0
-//    private var silence = 0
-//
-//    private val beatSound = 0.0
-//    private val sound = 0.0
-//    private val tick = 1000 // samples of tick
-//
-//
-//    private var play = true
-//
-//    private val audioGenerator = AudioGenerator(8000)
-//
-//    lateinit var _handlerThread : HandlerThread
-//    lateinit var _handler : Handler
-
-    init {
-
-    }
-
-    init {
-
-//        _handlerThread = HandlerThread("").apply {
-//            start()
-//            _handler = Handler(looper)
-//            // Make the thread init everything that needs to be initialized there
-//            _handler.post(object : Runnable {
-//                override fun run () {
-//                    Log.d("LIZARD", "Init all the stuff in metro thread")
-//                    audioGenerator.createPlayer()
-//                }
-//            })
-//        }
-    }
-//
-//    fun calcSilence() {
-//        silence = (60 / bpm * 8000 - tick).toInt()
-//    }
-//
     fun setBPM(bpm: Int)
     {
     }
-//
-    fun superPlay()
-    {
-        tone.play()
-    }
-//
-//    fun play() {
-//        Log.d("LIZARD", "zero")
-//        audioGenerator.startAudioTrack()
-//        Log.d("LIZARD", "a")
-//        calcSilence()
-//        Log.d("LIZARD", "b")
-//        val tick = audioGenerator.getSineWave(tick, 8000, beatSound)
-//        Log.d("LIZARD", "c")
-//        val tock = audioGenerator.getSineWave(this.tick, 8000, sound)
-//        Log.d("LIZARD", "d")
-//        val silence = 0.0
-//        val sound = DoubleArray(8000)
-//        Log.d("LIZARD", "e")
-//        var t = 0
-//        var s = 0
-//        var b = 0
-//        Log.d("LIZARD", "f")
-//        do {
-//            var i = 0
-//            while (i < sound.size && play) {
-//                if (t < this.tick) {
-//                    if (b == 0) sound[i] = tock[t] else sound[i] = tick[t]
-//                    t++
-//                } else {
-//                    sound[i] = silence
-//                    s++
-//                    if (s >= this.silence) {
-//                        t = 0
-//                        s = 0
-//                        b++
-//                        if (b > beat - 1) b = 0
-//                    }
-//                }
-//                i++
-//            }
-//            audioGenerator.writeSound(sound)
-//        } while (play)
-//    }
-//
-    fun stop() {
-        tone.stop()
-    }
-
 }
