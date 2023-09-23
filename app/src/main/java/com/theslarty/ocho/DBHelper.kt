@@ -2,6 +2,7 @@ package com.theslarty.ocho
 
 import android.content.ContentValues
 import android.content.Context
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.util.Log
@@ -98,12 +99,11 @@ class DBHelper(context: Context, name: String?,
         return false
     }
 
-    fun countSongs(): MutableList<Song>
+    fun getAllSongs(): MutableList<Song>
     {
         val ret = arrayListOf<Song>()
 
-        val query =
-            "SELECT $COLUMN_ID, $COLUMN_SONG_FILENAME, $COLUMN_SONG_TITLE, $COLUMN_SONG_ARTIST, $COLUMN_SONG_ALBUM FROM $TABLE_SONGS"
+        val query = getBasicSongSelectQuery("")
 
         Log.d("LIZARD", query)
 
@@ -113,43 +113,56 @@ class DBHelper(context: Context, name: String?,
 
         Log.d("LIZARD", "Count START")
         while (cursor.moveToNext()) {
-            val id = cursor.getInt(0)
-            val filename = cursor.getString(1)
-            val title = cursor.getString(2)
-            val artist = cursor.getString(3)
-            val album = cursor.getString(4)
-            Log.d("LIZARD", filename + " " + title + " " + artist + " " + album)
-
-            ret.add(Song(id, filename, title, artist, album))
+            ret.add(getSongFromCursor(cursor))
         }
         cursor.close()
         Log.d("LIZARD", "Count END")
-
         db.close()
 
         return ret
     }
 
-    fun randomSong() : Song?
+    private fun getBasicSongSelectQuery(ending:String) : String
     {
-        Log.d("LIZARD", "Random Song")
-        val query =
-            "SELECT $COLUMN_ID, $COLUMN_SONG_FILENAME, $COLUMN_SONG_TITLE, $COLUMN_SONG_ARTIST, $COLUMN_SONG_ALBUM FROM $TABLE_SONGS ORDER BY RANDOM() LIMIT 1"
+        return "SELECT $COLUMN_ID, $COLUMN_SONG_FILENAME, $COLUMN_SONG_TITLE, $COLUMN_SONG_ARTIST, $COLUMN_SONG_ALBUM FROM $TABLE_SONGS " + ending
+    }
+
+    private fun getSongFromCursor(cursor: Cursor) : Song
+    {
+        val id = cursor.getInt(0)
+        val filename = cursor.getString(1)
+        val title = cursor.getString(2)
+        val artist = cursor.getString(3)
+        val album = cursor.getString(4)
+        return Song(id, filename, title, artist, album)
+    }
+
+    fun songById(id:Int) : Song?
+    {
+        val query = getBasicSongSelectQuery("where _id=" + id)
 
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)
         var product: Song? = null
 
         if (cursor.moveToNext()) {
-            val id = cursor.getInt(0)
-            val filename = cursor.getString(1)
-            val title = cursor.getString(2)
-            val artist = cursor.getString(3)
-            val album = cursor.getString(4)
-            Log.d("LIZARD", "Random Song filename " + filename)
-            var product = Song(id, filename, title, artist, album)
-            Log.d("LIZARD", "Random Song product.filename " + product.filename)
-            return product
+            return getSongFromCursor(cursor)
+        }
+
+        return null
+    }
+
+    fun randomSong() : Song?
+    {
+        Log.d("LIZARD", "Random Song")
+        val query = getBasicSongSelectQuery("ORDER BY RANDOM() LIMIT 1")
+
+        val db = this.readableDatabase
+        val cursor = db.rawQuery(query, null)
+        var product: Song? = null
+
+        if (cursor.moveToNext()) {
+            return getSongFromCursor(cursor)
         }
 
         return null

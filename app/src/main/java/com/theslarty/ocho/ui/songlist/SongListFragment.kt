@@ -2,6 +2,8 @@ package com.theslarty.ocho.ui.songlist
 
 //import android.R
 
+import android.R.attr.value
+import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
@@ -19,6 +21,8 @@ import com.h6ah4i.android.widget.advrecyclerview.utils.AbstractDraggableItemView
 import com.theslarty.ocho.DataManager
 import com.theslarty.ocho.R
 import com.theslarty.ocho.Song
+import com.theslarty.ocho.ui.songedit.SongEditActivity
+
 
 class SongListFragment : Fragment() {
 
@@ -46,8 +50,13 @@ class SongListFragment : Fragment() {
 
         _adapter = MyAdapter()
 
+        var context = activity
         _adapter.setOnClickListener {
             Log.d("LIZARD", "ONCLICK!!! YEHA!!!!")
+
+            val myIntent = Intent(context, SongEditActivity::class.java)
+            myIntent.putExtra("songid", it.id) //Optional parameters
+            context!!.startActivity(myIntent)
         }
 
         recyclerView.adapter = dragMgr.createWrappedAdapter(_adapter)
@@ -86,7 +95,7 @@ class SongListFragment : Fragment() {
 
         init {
             setHasStableIds(true) // this is required for D&D feature.
-            mItems = DataManager.shared.db.countSongs()
+            mItems = DataManager.shared.db.getAllSongs()
         }
 
         override fun getItemId(position: Int): Long {
