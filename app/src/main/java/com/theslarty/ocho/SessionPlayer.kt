@@ -103,7 +103,7 @@ class SessionPlayer
         Log.d("LIZARD", "primary constructor")
         _context = context
 
-        metronome = Metronome(_context)
+        metronome = Metronome()
 
         _mainThreadHandler = Handler()
 

@@ -49,7 +49,7 @@ class SongEditActivity : AppCompatActivity() {
 
         val startButton = findViewById<Button>(R.id.start_button)
         startButton.setOnClickListener(View.OnClickListener {
-            DataManager.shared.sessionPlayer.metronome.start()
+            DataManager.shared.sessionPlayer.metronome.superPlay()
         })
 
         val endButton = findViewById<Button>(R.id.end_button)
