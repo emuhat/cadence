@@ -1,20 +1,22 @@
 package com.theslarty.ocho.ui.songedit
 
-import android.media.MediaPlayer
+import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.navigation.findNavController
 import com.google.android.material.slider.Slider
 import com.theslarty.ocho.DataManager
 import com.theslarty.ocho.R
 import com.theslarty.ocho.Song
 
+
 class SongEditActivity : AppCompatActivity() {
     private var _song : Song? = null
+    private lateinit var bpmSlider : Slider
+    private lateinit var bpmText : TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,6 +40,8 @@ class SongEditActivity : AppCompatActivity() {
         val albumView = findViewById<TextView>(R.id.text_album)
         albumView.text = song.album
 
+        bpmText = findViewById<TextView>(R.id.bpm_text_id)
+
         val playButton = findViewById<Button>(R.id.play_button)
         playButton.setOnClickListener(View.OnClickListener {
             DataManager.shared.sessionPlayer.playSong(song)
@@ -53,9 +57,28 @@ class SongEditActivity : AppCompatActivity() {
             DataManager.shared.sessionPlayer.metronome.stop()
         })
 
-        val bpmSlider = findViewById<Slider>(R.id.bpm_slider)
+        val tapButton = findViewById<Button>(R.id.tap_button)
+        tapButton.setOnClickListener(View.OnClickListener {
+            val myIntent = Intent(this, TapBPMActivity::class.java)
+            startActivityForResult(myIntent, 1)
+        })
+
+        bpmSlider = findViewById<Slider>(R.id.bpm_slider)
         bpmSlider.addOnChangeListener { slider, value, fromUser ->
             DataManager.shared.sessionPlayer.metronome.setBPM(value.toInt())
+            bpmText.text = "BPM " + value
         }
     }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+
+        if (requestCode == 1 && resultCode == Activity.RESULT_OK && data != null) {
+            val result = data!!.getFloatExtra("bpm", 150.0f)
+            bpmSlider.value = result
+            DataManager.shared.sessionPlayer.metronome.setBPM(bpmSlider.value.toInt())
+            bpmText.text = "BPM " + result
+        }
+    }
+
 }

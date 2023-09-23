@@ -77,7 +77,14 @@
 
     </LinearLayout>
 
+    <Button
+        android:id="@+id/tap_button"
+        android:layout_height="wrap_content"
+        android:layout_width="wrap_content"
+        android:text="Tap" />
+
     <TextView
+        android:id="@+id/bpm_text_id"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
