@@ -21,6 +21,11 @@ class DBHelper(context: Context, name: String?,
         val COLUMN_SONG_TITLE = "title"
         val COLUMN_SONG_ARTIST = "artist"
         val COLUMN_SONG_ALBUM = "album"
+        val COLUMN_SONG_BPM = "bpm"
+        val COLUMN_SONG_OFFSET_START = "offset_start"
+        val COLUMN_SONG_OFFSET_END = "offset_end"
+        val COLUMN_SONG_CAN_FADE_IN = "can_fadein"
+        val COLUMN_SONG_CAN_FADE_OUT = "can_fadeout"
 
         val INDEX_SONGS_FILENAME = "idx_songs_filename"
     }
@@ -35,7 +40,12 @@ class DBHelper(context: Context, name: String?,
                 + COLUMN_SONG_FILENAME + " TEXT, "
                 + COLUMN_SONG_TITLE + " TEXT, "
                 + COLUMN_SONG_ARTIST + " TEXT, "
-                + COLUMN_SONG_ALBUM + " TEXT "
+                + COLUMN_SONG_ALBUM + " TEXT, "
+                + COLUMN_SONG_BPM + " REAL, "
+                + COLUMN_SONG_OFFSET_START + " REAL, "
+                + COLUMN_SONG_OFFSET_END + " REAL, "
+                + COLUMN_SONG_CAN_FADE_IN + " INTEGER, "
+                + COLUMN_SONG_CAN_FADE_OUT + " INTEGER "
                 + ")")
         Log.d("LIZARD", CREATE_SONGS_TABLE)
         db.execSQL(CREATE_SONGS_TABLE)
@@ -173,13 +183,22 @@ class DBHelper(context: Context, name: String?,
         Log.d("LIZARD", "DBHelper nuke start")
 
         val db = this.writableDatabase
+        Log.d("LIZARD", "DBHelper nuke start 1")
+
 
         // Kill the filename index
         db.execSQL("DROP INDEX IF EXISTS " + INDEX_SONGS_FILENAME)
 
+        Log.d("LIZARD", "DBHelper nuke start 2")
+
         // kill the songs table
-        val CREATE_PRODUCTS_TABLE = ("DROP TABLE " + TABLE_SONGS)
+        val CREATE_PRODUCTS_TABLE = ("DROP TABLE IF EXISTS " + TABLE_SONGS)
+        Log.d("LIZARD", "DBHelper nuke start 3")
+
         db.execSQL(CREATE_PRODUCTS_TABLE)
+
+
+        Log.d("LIZARD", "DBHelper nuke start 4")
 
         this.onCreate(db)
 
