@@ -1,4 +1,4 @@
-package com.theslarty.ocho.ui
+package com.theslarty.ocho.ui.songlist
 
 //import android.R
 
@@ -18,9 +18,9 @@ import com.h6ah4i.android.widget.advrecyclerview.draggable.DraggableItemAdapter
 import com.h6ah4i.android.widget.advrecyclerview.draggable.ItemDraggableRange
 import com.h6ah4i.android.widget.advrecyclerview.draggable.RecyclerViewDragDropManager
 import com.h6ah4i.android.widget.advrecyclerview.utils.AbstractDraggableItemViewHolder
-import com.h6ah4i.android.widget.advrecyclerview.utils.RecyclerViewAdapterUtils
-import com.h6ah4i.android.widget.advrecyclerview.utils.WrapperAdapterUtils
+import com.theslarty.ocho.DataManager
 import com.theslarty.ocho.R
+import com.theslarty.ocho.Song
 
 
 interface OnListItemClickMessageListener {
@@ -59,15 +59,6 @@ class SongListFragment : Fragment() {
 
         dragMgr.attachRecyclerView(recyclerView)
 
-        var stupidButton = view.findViewById<Button>(R.id.stupid_button)
-
-        stupidButton.setOnClickListener(View.OnClickListener {
-            Log.d("LIZARD", "hey dummy")
-            val toast = Toast.makeText(context, "dummy.", Toast.LENGTH_SHORT) // in Activity
-            toast.show()
-
-        })
-
         return view
     }
 
@@ -90,22 +81,17 @@ class SongListFragment : Fragment() {
         }
     }
 
-
-
     internal class MyAdapter : RecyclerView.Adapter<MyViewHolder>(),
         DraggableItemAdapter<MyViewHolder> {
-        var mItems: MutableList<MyItem>
+        var mItems: MutableList<Song>
 
         init {
             setHasStableIds(true) // this is required for D&D feature.
-            mItems = ArrayList()
-            for (i in 0..19) {
-                mItems.add(MyItem(i.toLong(), "Item $i"))
-            }
+            mItems = DataManager.shared.db.countSongs()
         }
 
         override fun getItemId(position: Int): Long {
-            return mItems[position].id // need to return stable (= not change even after reordered) value
+            return mItems[position].id.toLong() // need to return stable (= not change even after reordered) value
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): MyViewHolder {
@@ -116,7 +102,7 @@ class SongListFragment : Fragment() {
 
         override fun onBindViewHolder(holder: MyViewHolder, position: Int) {
             val item = mItems[position]
-            holder.textView.text = item.text
+            holder.textView.text = item.title
             // mark as clickable
 //            holder.itemView.setClickable(true);
 
@@ -144,27 +130,6 @@ class SongListFragment : Fragment() {
             y: Int,
         ): Boolean {
             return true
-        }
-
-
-        fun onClick(v: View) {
-            val rv = RecyclerViewAdapterUtils.getParentRecyclerView(v)
-            val vh = rv!!.findContainingViewHolder(v)
-            val rootPosition = vh!!.adapterPosition
-            if (rootPosition == RecyclerView.NO_POSITION) {
-                Log.d("LIZARD", "whatever this is")
-                return
-            }
-
-            // need to determine adapter local position like this:
-            val rootAdapter = rv.adapter
-            val localPosition =
-                WrapperAdapterUtils.unwrapPosition(rootAdapter!!, this, rootPosition)
-            val message = "CLICKED: Normal item $localPosition"
-            Log.d("LIZARD", message)
-//            if (mOnItemClickListener != null) {
-//                mOnItemClickListener.onItemClicked(message)
-//            }
         }
 
         override fun onGetItemDraggableRange(

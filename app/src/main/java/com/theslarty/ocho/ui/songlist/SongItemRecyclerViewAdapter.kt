@@ -1,4 +1,4 @@
-package com.theslarty.ocho.ui
+package com.theslarty.ocho.ui.songlist
 
 import android.util.Log
 import androidx.recyclerview.widget.RecyclerView
@@ -6,7 +6,6 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import com.theslarty.ocho.DataManager
 import com.theslarty.ocho.Song
 

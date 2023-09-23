@@ -9,7 +9,7 @@ import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentTransaction
 import com.theslarty.ocho.databinding.FragmentDashboardBinding
-import com.theslarty.ocho.ui.SongListFragment
+import com.theslarty.ocho.ui.songlist.SongListFragment
 
 
 class DashboardFragment : Fragment() {
