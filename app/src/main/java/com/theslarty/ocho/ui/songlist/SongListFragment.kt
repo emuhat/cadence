@@ -7,10 +7,8 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -22,18 +20,9 @@ import com.theslarty.ocho.DataManager
 import com.theslarty.ocho.R
 import com.theslarty.ocho.Song
 
-
-interface OnListItemClickMessageListener {
-    fun onItemClicked(message: String?)
-}
-
-/**
- * A fragment representing a list of Items.
- */
 class SongListFragment : Fragment() {
 
-//    private var columnCount = 1
-//    private var SONG_ITEMS: MutableList<Song> = ArrayList()
+    private lateinit var _adapter : MyAdapter
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,11 +32,10 @@ class SongListFragment : Fragment() {
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?,
     ): View? {
-        val view = inflater.inflate(R.layout.song_list_fragment, container, false)
+        val view = inflater.inflate(R.layout.fragment_song_list, container, false)
 
         val recyclerView: RecyclerView = view.findViewById(R.id.recycler_view)
 
-        // Setup D&D feature and RecyclerView
         // Setup D&D feature and RecyclerView
         val dragMgr = RecyclerViewDragDropManager()
 
@@ -55,7 +43,14 @@ class SongListFragment : Fragment() {
         dragMgr.setInitiateOnLongPress(true)
 
         recyclerView.layoutManager = LinearLayoutManager(activity)
-        recyclerView.adapter = dragMgr.createWrappedAdapter(MyAdapter())
+
+        _adapter = MyAdapter()
+
+        _adapter.setOnClickListener {
+            Log.d("LIZARD", "ONCLICK!!! YEHA!!!!")
+        }
+
+        recyclerView.adapter = dragMgr.createWrappedAdapter(_adapter)
 
         dragMgr.attachRecyclerView(recyclerView)
 
@@ -64,8 +59,6 @@ class SongListFragment : Fragment() {
 
     override fun onStart() {
         super.onStart()
-
-        Log.d("LIZARD", "onstart")
     }
 
     internal class MyItem(val id: Long, val text: String)
@@ -76,7 +69,7 @@ class SongListFragment : Fragment() {
         var container: FrameLayout
 
         init {
-            textView = itemView.findViewById(android.R.id.text1)
+            textView = itemView.findViewById(R.id.text1)
             container = itemView.findViewById(R.id.the_container)
         }
     }
@@ -84,6 +77,12 @@ class SongListFragment : Fragment() {
     internal class MyAdapter : RecyclerView.Adapter<MyViewHolder>(),
         DraggableItemAdapter<MyViewHolder> {
         var mItems: MutableList<Song>
+        private var _onClickListener: ((Song) -> Unit)? = null
+
+        fun setOnClickListener(onClickListener: (Song) -> Unit)
+        {
+            _onClickListener = onClickListener
+        }
 
         init {
             setHasStableIds(true) // this is required for D&D feature.
@@ -96,21 +95,19 @@ class SongListFragment : Fragment() {
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): MyViewHolder {
             val v: View = LayoutInflater.from(parent.context)
-                .inflate(R.layout.list_item_minimal, parent, false)
+                .inflate(R.layout.song_list_item, parent, false)
             return MyViewHolder(v)
         }
 
         override fun onBindViewHolder(holder: MyViewHolder, position: Int) {
-            val item = mItems[position]
-            holder.textView.text = item.title
-            // mark as clickable
-//            holder.itemView.setClickable(true);
+            val song = mItems[position]
+            holder.textView.text = song.title
 
             holder.container.setOnClickListener(View.OnClickListener {
-                Log.d(
-                    "LIZARD",
-                    "Clicked $position"
-                )
+                if (_onClickListener != null)
+                {
+                    _onClickListener?.let { it(song) }
+                }
             })
         }
 
