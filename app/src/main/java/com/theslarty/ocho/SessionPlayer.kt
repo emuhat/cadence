@@ -21,6 +21,7 @@ class SessionPlayer
     private var _customHandler: CustomHandler
     private var _handlerThread: HandlerThread
     private var _mainThreadHandler: Handler
+    private var _metronome: Metronome
 
     // MAIN THREAD stuff
     var _context : Context
@@ -28,10 +29,12 @@ class SessionPlayer
 
     // SONG THREAD stuff
     private lateinit var _mediaPlayer: MediaPlayer
+    private lateinit var _tickPlayer: MediaPlayer
 
     companion object
     {
         private const val PLAY_SONG_COMMAND = 0
+        private const val START_METRONOME_COMMAND = 1
     }
 
     class CustomHandler(owner: SessionPlayer, looper: Looper): Handler(looper) {
@@ -49,9 +52,10 @@ class SessionPlayer
         }
     }
 
-    private fun initMediaStuff() {
+    private fun initMediaStuffInThread() {
         Log.d("LIZARD", "initMediaStuff()")
         _mediaPlayer = MediaPlayer()
+
     }
 
     private fun playSongInThread(song: Song) {
@@ -98,19 +102,22 @@ class SessionPlayer
         Log.d("LIZARD", "primary constructor")
         _context = context
 
+        _metronome = Metronome(_context)
+
         _mainThreadHandler = Handler()
 
         var owner = this
         _handlerThread = HandlerThread("").apply {
             start()
             _customHandler = CustomHandler(owner, looper)
+//            _metronomeHandler = Handler(looper)
 
             // Make the thread init everything that needs to be initialized there
             _customHandler.post(object : Runnable {
                 override fun run () {
                     Log.d("LIZARD", "Init all the stuff in thread")
 
-                    owner.initMediaStuff()
+                    owner.initMediaStuffInThread()
                 }
             })
         }
@@ -121,8 +128,8 @@ class SessionPlayer
 
         _customHandler.obtainMessage().also { msg ->
             msg.what = PLAY_SONG_COMMAND
-            _customHandler.sendMessage(msg)
             msg.obj = song
+            _customHandler.sendMessage(msg)
         }
 
         _observers.forEach {
@@ -131,5 +138,9 @@ class SessionPlayer
                 it.onPlaySong?.let { it(song) }
             }
         }
+    }
+
+    fun startMetronome() {
+        _metronome.start()
     }
 }
