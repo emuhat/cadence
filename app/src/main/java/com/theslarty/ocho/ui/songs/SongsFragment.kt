@@ -1,20 +1,19 @@
-package com.theslarty.ocho.ui.dashboard
+package com.theslarty.ocho.ui.songs
 
 import com.theslarty.ocho.R
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentTransaction
-import com.theslarty.ocho.databinding.FragmentDashboardBinding
+import com.theslarty.ocho.databinding.FragmentSongsBinding
 import com.theslarty.ocho.ui.songlist.SongListFragment
 
 
-class DashboardFragment : Fragment() {
+class SongsFragment : Fragment() {
 
-    private var _binding: FragmentDashboardBinding? = null
+    private var _binding: FragmentSongsBinding? = null
 
     // This property is only valid between onCreateView and
     // onDestroyView.
@@ -25,10 +24,10 @@ class DashboardFragment : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?,
     ): View {
-//        val dashboardViewModel =
-//                ViewModelProvider(this).get(DashboardViewModel::class.java)
+//        val songsViewModel =
+//                ViewModelProvider(this).get(SongsViewModel::class.java)
 
-        _binding = FragmentDashboardBinding.inflate(inflater, container, false)
+        _binding = FragmentSongsBinding.inflate(inflater, container, false)
         val root: View = binding.root
 
         // on below line creating a child fragment
