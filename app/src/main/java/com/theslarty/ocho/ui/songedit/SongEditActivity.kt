@@ -11,6 +11,7 @@ import com.google.android.material.slider.Slider
 import com.theslarty.ocho.core.DataManager
 import com.theslarty.ocho.R
 import com.theslarty.ocho.core.Song
+import kotlin.math.roundToInt
 
 
 class SongEditActivity : AppCompatActivity() {
@@ -18,7 +19,8 @@ class SongEditActivity : AppCompatActivity() {
     private lateinit var bpmSlider : Slider
     private lateinit var posSlider : Slider
     private lateinit var bpmText : TextView
-    private lateinit var songStatus : TextView
+    private lateinit var playbackPosition : TextView
+    private lateinit var playbackDuration : TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,8 +35,14 @@ class SongEditActivity : AppCompatActivity() {
         val song = _song!!
         supportActionBar!!.title = song.title
 
-        songStatus = findViewById<TextView>(R.id.song_status)
-        songStatus.text = "duration " + song.duration
+        playbackPosition = findViewById<TextView>(R.id.playback_position)
+        playbackPosition.text = "0:00"
+
+        playbackDuration = findViewById<TextView>(R.id.playback_duration)
+
+        var minutes = (song.duration / 60.0f).toInt()
+        var seconds = song.duration - (minutes*60).toFloat()
+        playbackDuration.text = minutes.toString() + ":" + seconds.toInt().toString().padStart(2, '0')
 
         val titleView = findViewById<TextView>(R.id.text_title)
         titleView.text = song.title

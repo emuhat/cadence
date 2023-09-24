@@ -8,7 +8,7 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -73,11 +73,13 @@ class SongListFragment : Fragment() {
 
     internal class MyViewHolder(itemView: View) :
         AbstractDraggableItemViewHolder(itemView) {
-        var textView: TextView
-        var container: FrameLayout
+        var songName: TextView
+        var songArtist: TextView
+        var container: LinearLayout
 
         init {
-            textView = itemView.findViewById(R.id.text1)
+            songName = itemView.findViewById(R.id.song_name)
+            songArtist = itemView.findViewById(R.id.song_artist)
             container = itemView.findViewById(R.id.the_container)
         }
     }
@@ -109,7 +111,8 @@ class SongListFragment : Fragment() {
 
         override fun onBindViewHolder(holder: MyViewHolder, position: Int) {
             val song = mItems[position]
-            holder.textView.text = song.title
+            holder.songName.text = song.title
+            holder.songArtist.text = song.artist
 
             holder.container.setOnClickListener(View.OnClickListener {
                 if (_onClickListener != null)
