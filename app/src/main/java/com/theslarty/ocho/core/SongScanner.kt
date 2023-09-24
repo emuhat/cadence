@@ -6,8 +6,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.util.Log
 
-class SongScanner
-{
+class SongScanner {
     private lateinit var customHandler: Handler
     private lateinit var handlerThread: HandlerThread
     private lateinit var mainThreadHandler: Handler
@@ -15,52 +14,45 @@ class SongScanner
     private lateinit var _onSongFound: (Int) -> Unit
     private lateinit var _onFinished: () -> Unit
 
-    fun stopScan()
-    {
+    fun stopScan() {
         handlerThread.interrupt()
     }
 
-    fun setOnNewSongFound(onSongFound: (Int) -> Unit)
-    {
+    fun setOnNewSongFound(onSongFound: (Int) -> Unit) {
         _onSongFound = onSongFound
     }
 
-    fun setOnFinished(onFinished: () -> Unit)
-    {
+    fun setOnFinished(onFinished: () -> Unit) {
         _onFinished = onFinished
     }
 
-    private fun doActualScan()
-    {
+    private fun doActualScan() {
         var numSongsFound = 0
-        var downloadFolder = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
+        var downloadFolder =
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
 
         if (downloadFolder != null) {
             downloadFolder.walkTopDown().forEach {
                 println(it)
 
-                if (handlerThread.isInterrupted())
-                {
+                if (handlerThread.isInterrupted()) {
                     return@forEach
                 }
 
-                if (it.isDirectory())
-                {
+                if (it.isDirectory()) {
                     return@forEach
                 }
 
                 var pathStr = it.toString()
-                Log.d("LIZARD", "scan "  + pathStr)
+                Log.d("LIZARD", "scan " + pathStr)
 
-                if (DataManager.shared.db.doesSongExistAtPath(pathStr))
-                {
+                if (DataManager.shared.db.doesSongExistAtPath(pathStr)) {
                     return@forEach
                 }
 
-                try
-                {
+                try {
                     val runnable = object : Runnable {
-                        override fun run () {
+                        override fun run() {
 //                            Log.d("LIZARD", "Inside main thread runnable thing " + Thread.currentThread().getId())
 //                            _onFinished()
                             _onSongFound(numSongsFound)
@@ -72,24 +64,34 @@ class SongScanner
 
                     var mmr = MediaMetadataRetriever()
                     mmr.setDataSource(it.toString())
-                    var title : String? = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
-                    var artist : String? = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
-                    var album : String? = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM)
+                    var title: String? =
+                        mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
+                    var artist: String? =
+                        mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
+                    var album: String? =
+                        mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM)
 
-                    var duration : String? = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
-                    if (duration == null)
-                    {
+                    var duration: String? =
+                        mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                    if (duration == null) {
                         return@forEach
                     }
 
-                    DataManager.shared.db.addSong( Song(pathStr, title, artist, album, duration.toFloat() / 1000.0f, null) )
+                    DataManager.shared.db.addSong(
+                        Song(
+                            pathStr,
+                            title,
+                            artist,
+                            album,
+                            duration.toFloat() / 1000.0f,
+                            null
+                        )
+                    )
 
                     numSongsFound += 1
 //                    _onSongFound(numSongsFound)
                     mainThreadHandler.post(runnable)
-                }
-                catch(e: Throwable)
-                {
+                } catch (e: Throwable) {
                 }
 
             }
@@ -98,8 +100,7 @@ class SongScanner
 //        _onFinished()
     }
 
-    fun startScan()
-    {
+    fun startScan() {
         Log.d("LIZARD", "startScan " + Thread.currentThread().getId())
 
         mainThreadHandler = Handler()
@@ -109,7 +110,7 @@ class SongScanner
             customHandler = Handler(looper)
 
             val runnable = object : Runnable {
-                override fun run () {
+                override fun run() {
 
                     try {
 
@@ -124,7 +125,7 @@ class SongScanner
                     }
 
                     val runnable = object : Runnable {
-                        override fun run () {
+                        override fun run() {
 //                            Log.d("LIZARD", "Inside main thread runnable thing " + Thread.currentThread().getId())
                             _onFinished()
                         }
