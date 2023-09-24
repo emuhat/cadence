@@ -16,7 +16,9 @@ import com.theslarty.ocho.Song
 class SongEditActivity : AppCompatActivity() {
     private var _song : Song? = null
     private lateinit var bpmSlider : Slider
+    private lateinit var posSlider : Slider
     private lateinit var bpmText : TextView
+    private lateinit var songStatus : TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,6 +33,9 @@ class SongEditActivity : AppCompatActivity() {
         val song = _song!!
         supportActionBar!!.title = song.title
 
+        songStatus = findViewById<TextView>(R.id.song_status)
+        songStatus.text = "duration " + song.duration
+
         val titleView = findViewById<TextView>(R.id.text_title)
         titleView.text = song.title
 
@@ -39,6 +44,10 @@ class SongEditActivity : AppCompatActivity() {
 
         val albumView = findViewById<TextView>(R.id.text_album)
         albumView.text = song.album
+
+        posSlider = findViewById<Slider>(R.id.pos_slider)
+        posSlider.valueFrom = 0.0f
+        posSlider.valueTo = song.duration
 
         bpmText = findViewById<TextView>(R.id.bpm_text_id)
 

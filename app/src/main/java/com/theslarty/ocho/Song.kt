@@ -8,21 +8,27 @@ class Song {
     var title: String?
     var artist: String?
     var album: String?
+    var duration: Float = 0.0f
+    var bpm: Float?
 
-    constructor(filename: String, title: String?, artist: String?, album: String?) {
+    constructor(filename: String, title: String?, artist: String?,
+                album: String?, duration:Float, bpm: Float?) {
         this.filename = filename
         this.title = title
         this.artist = artist
         this.album = album
-
-//        Log.d("LIZARD", "init construct: " + title + " " + artist + " " + album)
+        this.duration = duration
+        this.bpm = bpm
     }
 
-    constructor(id: Int, filename: String, title: String?, artist: String?, album: String?) {
+    constructor(id: Int, filename: String, title: String?, artist: String?,
+                album: String?, duration:Float, bpm: Float?) {
         this.id = id
         this.filename = filename
         this.title = title
         this.artist = artist
         this.album = album
+        this.duration = duration
+        this.bpm = bpm
     }
 }

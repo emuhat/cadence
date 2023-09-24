@@ -21,6 +21,7 @@ class DBHelper(context: Context, name: String?,
         val COLUMN_SONG_TITLE = "title"
         val COLUMN_SONG_ARTIST = "artist"
         val COLUMN_SONG_ALBUM = "album"
+        val COLUMN_SONG_DURATION = "duration"
         val COLUMN_SONG_BPM = "bpm"
         val COLUMN_SONG_OFFSET_START = "offset_start"
         val COLUMN_SONG_OFFSET_END = "offset_end"
@@ -41,6 +42,7 @@ class DBHelper(context: Context, name: String?,
                 + COLUMN_SONG_TITLE + " TEXT, "
                 + COLUMN_SONG_ARTIST + " TEXT, "
                 + COLUMN_SONG_ALBUM + " TEXT, "
+                + COLUMN_SONG_DURATION + " REAL, "
                 + COLUMN_SONG_BPM + " REAL, "
                 + COLUMN_SONG_OFFSET_START + " REAL, "
                 + COLUMN_SONG_OFFSET_END + " REAL, "
@@ -87,12 +89,17 @@ class DBHelper(context: Context, name: String?,
         {
             values.put(COLUMN_SONG_ALBUM, song.album)
         }
+        values.put(COLUMN_SONG_DURATION, song.duration)
+        if (song.bpm != null)
+        {
+            values.put(COLUMN_SONG_BPM, song.bpm)
+        }
 
         val db = this.writableDatabase
         val ret = db.insertWithOnConflict(TABLE_SONGS, null, values, SQLiteDatabase.CONFLICT_IGNORE)
         db.close()
 
-        Log.d("LIZARD", "DBHelper addSong " + song.filename + ret)
+        Log.d("LIZARD", "DBHelper addSong " + song.filename + " " + song.duration)
     }
 
     fun doesSongExistAtPath(path: String): Boolean {
@@ -134,7 +141,7 @@ class DBHelper(context: Context, name: String?,
 
     private fun getBasicSongSelectQuery(ending:String) : String
     {
-        return "SELECT $COLUMN_ID, $COLUMN_SONG_FILENAME, $COLUMN_SONG_TITLE, $COLUMN_SONG_ARTIST, $COLUMN_SONG_ALBUM FROM $TABLE_SONGS " + ending
+        return "SELECT $COLUMN_ID, $COLUMN_SONG_FILENAME, $COLUMN_SONG_TITLE, $COLUMN_SONG_ARTIST, $COLUMN_SONG_ALBUM, $COLUMN_SONG_DURATION, $COLUMN_SONG_BPM FROM $TABLE_SONGS " + ending
     }
 
     private fun getSongFromCursor(cursor: Cursor) : Song
@@ -144,7 +151,9 @@ class DBHelper(context: Context, name: String?,
         val title = cursor.getString(2)
         val artist = cursor.getString(3)
         val album = cursor.getString(4)
-        return Song(id, filename, title, artist, album)
+        val duration = cursor.getFloat(5)
+        val bpm = cursor.getFloat(6)
+        return Song(id, filename, title, artist, album, duration, bpm)
     }
 
     fun songById(id:Int) : Song?
