@@ -6,8 +6,8 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
-import com.theslarty.ocho.DataManager
-import com.theslarty.ocho.Song
+import com.theslarty.ocho.core.DataManager
+import com.theslarty.ocho.core.Song
 
 import com.theslarty.ocho.databinding.SongItemBinding
 

@@ -1,7 +1,6 @@
 package com.theslarty.ocho.ui.session_player
 
 import android.os.Bundle
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -10,10 +9,10 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
-import com.theslarty.ocho.DataManager
-import com.theslarty.ocho.SessionPlayer
+import com.theslarty.ocho.core.DataManager
+import com.theslarty.ocho.media.SessionPlayer
 import com.theslarty.ocho.databinding.FragmentSessionPlayerBinding
-import com.theslarty.ocho.Song
+import com.theslarty.ocho.core.Song
 
 class SessionPlayerFragment : Fragment() {
 

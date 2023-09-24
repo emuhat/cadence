@@ -1,10 +1,8 @@
-package com.theslarty.ocho
+package com.theslarty.ocho.media
 
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
-import android.os.Handler
-import android.os.HandlerThread
 import android.util.Log
 
 

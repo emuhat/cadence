@@ -1,4 +1,4 @@
-package com.theslarty.ocho
+package com.theslarty.ocho.media
 
 import android.content.Context
 import android.media.AudioAttributes
@@ -10,6 +10,7 @@ import android.os.HandlerThread
 import android.os.Looper
 import android.os.Message
 import android.util.Log
+import com.theslarty.ocho.core.Song
 import java.io.File
 
 class SessionPlayer

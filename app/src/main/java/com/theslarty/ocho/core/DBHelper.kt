@@ -1,4 +1,4 @@
-package com.theslarty.ocho
+package com.theslarty.ocho.core
 
 import android.content.ContentValues
 import android.content.Context

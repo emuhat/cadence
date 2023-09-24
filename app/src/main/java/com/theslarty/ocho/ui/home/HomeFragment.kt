@@ -1,11 +1,7 @@
 package com.theslarty.ocho.ui.home
 
 import android.content.pm.PackageManager
-import android.media.MediaMetadataRetriever
 import android.os.Bundle
-import android.os.Environment
-import android.os.Handler
-import android.os.HandlerThread
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
@@ -17,10 +13,9 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
-import com.theslarty.ocho.DataManager
-import com.theslarty.ocho.MainActivity
-import com.theslarty.ocho.Song
-import com.theslarty.ocho.SongScanner
+import com.theslarty.ocho.core.DataManager
+import com.theslarty.ocho.ui.MainActivity
+import com.theslarty.ocho.core.SongScanner
 import com.theslarty.ocho.databinding.FragmentHomeBinding
 
 

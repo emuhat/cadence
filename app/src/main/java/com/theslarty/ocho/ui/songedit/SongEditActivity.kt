@@ -8,9 +8,9 @@ import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.slider.Slider
-import com.theslarty.ocho.DataManager
+import com.theslarty.ocho.core.DataManager
 import com.theslarty.ocho.R
-import com.theslarty.ocho.Song
+import com.theslarty.ocho.core.Song
 
 
 class SongEditActivity : AppCompatActivity() {
