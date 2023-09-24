@@ -12,13 +12,13 @@ import kotlin.time.*
 
 class TapBPMActivity : AppCompatActivity() {
 
-    private lateinit var textView : TextView
+    private lateinit var textView: TextView
 
     @OptIn(ExperimentalTime::class)
     private val _timeSource = TimeSource.Monotonic
 
     @OptIn(ExperimentalTime::class)
-    private var _startTime : TimeMark? = null
+    private var _startTime: TimeMark? = null
 
     private var meanX = 0.0
     private var meanY = 0.0
@@ -70,16 +70,15 @@ class TapBPMActivity : AppCompatActivity() {
             var y = mark.toDouble(DurationUnit.SECONDS)
             var dx = x - meanX
             var dy = y - meanY
-            varX += (((n-1)/n)*dx*dx - varX)/n
-            covXY += (((n-1)/n)*dx*dy - covXY)/n
-            meanX += dx/n
-            meanY += dy/n
+            varX += (((n - 1) / n) * dx * dx - varX) / n
+            covXY += (((n - 1) / n) * dx * dy - covXY) / n
+            meanX += dx / n
+            meanY += dy / n
 
-            var a = covXY/varX
-            var b = meanY - a*meanX
+            var a = covXY / varX
+            var b = meanY - a * meanX
 
-            if (n > 1)
-            {
+            if (n > 1) {
                 bpm = 60.0 / a
                 textView.text = bpm.toString()// + " " + b.toString()
                 finishButton.setEnabled(true)

@@ -23,12 +23,12 @@ class SessionPlayerFragment : Fragment() {
     private val binding get() = _binding!!
 
     override fun onCreateView(
-            inflater: LayoutInflater,
-            container: ViewGroup?,
-            savedInstanceState: Bundle?
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
     ): View {
         val sessionPlayerViewModel =
-                ViewModelProvider(this).get(SessionPlayerViewModel::class.java)
+            ViewModelProvider(this).get(SessionPlayerViewModel::class.java)
 
         _binding = FragmentSessionPlayerBinding.inflate(inflater, container, false)
         val root: View = binding.root
@@ -40,9 +40,7 @@ class SessionPlayerFragment : Fragment() {
         }
 
 
-
-
-        val onPlaySong : (Song) -> Unit = { song: Song ->
+        val onPlaySong: (Song) -> Unit = { song: Song ->
 //            Log.d("LIZARD", "SONG STARTED PLAYING FROM FRAGMENT " + song.filename)
             textView.text = song.title + " " + song.artist + " " + song.album
         }
@@ -58,12 +56,9 @@ class SessionPlayerFragment : Fragment() {
             var db = DataManager.shared.db
             var song = db.randomSong()
 
-            if (song != null)
-            {
+            if (song != null) {
                 sessionPlayer.playSong(song)
-            }
-            else
-            {
+            } else {
                 val toast = Toast.makeText(context, "No Song!", Toast.LENGTH_SHORT) // in Activity
                 toast.show()
             }

@@ -13,8 +13,7 @@ import android.util.Log
 import com.theslarty.ocho.core.Song
 import java.io.File
 
-class SessionPlayer
-{
+class SessionPlayer {
     class Notifications {
         var onPlaySong: ((Song) -> Unit)? = null
     }
@@ -26,20 +25,19 @@ class SessionPlayer
     private var _mainThreadHandler: Handler
 
     // MAIN THREAD stuff
-    var _context : Context
+    var _context: Context
     private var _observers = mutableListOf<Notifications>()
 
     // SONG THREAD stuff
     private lateinit var _mediaPlayer: MediaPlayer
     private lateinit var _tickPlayer: MediaPlayer
 
-    companion object
-    {
+    companion object {
         private const val PLAY_SONG_COMMAND = 0
         private const val START_METRONOME_COMMAND = 1
     }
 
-    class CustomHandler(owner: SessionPlayer, looper: Looper): Handler(looper) {
+    class CustomHandler(owner: SessionPlayer, looper: Looper) : Handler(looper) {
 
         var _owner = owner
 
@@ -47,8 +45,7 @@ class SessionPlayer
             super.handleMessage(msg)
 //            Log.d("LIZARD", "Inside thread handle message " + msg.what)
 
-            if (msg.what == PLAY_SONG_COMMAND)
-            {
+            if (msg.what == PLAY_SONG_COMMAND) {
                 _owner.playSongInThread(msg.obj as Song)
             }
         }
@@ -72,7 +69,7 @@ class SessionPlayer
         try {
             _mediaPlayer.apply {
 
-                if(isPlaying()){
+                if (isPlaying()) {
                     stop()
                 }
 
@@ -88,15 +85,12 @@ class SessionPlayer
                 setPlaybackParams(playbackParams)
                 start()
             }
-        }
-        catch(e: IllegalStateException)
-        {
+        } catch (e: IllegalStateException) {
             Log.d("LIZARD", e.cause.toString())
         }
     }
 
-    fun addObserver(notifications: Notifications)
-    {
+    fun addObserver(notifications: Notifications) {
         _observers.add(notifications)
     }
 
@@ -116,7 +110,7 @@ class SessionPlayer
 
             // Make the thread init everything that needs to be initialized there
             _customHandler.post(object : Runnable {
-                override fun run () {
+                override fun run() {
                     Log.d("LIZARD", "Init all the stuff in thread")
 
                     owner.initMediaStuffInThread()
@@ -135,8 +129,7 @@ class SessionPlayer
         }
 
         _observers.forEach {
-            if (it.onPlaySong != null)
-            {
+            if (it.onPlaySong != null) {
                 it.onPlaySong?.let { it(song) }
             }
         }

@@ -11,8 +11,10 @@ class Song {
     var duration: Float = 0.0f
     var bpm: Float?
 
-    constructor(filename: String, title: String?, artist: String?,
-                album: String?, duration:Float, bpm: Float?) {
+    constructor(
+        filename: String, title: String?, artist: String?,
+        album: String?, duration: Float, bpm: Float?,
+    ) {
         this.filename = filename
         this.title = title
         this.artist = artist
@@ -21,8 +23,10 @@ class Song {
         this.bpm = bpm
     }
 
-    constructor(id: Int, filename: String, title: String?, artist: String?,
-                album: String?, duration:Float, bpm: Float?) {
+    constructor(
+        id: Int, filename: String, title: String?, artist: String?,
+        album: String?, duration: Float, bpm: Float?,
+    ) {
         this.id = id
         this.filename = filename
         this.title = title

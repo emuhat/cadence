@@ -7,9 +7,10 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.util.Log
 
-class DBHelper(context: Context, name: String?,
-               factory: SQLiteDatabase.CursorFactory?, version: Int)
-    : SQLiteOpenHelper(context, DATABASE_NAME, factory, DATABASE_VERSION) {
+class DBHelper(
+    context: Context, name: String?,
+    factory: SQLiteDatabase.CursorFactory?, version: Int,
+) : SQLiteOpenHelper(context, DATABASE_NAME, factory, DATABASE_VERSION) {
 
     companion object {
         private val DATABASE_VERSION = 1
@@ -62,8 +63,10 @@ class DBHelper(context: Context, name: String?,
         Log.d("LIZARD", "DBHelper onCreate B")
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int,
-                           newVersion: Int) {
+    override fun onUpgrade(
+        db: SQLiteDatabase, oldVersion: Int,
+        newVersion: Int,
+    ) {
 
         Log.d("LIZARD", "DBHelper onUpgrade")
 
@@ -77,21 +80,17 @@ class DBHelper(context: Context, name: String?,
 
         val values = ContentValues()
         values.put(COLUMN_SONG_FILENAME, song.filename)
-        if (song.title != null)
-        {
+        if (song.title != null) {
             values.put(COLUMN_SONG_TITLE, song.title)
         }
-        if (song.artist != null)
-        {
+        if (song.artist != null) {
             values.put(COLUMN_SONG_ARTIST, song.artist)
         }
-        if (song.album != null)
-        {
+        if (song.album != null) {
             values.put(COLUMN_SONG_ALBUM, song.album)
         }
         values.put(COLUMN_SONG_DURATION, song.duration)
-        if (song.bpm != null)
-        {
+        if (song.bpm != null) {
             values.put(COLUMN_SONG_BPM, song.bpm)
         }
 
@@ -116,8 +115,7 @@ class DBHelper(context: Context, name: String?,
         return false
     }
 
-    fun getAllSongs(): MutableList<Song>
-    {
+    fun getAllSongs(): MutableList<Song> {
         val ret = arrayListOf<Song>()
 
         val query = getBasicSongSelectQuery("")
@@ -139,13 +137,11 @@ class DBHelper(context: Context, name: String?,
         return ret
     }
 
-    private fun getBasicSongSelectQuery(ending:String) : String
-    {
+    private fun getBasicSongSelectQuery(ending: String): String {
         return "SELECT $COLUMN_ID, $COLUMN_SONG_FILENAME, $COLUMN_SONG_TITLE, $COLUMN_SONG_ARTIST, $COLUMN_SONG_ALBUM, $COLUMN_SONG_DURATION, $COLUMN_SONG_BPM FROM $TABLE_SONGS " + ending
     }
 
-    private fun getSongFromCursor(cursor: Cursor) : Song
-    {
+    private fun getSongFromCursor(cursor: Cursor): Song {
         val id = cursor.getInt(0)
         val filename = cursor.getString(1)
         val title = cursor.getString(2)
@@ -156,8 +152,7 @@ class DBHelper(context: Context, name: String?,
         return Song(id, filename, title, artist, album, duration, bpm)
     }
 
-    fun songById(id:Int) : Song?
-    {
+    fun songById(id: Int): Song? {
         val query = getBasicSongSelectQuery("where _id=" + id)
 
         val db = this.readableDatabase
@@ -171,8 +166,7 @@ class DBHelper(context: Context, name: String?,
         return null
     }
 
-    fun randomSong() : Song?
-    {
+    fun randomSong(): Song? {
         Log.d("LIZARD", "Random Song")
         val query = getBasicSongSelectQuery("ORDER BY RANDOM() LIMIT 1")
 
@@ -187,8 +181,7 @@ class DBHelper(context: Context, name: String?,
         return null
     }
 
-    fun nuke()
-    {
+    fun nuke() {
         Log.d("LIZARD", "DBHelper nuke start")
 
         val db = this.writableDatabase

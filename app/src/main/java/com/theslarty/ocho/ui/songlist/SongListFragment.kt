@@ -25,7 +25,7 @@ import com.theslarty.ocho.ui.songedit.SongEditActivity
 
 class SongListFragment : Fragment() {
 
-    private lateinit var _adapter : MyAdapter
+    private lateinit var _adapter: MyAdapter
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -89,8 +89,7 @@ class SongListFragment : Fragment() {
         var mItems: MutableList<Song>
         private var _onClickListener: ((Song) -> Unit)? = null
 
-        fun setOnClickListener(onClickListener: (Song) -> Unit)
-        {
+        fun setOnClickListener(onClickListener: (Song) -> Unit) {
             _onClickListener = onClickListener
         }
 
@@ -115,8 +114,7 @@ class SongListFragment : Fragment() {
             holder.songArtist.text = song.artist
 
             holder.container.setOnClickListener(View.OnClickListener {
-                if (_onClickListener != null)
-                {
+                if (_onClickListener != null) {
                     _onClickListener?.let { it(song) }
                 }
             })

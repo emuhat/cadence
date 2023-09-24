@@ -108,7 +108,6 @@ class Metronome {
         }
     }
 
-    fun setBPM(bpm: Int)
-    {
+    fun setBPM(bpm: Int) {
     }
 }

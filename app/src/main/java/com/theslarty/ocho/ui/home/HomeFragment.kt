@@ -19,8 +19,6 @@ import com.theslarty.ocho.core.SongScanner
 import com.theslarty.ocho.databinding.FragmentHomeBinding
 
 
-
-
 class HomeFragment : Fragment() {
 
     private var _binding: FragmentHomeBinding? = null
@@ -30,8 +28,7 @@ class HomeFragment : Fragment() {
     // onDestroyView.
     private val binding get() = _binding!!
 
-    fun blam(lmbd: (Int) -> Unit)
-    {
+    fun blam(lmbd: (Int) -> Unit) {
         lmbd(42)
     }
 
@@ -42,7 +39,7 @@ class HomeFragment : Fragment() {
     ): View {
 
         val homeViewModel =
-                ViewModelProvider(this).get(HomeViewModel::class.java)
+            ViewModelProvider(this).get(HomeViewModel::class.java)
 
         _binding = FragmentHomeBinding.inflate(inflater, container, false)
         val root: View = binding.root
@@ -56,14 +53,14 @@ class HomeFragment : Fragment() {
         val context = context as MainActivity
 
 
-        val onNewSongFound : (Int) -> Unit = { name: Int ->
+        val onNewSongFound: (Int) -> Unit = { name: Int ->
             Log.d("LIZARD", "new song found " + name)
             textView2.text = "found songs: " + name
         }
 
         _scanner.setOnNewSongFound(onNewSongFound)
 
-        val onFinished : () -> Unit = {  ->
+        val onFinished: () -> Unit = { ->
             Log.d("LIZARD", "scan finished")
             textView2.text = "done scanning"
         }
@@ -76,8 +73,8 @@ class HomeFragment : Fragment() {
         })
 
         nukeButton.setOnClickListener(View.OnClickListener {
-                val toast = Toast.makeText(context, "NUKE.", Toast.LENGTH_SHORT) // in Activity
-                toast.show()
+            val toast = Toast.makeText(context, "NUKE.", Toast.LENGTH_SHORT) // in Activity
+            toast.show()
 
             Log.d("LIZARD", "PreNuke")
             DataManager.shared.db.nuke()
@@ -88,13 +85,17 @@ class HomeFragment : Fragment() {
 
         derpButton.setOnClickListener(View.OnClickListener {
 
-            if (ContextCompat.checkSelfPermission(context,
-                    android.Manifest.permission.READ_MEDIA_AUDIO) == PackageManager.PERMISSION_GRANTED)
-            {
-            }
-            else
-            {
-                ActivityCompat.requestPermissions(context, arrayOf(android.Manifest.permission.READ_MEDIA_AUDIO), 1)
+            if (ContextCompat.checkSelfPermission(
+                    context,
+                    android.Manifest.permission.READ_MEDIA_AUDIO
+                ) == PackageManager.PERMISSION_GRANTED
+            ) {
+            } else {
+                ActivityCompat.requestPermissions(
+                    context,
+                    arrayOf(android.Manifest.permission.READ_MEDIA_AUDIO),
+                    1
+                )
             }
 
             textView2.text = "scanning"

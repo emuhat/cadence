@@ -15,20 +15,19 @@ import kotlin.math.roundToInt
 
 
 class SongEditActivity : AppCompatActivity() {
-    private var _song : Song? = null
-    private lateinit var bpmSlider : Slider
-    private lateinit var posSlider : Slider
-    private lateinit var bpmText : TextView
-    private lateinit var playbackPosition : TextView
-    private lateinit var playbackDuration : TextView
+    private var _song: Song? = null
+    private lateinit var bpmSlider: Slider
+    private lateinit var posSlider: Slider
+    private lateinit var bpmText: TextView
+    private lateinit var playbackPosition: TextView
+    private lateinit var playbackDuration: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_song_edit)
 
         _song = DataManager.shared.db.songById(intent.getIntExtra("songid", -1))
-        if (_song == null)
-        {
+        if (_song == null) {
             return
         }
 
@@ -41,8 +40,9 @@ class SongEditActivity : AppCompatActivity() {
         playbackDuration = findViewById<TextView>(R.id.playback_duration)
 
         var minutes = (song.duration / 60.0f).toInt()
-        var seconds = song.duration - (minutes*60).toFloat()
-        playbackDuration.text = minutes.toString() + ":" + seconds.toInt().toString().padStart(2, '0')
+        var seconds = song.duration - (minutes * 60).toFloat()
+        playbackDuration.text =
+            minutes.toString() + ":" + seconds.toInt().toString().padStart(2, '0')
 
         val titleView = findViewById<TextView>(R.id.text_title)
         titleView.text = song.title
