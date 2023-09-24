@@ -9,7 +9,6 @@ import android.util.Log
 class Metronome {
     var sampleRate = 8000
     var tickSample: DoubleArray? = null
-    var silenceSample: DoubleArray? = null
     var generatedTickSnd: ByteArray? = null
     var generatedSilenceSnd: ByteArray? = null
     var m_ifreq = 800
@@ -17,6 +16,8 @@ class Metronome {
     var m_bStop = false
     var m_audioTrack: AudioTrack? = null
     var m_play_length = 1000 //in seconds
+    val tickSamples = 600
+    var _bpm = 150.0f
 
     @Synchronized
     fun stop() {
@@ -79,8 +80,6 @@ class Metronome {
 
     @Synchronized
     fun genTick() {
-        val tickSamples = 750
-
         tickSample = DoubleArray(tickSamples)
 
         // gen sine wave
@@ -103,25 +102,19 @@ class Metronome {
 
     @Synchronized
     fun genSilence() {
-        val silenceSamples = 5000
+        var samplesPerMinute = sampleRate * 60  // samples per minute
+        var samplesPerBeat = (samplesPerMinute.toFloat() / _bpm).toInt()
 
-        silenceSample = DoubleArray(silenceSamples)
-
-        // gen silence
-        for (i in 0 until silenceSamples) {
-            silenceSample!![i] = 0.0
-        }
+        // The # of silence samples for this beat
+        var silenceSamples = samplesPerBeat - tickSamples
 
         // convert to 16 bit pcm sound array
         // assumes the sample buffer is normalised.
         generatedSilenceSnd = ByteArray(2 * silenceSamples)
         var idx = 0
-        for (dVal in silenceSample!!) {
-            // scale to maximum amplitude
-            val `val` = (dVal * 32767).toInt().toShort()
-            // in 16 bit wav PCM, first byte is the low order byte
-            generatedSilenceSnd!![idx++] = (`val`.toInt() and 0x00ff).toByte()
-            generatedSilenceSnd!![idx++] = (`val`.toInt() and 0xff00 ushr 8).toByte()
+        for (q in 0 until silenceSamples) {
+            generatedSilenceSnd!![idx++] = 0        // silence is very easy to generate
+            generatedSilenceSnd!![idx++] = 0
         }
     }
 
@@ -134,6 +127,7 @@ class Metronome {
         }
     }
 
-    fun setBPM(bpm: Int) {
+    fun setBPM(bpm: Float) {
+        _bpm = bpm
     }
 }

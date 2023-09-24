@@ -82,7 +82,7 @@ class SongEditActivity : AppCompatActivity() {
 
         bpmSlider = findViewById<Slider>(R.id.bpm_slider)
         bpmSlider.addOnChangeListener { slider, value, fromUser ->
-            DataManager.shared.sessionPlayer.metronome.setBPM(value.toInt())
+            DataManager.shared.sessionPlayer.metronome.setBPM(value)
             bpmText.text = "BPM " + value
         }
     }
@@ -93,7 +93,7 @@ class SongEditActivity : AppCompatActivity() {
         if (requestCode == 1 && resultCode == Activity.RESULT_OK && data != null) {
             val result = data!!.getFloatExtra("bpm", 150.0f)
             bpmSlider.value = result
-            DataManager.shared.sessionPlayer.metronome.setBPM(bpmSlider.value.toInt())
+            DataManager.shared.sessionPlayer.metronome.setBPM(bpmSlider.value)
             bpmText.text = "BPM " + result
         }
     }
