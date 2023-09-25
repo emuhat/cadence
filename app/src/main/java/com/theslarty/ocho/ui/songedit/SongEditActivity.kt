@@ -23,7 +23,7 @@ class SongEditActivity : AppCompatActivity() {
     private lateinit var bpmText: TextView
     private lateinit var playbackPosition: TextView
     private lateinit var playbackDuration: TextView
-    private lateinit var _mediaNotifications: SessionPlayer.Notifications
+    private var _mediaNotifications: SessionPlayer.Notifications? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -86,10 +86,8 @@ class SongEditActivity : AppCompatActivity() {
         }
     }
 
-    private fun startPlaying()
-    {
-        if (_song == null)
-        {
+    private fun startPlaying() {
+        if (_song == null) {
             return
         }
 
@@ -99,13 +97,13 @@ class SongEditActivity : AppCompatActivity() {
 //            textView.text = song.title + " " + song.artist + " " + song.album
 //        }
 //
-        _mediaNotifications.onPosChanged = { pos: Float ->
+        _mediaNotifications!!.onPosChanged = { pos: Float ->
             posSlider.value = pos
             playbackPosition.text = formatSongTime(pos)
         }
 
         DataManager.shared.sessionPlayer.apply {
-            addObserver(_mediaNotifications)
+            addObserver(_mediaNotifications!!)
             playSong(_song!!)
         }
     }
@@ -119,10 +117,10 @@ class SongEditActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
 
-        if (_mediaNotifications != null)
-        {
+        if (_mediaNotifications != null) {
             DataManager.shared.sessionPlayer.apply {
-                removeObserver(_mediaNotifications)
+                removeObserver(_mediaNotifications!!)
+                _mediaNotifications = null
                 stopPlaying()
             }
         }
