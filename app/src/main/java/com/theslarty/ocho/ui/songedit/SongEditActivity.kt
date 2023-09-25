@@ -17,6 +17,12 @@ import com.theslarty.ocho.media.SessionPlayer
 
 
 class SongEditActivity : AppCompatActivity() {
+
+    companion object {
+        const val MIN_BPM = 50.0f
+        const val MAX_BPM = 250.0f
+    }
+
     private var _song: Song? = null
     private lateinit var _bpmSlider: Slider
     private lateinit var _posSlider: Slider
@@ -74,6 +80,22 @@ class SongEditActivity : AppCompatActivity() {
         })
 
         _bpmText = findViewById<TextView>(R.id.bpm_text_id)
+        _bpmSlider = findViewById<Slider>(R.id.bpm_slider)
+        _bpmSlider.valueFrom = MIN_BPM
+        _bpmSlider.valueTo = MAX_BPM
+        _bpmSlider.addOnChangeListener { slider, value, fromUser ->
+            if (fromUser) {
+                setBPM(value)
+            }
+        }
+
+        findViewById<Button>(R.id.bpm_minus_button).setOnClickListener(View.OnClickListener {
+            setBPM(_bpmSlider.value - 0.5f)
+        })
+
+        findViewById<Button>(R.id.bpm_plus_button).setOnClickListener(View.OnClickListener {
+            setBPM(_bpmSlider.value + 0.5f)
+        })
 
         _playPauseButton = findViewById<Button>(R.id.play_button)
         _playPauseButton.setOnClickListener(View.OnClickListener {
@@ -101,12 +123,6 @@ class SongEditActivity : AppCompatActivity() {
             val myIntent = Intent(this, TapBPMActivity::class.java)
             startActivityForResult(myIntent, 1)
         })
-
-        _bpmSlider = findViewById<Slider>(R.id.bpm_slider)
-        _bpmSlider.addOnChangeListener { slider, value, fromUser ->
-            DataManager.shared.sessionPlayer.metronome.setBPM(value)
-            _bpmText.text = "BPM " + value
-        }
     }
 
     private fun startPlaying() {
@@ -207,6 +223,13 @@ class SongEditActivity : AppCompatActivity() {
             DataManager.shared.sessionPlayer.metronome.setBPM(_bpmSlider.value)
             _bpmText.text = "BPM " + result
         }
+    }
+
+    fun setBPM(bpm: Float) {
+        var fixedBPM = bpm.coerceIn(MIN_BPM, MAX_BPM)
+        _bpmSlider.value = fixedBPM
+        DataManager.shared.sessionPlayer.metronome.setBPM(fixedBPM)
+        _bpmText.text = "BPM " + fixedBPM
     }
 
 }

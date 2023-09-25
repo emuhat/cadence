@@ -136,6 +136,7 @@
         android:orientation="horizontal">
 
         <Button
+            android:id="@+id/bpm_minus_button"
             android:layout_height="wrap_content"
             android:layout_width="40dp"
             android:text="-" />
@@ -150,6 +151,7 @@
             android:valueTo="250.0"  />
 
         <Button
+            android:id="@+id/bpm_plus_button"
             android:layout_height="wrap_content"
             android:layout_width="40dp"
             android:text="+" />
