@@ -94,44 +94,91 @@
 
     </LinearLayout>
 
-    <Button
-        android:id="@+id/tap_button"
+    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:tools="http://schemas.android.com/tools"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/bpm_text_id"
+            android:layout_width="0dp"
+            android:layout_weight="1.0"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="8dp"
+            android:text="BPM"
+            android:gravity="bottom"/>
+
+        <Button
+            android:id="@+id/tap_button"
+            android:layout_height="wrap_content"
+            android:layout_width="wrap_content"
+            android:text="Tap" />
+
+    </LinearLayout>
+
+    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:tools="http://schemas.android.com/tools"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <Button
+            android:layout_height="wrap_content"
+            android:layout_width="40dp"
+            android:text="-" />
+
+        <com.google.android.material.slider.Slider
+            android:id="@+id/bpm_slider"
+            android:layout_width="0dp"
+            android:layout_weight="1.0"
+            android:layout_height="wrap_content"
+            android:value="120.0"
+            android:valueFrom="50.0"
+            android:valueTo="250.0"  />
+
+        <Button
+            android:layout_height="wrap_content"
+            android:layout_width="40dp"
+            android:text="+" />
+
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/inc_amount_text"
         android:layout_width="wrap_content"
-        android:text="Tap" />
-
-    <TextView
-        android:id="@+id/bpm_text_id"
-        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
         android:layout_marginTop="8dp"
         android:layout_marginEnd="8dp"
-        android:text="BPM"
-        android:textAlignment="center" />
+        android:text="Inc: 0.1"/>
 
-    <com.google.android.material.slider.Slider
-        android:id="@+id/bpm_slider"
+    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:tools="http://schemas.android.com/tools"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:value="120.0"
-        android:valueFrom="50.0"
-        android:valueTo="250.0"  />
+        android:orientation="horizontal">
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginEnd="8dp"
-        android:text="Start Offset"
-        android:textAlignment="center" />
+        <Button
+            android:layout_height="wrap_content"
+            android:layout_width="40dp"
+            android:text="-" />
 
-    <com.google.android.material.slider.Slider
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:valueFrom="0.0"
-        android:valueTo="100.0"  />
+        <com.google.android.material.slider.Slider
+            android:layout_width="0dp"
+            android:layout_weight="1.0"
+            android:layout_height="wrap_content"
+            android:valueFrom="0.0"
+            android:valueTo="100.0"  />
+
+        <Button
+            android:layout_height="wrap_content"
+            android:layout_width="40dp"
+            android:text="+" />
+
+    </LinearLayout>
 
     <TextView
         android:layout_width="match_parent"
@@ -139,13 +186,66 @@
         android:layout_marginStart="8dp"
         android:layout_marginTop="8dp"
         android:layout_marginEnd="8dp"
-        android:text="End Offset"
-        android:textAlignment="center" />
+        android:text="Start Offset" />
 
-    <com.google.android.material.slider.Slider
+    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:tools="http://schemas.android.com/tools"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:valueFrom="0.0"
-        android:valueTo="100.0"  />
+        android:orientation="horizontal">
+
+        <Button
+            android:layout_height="wrap_content"
+            android:layout_width="40dp"
+            android:text="-" />
+
+        <com.google.android.material.slider.Slider
+            android:layout_width="0dp"
+            android:layout_weight="1.0"
+            android:layout_height="wrap_content"
+            android:valueFrom="0.0"
+            android:valueTo="100.0"  />
+
+        <Button
+            android:layout_height="wrap_content"
+            android:layout_width="40dp"
+            android:text="-" />
+
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="8dp"
+        android:text="End Offset" />
+
+    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:tools="http://schemas.android.com/tools"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/minus_button"
+            android:layout_height="wrap_content"
+            android:layout_width="40dp"
+            android:text="-" />
+
+        <com.google.android.material.slider.Slider
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.0"
+            android:valueFrom="0.0"
+            android:valueTo="100.0"  />
+
+        <Button
+            android:id="@+id/plus_button"
+            android:layout_height="wrap_content"
+            android:layout_width="40dp"
+            android:text="+" />
+
+    </LinearLayout>
 
 </LinearLayout>
