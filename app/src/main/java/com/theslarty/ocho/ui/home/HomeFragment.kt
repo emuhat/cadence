@@ -67,7 +67,6 @@ class HomeFragment : Fragment() {
 
         _scanner.setOnFinished(onFinished)
 
-
         stopScanButton.setOnClickListener(View.OnClickListener {
             _scanner.stopScan()
         })

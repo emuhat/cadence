@@ -25,7 +25,7 @@ class Metronome {
         if (m_PlayThread != null) {
             try {
                 m_PlayThread!!.interrupt()
-                m_PlayThread!!.join()
+//                m_PlayThread!!.join()
                 m_PlayThread = null
             } catch (e: Exception) {
             }

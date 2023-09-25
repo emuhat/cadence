@@ -26,6 +26,8 @@ class SongEditActivity : AppCompatActivity() {
     private var _song: Song? = null
     private lateinit var _bpmSlider: Slider
     private lateinit var _posSlider: Slider
+    private lateinit var _startFromSlider: Slider
+    private lateinit var _endAtSlider: Slider
     private lateinit var _bpmText: TextView
     private lateinit var _playbackPosition: TextView
     private lateinit var _playbackDuration: TextView
@@ -68,6 +70,8 @@ class SongEditActivity : AppCompatActivity() {
         _posSlider.valueFrom = 0.0f
         _posSlider.valueTo = song.duration
 
+        _startFromSlider = findViewById<Slider>(R.id.pos_start_from_slider)
+
         _posSlider.addOnSliderTouchListener(object : OnSliderTouchListener {
             override fun onStartTrackingTouch(slider: Slider) {
             }
@@ -89,6 +93,36 @@ class SongEditActivity : AppCompatActivity() {
             }
         }
 
+        _playPauseButton = findViewById<Button>(R.id.play_button)
+        _playPauseButton.setOnClickListener(View.OnClickListener {
+            var state = DataManager.shared.sessionPlayer.currentState
+
+            if (state == SessionPlayer.State.STOPPED) {
+                startPlaying(0.0f)
+            } else {
+                pauseOrResume()
+            }
+        })
+
+        val startButton = findViewById<Button>(R.id.start_button)
+        startButton.setOnClickListener(View.OnClickListener {
+            stopPlaying()
+//            startPlaying(_startFromSlider.value)
+            DataManager.shared.sessionPlayer.metronome.play()
+        })
+
+        val endButton = findViewById<Button>(R.id.end_button)
+        endButton.setOnClickListener(View.OnClickListener {
+            DataManager.shared.sessionPlayer.metronome.stop()
+//            stopPlaying()
+        })
+
+        val tapButton = findViewById<Button>(R.id.tap_button)
+        tapButton.setOnClickListener(View.OnClickListener {
+            val myIntent = Intent(this, TapBPMActivity::class.java)
+            startActivityForResult(myIntent, 1)
+        })
+
         findViewById<Button>(R.id.bpm_minus_button).setOnClickListener(View.OnClickListener {
             setBPM(_bpmSlider.value - 0.5f)
         })
@@ -97,38 +131,30 @@ class SongEditActivity : AppCompatActivity() {
             setBPM(_bpmSlider.value + 0.5f)
         })
 
-        _playPauseButton = findViewById<Button>(R.id.play_button)
-        _playPauseButton.setOnClickListener(View.OnClickListener {
-            var state = DataManager.shared.sessionPlayer.currentState
-
-            if (state == SessionPlayer.State.STOPPED) {
-                startPlaying()
-            } else {
-                pauseOrResume()
-            }
+        findViewById<Button>(R.id.minus_5s_button).setOnClickListener(View.OnClickListener {
+            seekBy(-5.0f)
         })
 
-        val startButton = findViewById<Button>(R.id.start_button)
-        startButton.setOnClickListener(View.OnClickListener {
-            DataManager.shared.sessionPlayer.metronome.play()
+        findViewById<Button>(R.id.minus_1s_button).setOnClickListener(View.OnClickListener {
+            seekBy(-1.0f)
         })
 
-        val endButton = findViewById<Button>(R.id.end_button)
-        endButton.setOnClickListener(View.OnClickListener {
-            DataManager.shared.sessionPlayer.metronome.stop()
+        findViewById<Button>(R.id.plus_1s_button).setOnClickListener(View.OnClickListener {
+            seekBy(1.0f)
         })
 
-        val tapButton = findViewById<Button>(R.id.tap_button)
-        tapButton.setOnClickListener(View.OnClickListener {
-            val myIntent = Intent(this, TapBPMActivity::class.java)
-            startActivityForResult(myIntent, 1)
+        findViewById<Button>(R.id.plus_5s_button).setOnClickListener(View.OnClickListener {
+            seekBy(5.0f)
         })
     }
 
-    private fun startPlaying() {
+    private fun startPlaying(startOffset: Float) {
         if (_song == null) {
             return
         }
+
+        var songCopy = _song!!.clone()
+        songCopy.startFrom = startOffset
 
         _mediaNotifications = SessionPlayer.Notifications()
 //        notifications.onSongStarted = { song: Song ->
@@ -153,25 +179,9 @@ class SongEditActivity : AppCompatActivity() {
             }
         }
 
-        findViewById<Button>(R.id.minus_5s_button).setOnClickListener(View.OnClickListener {
-            seekBy(-5.0f)
-        })
-
-        findViewById<Button>(R.id.minus_1s_button).setOnClickListener(View.OnClickListener {
-            seekBy(-1.0f)
-        })
-
-        findViewById<Button>(R.id.plus_1s_button).setOnClickListener(View.OnClickListener {
-            seekBy(1.0f)
-        })
-
-        findViewById<Button>(R.id.plus_5s_button).setOnClickListener(View.OnClickListener {
-            seekBy(5.0f)
-        })
-
         DataManager.shared.sessionPlayer.apply {
             addObserver(_mediaNotifications!!)
-            playSong(_song!!)
+            playSong(songCopy)
         }
     }
 
@@ -196,6 +206,7 @@ class SongEditActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         stopPlaying()
+        DataManager.shared.sessionPlayer.metronome.stop()
     }
 
     fun stopPlaying() {

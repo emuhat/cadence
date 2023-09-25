@@ -173,11 +173,15 @@ class SessionPlayer {
                         .build()
                 )
                 setDataSource(_context, uri)
-                prepare()
                 setPlaybackParams(playbackParams)
-                start()
+                prepare()
 
-                // Ideally wouldn't do this until MediaPlayer tells us, but I'm lazy
+                if (song.startFrom > 0.0f)
+                {
+                    _mediaPlayer.seekTo((song.startFrom * 1000.0f).toInt())
+                }
+
+                start()
                 updateCurStateInThread(State.PLAYING)
             }
         } catch (e: IllegalStateException) {
