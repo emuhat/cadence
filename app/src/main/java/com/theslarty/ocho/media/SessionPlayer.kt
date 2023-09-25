@@ -14,9 +14,15 @@ import com.theslarty.ocho.core.Song
 import java.io.File
 
 class SessionPlayer {
+
+    enum class State {
+        STOPPED, PLAYING, PAUSED
+    }
+
     class Notifications {
         var onSongStarted: ((Song) -> Unit)? = null
         var onPosChanged: ((Float) -> Unit)? = null
+        var onStateChanged: ((State) -> Unit)? = null
     }
 
     var metronome: Metronome
@@ -28,6 +34,9 @@ class SessionPlayer {
     // MAIN THREAD stuff
     var _context: Context
     private var _observers = mutableListOf<Notifications>()
+    var _curState : State = State.STOPPED
+
+    val currentState get() = _curState
 
     // SONG THREAD stuff
     private lateinit var _mediaPlayer: MediaPlayer
@@ -35,6 +44,8 @@ class SessionPlayer {
     companion object {
         private const val PLAY_SONG_COMMAND = 0
         private const val STOP_COMMAND = 1
+        private const val SEEK_COMMAND = 2
+        private const val PAUSE_OR_RESUME_COMMAND = 3
     }
 
     class PlayerThreadHandler(owner: SessionPlayer, looper: Looper) : Handler(looper) {
@@ -66,12 +77,35 @@ class SessionPlayer {
                 _owner.playSongInThread(msg.obj as Song)
             } else if (msg.what == STOP_COMMAND) {
                 _owner.stopInThread()
+            } else if (msg.what == SEEK_COMMAND) {
+                _owner.seekToInThread(msg.arg1)
+            } else if (msg.what == PAUSE_OR_RESUME_COMMAND) {
+                _owner.pauseOrResumeInThread()
             }
+        }
+    }
+
+    private fun pauseOrResumeInThread() {
+        if (_mediaPlayer.isPlaying)
+        {
+            _mediaPlayer.pause()
+            updateCurStateInThread(State.PAUSED)
+        }
+        else
+        {
+            _mediaPlayer.start()
+            updateCurStateInThread(State.PLAYING)
         }
     }
 
     private fun initMediaStuffInThread() {
         _mediaPlayer = MediaPlayer()
+        _mediaPlayer.setOnCompletionListener(object: MediaPlayer.OnCompletionListener {
+            override fun onCompletion(p0: MediaPlayer?) {
+                _mediaPlayer.reset()
+                updateCurStateInThread(State.STOPPED)
+            }
+        })
     }
 
     private fun pollPlayerStatus() {
@@ -81,11 +115,11 @@ class SessionPlayer {
 
         try {
             if (_mediaPlayer.isPlaying()) {
-                var bob = _mediaPlayer.getCurrentPosition()
+                var curPos = _mediaPlayer.getCurrentPosition()
 
                 _mainThreadHandler.post(object : Runnable {
                     override fun run() {
-                        updatePosInMainThread(bob.toFloat() / 1000.0f)
+                        updatePosInMainThread(curPos.toFloat() / 1000.0f)
                     }
                 })
             }
@@ -100,6 +134,17 @@ class SessionPlayer {
                 if (isPlaying()) {
                     stop()
                 }
+                updateCurStateInThread(State.STOPPED)
+            }
+        } catch (e: IllegalStateException) {
+            Log.d("LIZARD", e.cause.toString())
+        }
+    }
+
+    private fun seekToInThread(pos: Int) {
+        try {
+            _mediaPlayer.apply {
+                seekTo(pos)
             }
         } catch (e: IllegalStateException) {
             Log.d("LIZARD", e.cause.toString())
@@ -131,6 +176,9 @@ class SessionPlayer {
                 prepare()
                 setPlaybackParams(playbackParams)
                 start()
+
+                // Ideally wouldn't do this until MediaPlayer tells us, but I'm lazy
+                updateCurStateInThread(State.PLAYING)
             }
         } catch (e: IllegalStateException) {
             Log.d("LIZARD", e.cause.toString())
@@ -169,6 +217,7 @@ class SessionPlayer {
             _playerThreadHandler.sendMessage(msg)
         }
 
+        // send the songstarted message (the actual state change comes from the thread)
         _observers.forEach {
             if (it.onSongStarted != null) {
                 it.onSongStarted?.let { it(song) }
@@ -181,12 +230,35 @@ class SessionPlayer {
             msg.what = STOP_COMMAND
             _playerThreadHandler.sendMessage(msg)
         }
+    }
 
-//        _observers.forEach {
-//            if (it.onSongStarted != null) {
-//                it.onSongStarted?.let { it(song) }
-//            }
-//        }
+    fun updateCurStateInThread(state: State)
+    {
+        _mainThreadHandler.post(object : Runnable {
+            override fun run() {
+                _curState = state
+                _observers.forEach {
+                    if (it.onStateChanged != null) {
+                        it.onStateChanged?.let { it(_curState) }
+                    }
+                }
+            }
+        })
+    }
+
+    fun seekTo(pos: Float) {
+        _playerThreadHandler.obtainMessage().also { msg ->
+            msg.what = SEEK_COMMAND
+            msg.arg1 = (pos * 1000.0f).toInt()
+            _playerThreadHandler.sendMessage(msg)
+        }
+    }
+
+    fun pauseOrResume() {
+        _playerThreadHandler.obtainMessage().also { msg ->
+            msg.what = PAUSE_OR_RESUME_COMMAND
+            _playerThreadHandler.sendMessage(msg)
+        }
     }
 
     private fun updatePosInMainThread(pos: Float) {

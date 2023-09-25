@@ -72,25 +72,35 @@
         android:orientation="horizontal">
 
         <Button
-            android:id="@+id/start_button"
+            android:id="@+id/minus_5s_button"
             android:layout_height="wrap_content"
-            android:layout_width="0dp"
-            android:layout_weight="0.3333"
-            android:text="Start" />
+            android:layout_width="70dp"
+            android:text="-5" />
+
+        <Button
+            android:id="@+id/minus_1s_button"
+            android:layout_height="wrap_content"
+            android:layout_width="70dp"
+            android:text="-1" />
 
         <Button
             android:id="@+id/play_button"
             android:layout_height="wrap_content"
             android:layout_width="0dp"
-            android:layout_weight="0.3333"
+            android:layout_weight="1.0"
             android:text="Play" />
 
         <Button
-            android:id="@+id/end_button"
+            android:id="@+id/plus_1s_button"
             android:layout_height="wrap_content"
-            android:layout_width="0dp"
-            android:layout_weight="0.3333"
-            android:text="End" />
+            android:layout_width="70dp"
+            android:text="+1" />
+
+        <Button
+            android:id="@+id/plus_5s_button"
+            android:layout_height="wrap_content"
+            android:layout_width="70dp"
+            android:text="+5" />
 
     </LinearLayout>
 
@@ -247,5 +257,17 @@
             android:text="+" />
 
     </LinearLayout>
+
+    <Button
+        android:id="@+id/start_button"
+        android:layout_height="wrap_content"
+        android:layout_width="wrap_content"
+        android:text="Start" />
+
+    <Button
+        android:id="@+id/end_button"
+        android:layout_height="wrap_content"
+        android:layout_width="wrap_content"
+        android:text="End" />
 
 </LinearLayout>

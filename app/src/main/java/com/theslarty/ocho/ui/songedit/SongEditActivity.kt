@@ -9,21 +9,27 @@ import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.slider.Slider
-import com.theslarty.ocho.core.DataManager
+import com.google.android.material.slider.Slider.OnSliderTouchListener
 import com.theslarty.ocho.R
+import com.theslarty.ocho.core.DataManager
 import com.theslarty.ocho.core.Song
 import com.theslarty.ocho.media.SessionPlayer
-import kotlin.math.roundToInt
 
 
 class SongEditActivity : AppCompatActivity() {
     private var _song: Song? = null
-    private lateinit var bpmSlider: Slider
-    private lateinit var posSlider: Slider
-    private lateinit var bpmText: TextView
-    private lateinit var playbackPosition: TextView
-    private lateinit var playbackDuration: TextView
+    private lateinit var _bpmSlider: Slider
+    private lateinit var _posSlider: Slider
+    private lateinit var _bpmText: TextView
+    private lateinit var _playbackPosition: TextView
+    private lateinit var _playbackDuration: TextView
+    private lateinit var _playPauseButton: Button
     private var _mediaNotifications: SessionPlayer.Notifications? = null
+
+    private fun isPlayingFromHere(): Boolean {
+        var state = DataManager.shared.sessionPlayer.currentState
+        return (state != SessionPlayer.State.STOPPED && _mediaNotifications != null)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,11 +43,11 @@ class SongEditActivity : AppCompatActivity() {
         val song = _song!!
         supportActionBar!!.title = song.title
 
-        playbackPosition = findViewById<TextView>(R.id.playback_position)
-        playbackPosition.text = "0:00"
+        _playbackPosition = findViewById<TextView>(R.id.playback_position)
+        _playbackPosition.text = "0:00"
 
-        playbackDuration = findViewById<TextView>(R.id.playback_duration)
-        playbackDuration.text = formatSongTime(song.duration)
+        _playbackDuration = findViewById<TextView>(R.id.playback_duration)
+        _playbackDuration.text = formatSongTime(song.duration)
 
         val titleView = findViewById<TextView>(R.id.text_title)
         titleView.text = song.title
@@ -52,15 +58,32 @@ class SongEditActivity : AppCompatActivity() {
         val albumView = findViewById<TextView>(R.id.text_album)
         albumView.text = song.album
 
-        posSlider = findViewById<Slider>(R.id.pos_slider)
-        posSlider.valueFrom = 0.0f
-        posSlider.valueTo = song.duration
+        _posSlider = findViewById<Slider>(R.id.pos_slider)
+        _posSlider.valueFrom = 0.0f
+        _posSlider.valueTo = song.duration
 
-        bpmText = findViewById<TextView>(R.id.bpm_text_id)
+        _posSlider.addOnSliderTouchListener(object : OnSliderTouchListener {
+            override fun onStartTrackingTouch(slider: Slider) {
+            }
 
-        val playButton = findViewById<Button>(R.id.play_button)
-        playButton.setOnClickListener(View.OnClickListener {
-            startPlaying()
+            override fun onStopTrackingTouch(slider: Slider) {
+                if (isPlayingFromHere()) {
+                    DataManager.shared.sessionPlayer.seekTo(slider.value)
+                }
+            }
+        })
+
+        _bpmText = findViewById<TextView>(R.id.bpm_text_id)
+
+        _playPauseButton = findViewById<Button>(R.id.play_button)
+        _playPauseButton.setOnClickListener(View.OnClickListener {
+            var state = DataManager.shared.sessionPlayer.currentState
+
+            if (state == SessionPlayer.State.STOPPED) {
+                startPlaying()
+            } else {
+                pauseOrResume()
+            }
         })
 
         val startButton = findViewById<Button>(R.id.start_button)
@@ -79,10 +102,10 @@ class SongEditActivity : AppCompatActivity() {
             startActivityForResult(myIntent, 1)
         })
 
-        bpmSlider = findViewById<Slider>(R.id.bpm_slider)
-        bpmSlider.addOnChangeListener { slider, value, fromUser ->
+        _bpmSlider = findViewById<Slider>(R.id.bpm_slider)
+        _bpmSlider.addOnChangeListener { slider, value, fromUser ->
             DataManager.shared.sessionPlayer.metronome.setBPM(value)
-            bpmText.text = "BPM " + value
+            _bpmText.text = "BPM " + value
         }
     }
 
@@ -96,15 +119,55 @@ class SongEditActivity : AppCompatActivity() {
 ////            Log.d("LIZARD", "SONG STARTED PLAYING FROM FRAGMENT " + song.filename)
 //            textView.text = song.title + " " + song.artist + " " + song.album
 //        }
+
+        Log.d("LIZARD", "starting the song... " + isPlayingFromHere())
 //
         _mediaNotifications!!.onPosChanged = { pos: Float ->
-            posSlider.value = pos
-            playbackPosition.text = formatSongTime(pos)
+            setPosInUI(pos)
         }
+
+        _mediaNotifications!!.onStateChanged = { state: SessionPlayer.State ->
+            if (state == SessionPlayer.State.PLAYING) {
+                _playPauseButton.text = "Pause"
+            } else {
+                _playPauseButton.text = "Play"
+                if (state == SessionPlayer.State.STOPPED) {
+                    setPosInUI(0.0f)
+                }
+            }
+        }
+
+        findViewById<Button>(R.id.minus_5s_button).setOnClickListener(View.OnClickListener {
+            seekBy(-5.0f)
+        })
+
+        findViewById<Button>(R.id.minus_1s_button).setOnClickListener(View.OnClickListener {
+            seekBy(-1.0f)
+        })
+
+        findViewById<Button>(R.id.plus_1s_button).setOnClickListener(View.OnClickListener {
+            seekBy(1.0f)
+        })
+
+        findViewById<Button>(R.id.plus_5s_button).setOnClickListener(View.OnClickListener {
+            seekBy(5.0f)
+        })
 
         DataManager.shared.sessionPlayer.apply {
             addObserver(_mediaNotifications!!)
             playSong(_song!!)
+        }
+    }
+
+    private fun setPosInUI(pos: Float) {
+        _posSlider.value = pos
+        _playbackPosition.text = formatSongTime(pos)
+    }
+
+    private fun seekBy(amt: Float) {
+        Log.d("LIZARD", "seek by " + amt)
+        if (isPlayingFromHere()) {
+            DataManager.shared.sessionPlayer.seekTo(_posSlider.value + amt)
         }
     }
 
@@ -116,8 +179,11 @@ class SongEditActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        stopPlaying()
+    }
 
-        if (_mediaNotifications != null) {
+    fun stopPlaying() {
+        if (isPlayingFromHere()) {
             DataManager.shared.sessionPlayer.apply {
                 removeObserver(_mediaNotifications!!)
                 _mediaNotifications = null
@@ -126,14 +192,20 @@ class SongEditActivity : AppCompatActivity() {
         }
     }
 
+    fun pauseOrResume() {
+        if (isPlayingFromHere()) {
+            DataManager.shared.sessionPlayer.pauseOrResume()
+        }
+    }
+
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
 
         if (requestCode == 1 && resultCode == Activity.RESULT_OK && data != null) {
             val result = data!!.getFloatExtra("bpm", 150.0f)
-            bpmSlider.value = result
-            DataManager.shared.sessionPlayer.metronome.setBPM(bpmSlider.value)
-            bpmText.text = "BPM " + result
+            _bpmSlider.value = result
+            DataManager.shared.sessionPlayer.metronome.setBPM(_bpmSlider.value)
+            _bpmText.text = "BPM " + result
         }
     }
 
