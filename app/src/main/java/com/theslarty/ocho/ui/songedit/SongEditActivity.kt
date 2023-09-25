@@ -3,6 +3,7 @@ package com.theslarty.ocho.ui.songedit
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
@@ -11,6 +12,7 @@ import com.google.android.material.slider.Slider
 import com.theslarty.ocho.core.DataManager
 import com.theslarty.ocho.R
 import com.theslarty.ocho.core.Song
+import com.theslarty.ocho.media.SessionPlayer
 import kotlin.math.roundToInt
 
 
@@ -21,6 +23,7 @@ class SongEditActivity : AppCompatActivity() {
     private lateinit var bpmText: TextView
     private lateinit var playbackPosition: TextView
     private lateinit var playbackDuration: TextView
+    private lateinit var _mediaNotifications: SessionPlayer.Notifications
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,11 +41,7 @@ class SongEditActivity : AppCompatActivity() {
         playbackPosition.text = "0:00"
 
         playbackDuration = findViewById<TextView>(R.id.playback_duration)
-
-        var minutes = (song.duration / 60.0f).toInt()
-        var seconds = song.duration - (minutes * 60).toFloat()
-        playbackDuration.text =
-            minutes.toString() + ":" + seconds.toInt().toString().padStart(2, '0')
+        playbackDuration.text = formatSongTime(song.duration)
 
         val titleView = findViewById<TextView>(R.id.text_title)
         titleView.text = song.title
@@ -61,7 +60,7 @@ class SongEditActivity : AppCompatActivity() {
 
         val playButton = findViewById<Button>(R.id.play_button)
         playButton.setOnClickListener(View.OnClickListener {
-            DataManager.shared.sessionPlayer.playSong(song)
+            startPlaying()
         })
 
         val startButton = findViewById<Button>(R.id.start_button)
@@ -84,6 +83,48 @@ class SongEditActivity : AppCompatActivity() {
         bpmSlider.addOnChangeListener { slider, value, fromUser ->
             DataManager.shared.sessionPlayer.metronome.setBPM(value)
             bpmText.text = "BPM " + value
+        }
+    }
+
+    private fun startPlaying()
+    {
+        if (_song == null)
+        {
+            return
+        }
+
+        _mediaNotifications = SessionPlayer.Notifications()
+//        notifications.onSongStarted = { song: Song ->
+////            Log.d("LIZARD", "SONG STARTED PLAYING FROM FRAGMENT " + song.filename)
+//            textView.text = song.title + " " + song.artist + " " + song.album
+//        }
+//
+        _mediaNotifications.onPosChanged = { pos: Float ->
+            posSlider.value = pos
+            playbackPosition.text = formatSongTime(pos)
+        }
+
+        DataManager.shared.sessionPlayer.apply {
+            addObserver(_mediaNotifications)
+            playSong(_song!!)
+        }
+    }
+
+    private fun formatSongTime(value: Float): String {
+        var minutes = (value * (1.0 / 60.0f)).toInt()
+        var seconds = value - (minutes * 60).toFloat()
+        return minutes.toString() + ":" + seconds.toInt().toString().padStart(2, '0')
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+
+        if (_mediaNotifications != null)
+        {
+            DataManager.shared.sessionPlayer.apply {
+                removeObserver(_mediaNotifications)
+                stopPlaying()
+            }
         }
     }
 

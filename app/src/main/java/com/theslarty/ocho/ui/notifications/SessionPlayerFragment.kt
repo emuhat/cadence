@@ -39,14 +39,16 @@ class SessionPlayerFragment : Fragment() {
             textView.text = it
         }
 
-
-        val onPlaySong: (Song) -> Unit = { song: Song ->
+        var notifications = SessionPlayer.Notifications()
+        notifications.onSongStarted = { song: Song ->
 //            Log.d("LIZARD", "SONG STARTED PLAYING FROM FRAGMENT " + song.filename)
             textView.text = song.title + " " + song.artist + " " + song.album
         }
 
-        var notifications = SessionPlayer.Notifications()
-        notifications.onPlaySong = onPlaySong
+        notifications.onPosChanged = { pos: Float ->
+//            Log.d("LIZARD", "SONG STARTED PLAYING FROM FRAGMENT " + song.filename)
+//            textView.text = song.title + " " + song.artist + " " + song.album
+        }
 
         var sessionPlayer = DataManager.shared.sessionPlayer
         sessionPlayer.addObserver(notifications)

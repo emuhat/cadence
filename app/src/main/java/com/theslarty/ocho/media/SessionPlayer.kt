@@ -15,13 +15,14 @@ import java.io.File
 
 class SessionPlayer {
     class Notifications {
-        var onPlaySong: ((Song) -> Unit)? = null
+        var onSongStarted: ((Song) -> Unit)? = null
+        var onPosChanged: ((Float) -> Unit)? = null
     }
 
     var metronome: Metronome
 
-    private var _customHandler: CustomHandler
-    private var _handlerThread: HandlerThread
+    private var _playerThreadHandler: PlayerThreadHandler
+    private var _playerThread: HandlerThread
     private var _mainThreadHandler: Handler
 
     // MAIN THREAD stuff
@@ -30,36 +31,82 @@ class SessionPlayer {
 
     // SONG THREAD stuff
     private lateinit var _mediaPlayer: MediaPlayer
-    private lateinit var _tickPlayer: MediaPlayer
 
     companion object {
         private const val PLAY_SONG_COMMAND = 0
-        private const val START_METRONOME_COMMAND = 1
+        private const val STOP_COMMAND = 1
     }
 
-    class CustomHandler(owner: SessionPlayer, looper: Looper) : Handler(looper) {
+    class PlayerThreadHandler(owner: SessionPlayer, looper: Looper) : Handler(looper) {
 
         var _owner = owner
 
+        var _pollFreq_ms: Long = 250
+
+        init {
+            // Make the thread init everything that needs to be initialized there
+            post(object : Runnable {
+                override fun run() {
+                    _owner.initMediaStuffInThread()
+                }
+            })
+
+            post(object : Runnable {
+                override fun run() {
+                    postDelayed(this, _pollFreq_ms);
+                    _owner.pollPlayerStatus()
+                }
+            })
+        }
+
         override fun handleMessage(msg: Message) {
             super.handleMessage(msg)
-//            Log.d("LIZARD", "Inside thread handle message " + msg.what)
 
             if (msg.what == PLAY_SONG_COMMAND) {
                 _owner.playSongInThread(msg.obj as Song)
+            } else if (msg.what == STOP_COMMAND) {
+                _owner.stopInThread()
             }
         }
     }
 
     private fun initMediaStuffInThread() {
-        Log.d("LIZARD", "initMediaStuff()")
         _mediaPlayer = MediaPlayer()
+    }
 
+    private fun pollPlayerStatus() {
+        if (_mediaPlayer == null) {
+            return
+        }
+
+        try {
+            if (_mediaPlayer.isPlaying()) {
+                var bob = _mediaPlayer.getCurrentPosition()
+
+                _mainThreadHandler.post(object : Runnable {
+                    override fun run() {
+                        updatePosInMainThread(bob.toFloat() / 1000.0f)
+                    }
+                })
+            }
+        } catch (e: Exception) {
+//            Log.d("LIZARD", "exception getting current state")
+        }
+    }
+
+    private fun stopInThread() {
+        try {
+            _mediaPlayer.apply {
+                if (isPlaying()) {
+                    stop()
+                }
+            }
+        } catch (e: IllegalStateException) {
+            Log.d("LIZARD", e.cause.toString())
+        }
     }
 
     private fun playSongInThread(song: Song) {
-        Log.d("LIZARD", " ply song in thread " + song.filename)
-
         val file: File = File(song.filename)
         val uri: Uri = Uri.fromFile(file)
 
@@ -94,6 +141,10 @@ class SessionPlayer {
         _observers.add(notifications)
     }
 
+    fun removeObserver(notifications: Notifications) {
+        _observers.remove(notifications)
+    }
+
     constructor(context: Context) {
         Log.d("LIZARD", "primary constructor")
         _context = context
@@ -103,34 +154,45 @@ class SessionPlayer {
         _mainThreadHandler = Handler()
 
         var owner = this
-        _handlerThread = HandlerThread("").apply {
+        _playerThread = HandlerThread("").apply {
             start()
-            _customHandler = CustomHandler(owner, looper)
-//            _metronomeHandler = Handler(looper)
-
-            // Make the thread init everything that needs to be initialized there
-            _customHandler.post(object : Runnable {
-                override fun run() {
-                    Log.d("LIZARD", "Init all the stuff in thread")
-
-                    owner.initMediaStuffInThread()
-                }
-            })
+            _playerThreadHandler = PlayerThreadHandler(owner, looper)
         }
     }
 
     fun playSong(song: Song) {
         Log.d("LIZARD", "PlaySong yo!!! " + song.title)
 
-        _customHandler.obtainMessage().also { msg ->
+        _playerThreadHandler.obtainMessage().also { msg ->
             msg.what = PLAY_SONG_COMMAND
             msg.obj = song
-            _customHandler.sendMessage(msg)
+            _playerThreadHandler.sendMessage(msg)
         }
 
         _observers.forEach {
-            if (it.onPlaySong != null) {
-                it.onPlaySong?.let { it(song) }
+            if (it.onSongStarted != null) {
+                it.onSongStarted?.let { it(song) }
+            }
+        }
+    }
+
+    fun stopPlaying() {
+        _playerThreadHandler.obtainMessage().also { msg ->
+            msg.what = STOP_COMMAND
+            _playerThreadHandler.sendMessage(msg)
+        }
+
+//        _observers.forEach {
+//            if (it.onSongStarted != null) {
+//                it.onSongStarted?.let { it(song) }
+//            }
+//        }
+    }
+
+    private fun updatePosInMainThread(pos: Float) {
+        _observers.forEach {
+            if (it.onPosChanged != null) {
+                it.onPosChanged?.let { it(pos) }
             }
         }
     }
