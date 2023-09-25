@@ -106,7 +106,7 @@ class SongEditActivity : AppCompatActivity() {
 
         val startButton = findViewById<Button>(R.id.start_button)
         startButton.setOnClickListener(View.OnClickListener {
-            stopPlaying()
+//            stopPlaying()
 //            startPlaying(_startFromSlider.value)
             DataManager.shared.sessionPlayer.metronome.play()
         })
