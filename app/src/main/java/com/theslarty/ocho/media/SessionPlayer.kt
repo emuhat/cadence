@@ -19,6 +19,12 @@ class SessionPlayer {
         STOPPED, PLAYING, PAUSED
     }
 
+    class SongPackage(songArg: Song, bpmArg:Float?)
+    {
+        var song = songArg
+        var bpm:Float? = bpmArg
+    }
+
     class Notifications {
         var onSongStarted: ((Song) -> Unit)? = null
         var onPosChanged: ((Float) -> Unit)? = null
@@ -74,7 +80,7 @@ class SessionPlayer {
             super.handleMessage(msg)
 
             if (msg.what == PLAY_SONG_COMMAND) {
-                _owner.playSongInThread(msg.obj as Song)
+                _owner.playSongInThread(msg.obj as SongPackage)
             } else if (msg.what == STOP_COMMAND) {
                 _owner.stopInThread()
             } else if (msg.what == SEEK_COMMAND) {
@@ -151,7 +157,8 @@ class SessionPlayer {
         }
     }
 
-    private fun playSongInThread(song: Song) {
+    private fun playSongInThread(songPkg: SongPackage) {
+        var song = songPkg.song
         val file: File = File(song.filename)
         val uri: Uri = Uri.fromFile(file)
 
@@ -179,6 +186,12 @@ class SessionPlayer {
                 if (song.startFrom > 0.0f)
                 {
                     _mediaPlayer.seekTo((song.startFrom * 1000.0f).toInt())
+                }
+
+                if (songPkg.bpm != null)
+                {
+                    metronome.setBPM(songPkg.bpm!!)
+                    metronome.play()
                 }
 
                 start()
@@ -212,12 +225,12 @@ class SessionPlayer {
         }
     }
 
-    fun playSong(song: Song) {
+    fun playSong(song: Song, bpm:Float?) {
         Log.d("LIZARD", "PlaySong yo!!! " + song.title)
 
         _playerThreadHandler.obtainMessage().also { msg ->
             msg.what = PLAY_SONG_COMMAND
-            msg.obj = song
+            msg.obj = SongPackage(song, bpm)
             _playerThreadHandler.sendMessage(msg)
         }
 

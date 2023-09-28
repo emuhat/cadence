@@ -59,7 +59,7 @@ class SessionPlayerFragment : Fragment() {
             var song = db.randomSong()
 
             if (song != null) {
-                sessionPlayer.playSong(song)
+                sessionPlayer.playSong(song, null)
             } else {
                 val toast = Toast.makeText(context, "No Song!", Toast.LENGTH_SHORT) // in Activity
                 toast.show()

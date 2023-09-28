@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.view.View
+import android.view.View.GONE
 import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -21,17 +22,29 @@ class SongEditActivity : AppCompatActivity() {
     companion object {
         const val MIN_BPM = 50.0f
         const val MAX_BPM = 250.0f
+        const val MIN_STEP_INC = 0.015625f
+        const val MAX_STEP_INC = 8.0f
     }
 
     private var _song: Song? = null
     private lateinit var _bpmSlider: Slider
     private lateinit var _posSlider: Slider
-    private lateinit var _startFromSlider: Slider
     private lateinit var _endAtSlider: Slider
     private lateinit var _bpmText: TextView
     private lateinit var _playbackPosition: TextView
     private lateinit var _playbackDuration: TextView
     private lateinit var _playPauseButton: Button
+
+    private lateinit var _startOffsetSetButton: Button
+    private lateinit var _startOffsetPlayButton: Button
+    private lateinit var _startOffsetTickButton: Button
+
+    private lateinit var _stepIncrementLabel: TextView
+    private var _startFromSec = 0.0f
+    private var _stepIncrement = 0.5f
+
+    private lateinit var _startOffsetLabel: TextView
+
     private var _mediaNotifications: SessionPlayer.Notifications? = null
 
     private fun isPlayingFromHere(): Boolean {
@@ -70,7 +83,15 @@ class SongEditActivity : AppCompatActivity() {
         _posSlider.valueFrom = 0.0f
         _posSlider.valueTo = song.duration
 
-        _startFromSlider = findViewById<Slider>(R.id.pos_start_from_slider)
+        var stepPlusButton = findViewById<Button>(R.id.step_inc_plus)
+        stepPlusButton.setOnClickListener(View.OnClickListener {
+            setStepIncrement(_stepIncrement * 2.0f)
+        })
+
+        var stepMinusButton = findViewById<Button>(R.id.step_inc_minus)
+        stepMinusButton.setOnClickListener(View.OnClickListener {
+            setStepIncrement(_stepIncrement * 0.5f)
+        })
 
         _posSlider.addOnSliderTouchListener(object : OnSliderTouchListener {
             override fun onStartTrackingTouch(slider: Slider) {
@@ -98,9 +119,28 @@ class SongEditActivity : AppCompatActivity() {
             var state = DataManager.shared.sessionPlayer.currentState
 
             if (state == SessionPlayer.State.STOPPED) {
-                startPlaying(0.0f)
+                startPlaying(0.0f, null)
             } else {
                 pauseOrResume()
+            }
+        })
+
+        _startOffsetTickButton = findViewById<Button>(R.id.start_offset_tick_play)
+        _startOffsetTickButton.setOnClickListener(View.OnClickListener {
+            if (isPlayingFromHere()) {
+                stopPlaying()
+                DataManager.shared.sessionPlayer.metronome.stop()
+            } else {
+                startPlaying(_startFromSec, _bpmSlider.value)
+            }
+        })
+
+        _startOffsetPlayButton = findViewById<Button>(R.id.start_offset_play)
+        _startOffsetPlayButton.setOnClickListener(View.OnClickListener {
+            if (isPlayingFromHere()) {
+                stopPlaying()
+            } else {
+                startPlaying(_startFromSec, null)
             }
         })
 
@@ -121,6 +161,22 @@ class SongEditActivity : AppCompatActivity() {
         tapButton.setOnClickListener(View.OnClickListener {
             val myIntent = Intent(this, TapBPMActivity::class.java)
             startActivityForResult(myIntent, 1)
+        })
+
+        _stepIncrementLabel = findViewById<Button>(R.id.step_inc_amount_text)
+        setStepIncrement(0.5f)
+
+        _startOffsetLabel = findViewById<Button>(R.id.start_offset_label)
+        setStartOffset(0.0f)
+
+        var startOffsetMinusButton = findViewById<Button>(R.id.start_offset_minus)
+        startOffsetMinusButton.setOnClickListener(View.OnClickListener {
+            setStartOffset(_startFromSec - _stepIncrement)
+        })
+
+        var startOffsetPlusButton = findViewById<Button>(R.id.start_offset_plus)
+        startOffsetPlusButton.setOnClickListener(View.OnClickListener {
+            setStartOffset(_startFromSec + _stepIncrement)
         })
 
         findViewById<Button>(R.id.bpm_minus_button).setOnClickListener(View.OnClickListener {
@@ -148,7 +204,7 @@ class SongEditActivity : AppCompatActivity() {
         })
     }
 
-    private fun startPlaying(startOffset: Float) {
+    private fun startPlaying(startOffset: Float, bpm: Float?) {
         if (_song == null) {
             return
         }
@@ -181,7 +237,7 @@ class SongEditActivity : AppCompatActivity() {
 
         DataManager.shared.sessionPlayer.apply {
             addObserver(_mediaNotifications!!)
-            playSong(songCopy)
+            playSong(songCopy, bpm)
         }
     }
 
@@ -195,6 +251,16 @@ class SongEditActivity : AppCompatActivity() {
         if (isPlayingFromHere()) {
             DataManager.shared.sessionPlayer.seekTo(_posSlider.value + amt)
         }
+    }
+
+    private fun setStepIncrement(inc: Float) {
+        _stepIncrement = inc.coerceIn(MIN_STEP_INC, MAX_STEP_INC)
+        _stepIncrementLabel.text = "Step Increment: " + _stepIncrement
+    }
+
+    private fun setStartOffset(newStartOffset: Float) {
+        _startFromSec = newStartOffset.coerceIn(0.0f, _song!!.duration)
+        _startOffsetLabel.text = "Start offset: " + newStartOffset
     }
 
     private fun formatSongTime(value: Float): String {
