@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.theslarty.ocho"
+    namespace = "com.theslarty.cadence"
     compileSdk = 33
 
     defaultConfig {
-        applicationId = "com.theslarty.ocho"
+        applicationId = "com.theslarty.cadence"
         minSdk = 28
         targetSdk = 33
         versionCode = 1

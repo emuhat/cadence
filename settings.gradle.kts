@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Ocho"
+rootProject.name = "Cadence"
 include(":app")

@@ -7,19 +7,19 @@
 
     <fragment
         android:id="@+id/navigation_playlists"
-        android:name="com.theslarty.ocho.ui.home.HomeFragment"
+        android:name="com.theslarty.cadence.ui.home.HomeFragment"
         android:label="@string/title_home"
         tools:layout="@layout/fragment_home" />
 
     <fragment
         android:id="@+id/navigation_songs"
-        android:name="com.theslarty.ocho.ui.songs.SongsFragment"
+        android:name="com.theslarty.cadence.ui.songs.SongsFragment"
         android:label="@string/title_songs"
         tools:layout="@layout/fragment_songs" />
 
     <fragment
         android:id="@+id/navigation_session_player"
-        android:name="com.theslarty.ocho.ui.session_player.SessionPlayerFragment"
+        android:name="com.theslarty.cadence.ui.session_player.SessionPlayerFragment"
         android:label="@string/title_session_player"
         tools:layout="@layout/fragment_session_player" />
 </navigation>
