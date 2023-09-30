@@ -10,6 +10,7 @@ import android.media.PlaybackParams
 import android.os.Handler
 import android.util.Log
 import java.nio.ByteBuffer
+import java.util.concurrent.CyclicBarrier
 
 
 class Decoder {
@@ -24,13 +25,13 @@ class Decoder {
     private var _isDecoding = false
     private var _mainThreadHandler = Handler()
 
-    fun play(source: String?) {
+    fun play(source: String?, barrier: CyclicBarrier) {
         stop()
         try {
             _source = source
             setFormat()
             initDecoder()
-            playback()
+            playback(barrier)
         } catch (e: Exception) {
             Log.d("LIZARD", "whoops")
         }
@@ -58,7 +59,7 @@ class Decoder {
 
     protected var doStop = false
 
-    private fun playback() {
+    private fun playback(barrier: CyclicBarrier) {
         _isDecoding = true
 
         var kTimeOutUs: Long = 10000;
@@ -146,6 +147,7 @@ class Decoder {
 
                 loopIteration()
 
+                barrier.await()
                 _audioTrack!!.play()
 
                 while (!sawOutputEOS && noOutputCounter < noOutputCounterLimit && !doStop) {

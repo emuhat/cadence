@@ -6,6 +6,7 @@ import android.media.AudioTrack
 import android.os.Handler
 import android.os.HandlerThread
 import android.util.Log
+import java.util.concurrent.CyclicBarrier
 
 
 class Metronome {
@@ -86,7 +87,7 @@ class Metronome {
         }
     }
 
-    fun play() {
+    fun play(barrier: CyclicBarrier) {
         m_bStop = false
 
         _playerThreadHandler.post(object : Runnable {
@@ -136,6 +137,8 @@ class Metronome {
             override fun run() {
                 try {
                     genTickAndSilence()
+
+                    barrier.await()
                     m_audioTrack!!.play()
 
                     while (!m_bStop) {

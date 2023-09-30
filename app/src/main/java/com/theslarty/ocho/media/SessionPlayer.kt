@@ -12,6 +12,7 @@ import android.os.Message
 import android.util.Log
 import com.theslarty.ocho.core.Song
 import java.io.File
+import java.util.concurrent.CyclicBarrier
 
 class SessionPlayer {
 
@@ -163,6 +164,13 @@ class SessionPlayer {
         val file: File = File(song.filename)
         val uri: Uri = Uri.fromFile(file)
 
+        var barrier = CyclicBarrier(3)
+        _decoder.play(song.filename, barrier)
+        _metronome.play(barrier)
+        barrier.await()
+        return
+
+
         val playbackParams = PlaybackParams()
 //        playbackParams.setSpeed(2.0f)
 
@@ -191,8 +199,8 @@ class SessionPlayer {
 
                 if (songPkg.bpm != null)
                 {
-                    _metronome.setBPM(songPkg.bpm!!)
-                    _metronome.play()
+//                    _metronome.setBPM(songPkg.bpm!!)
+//                    _metronome.play()
                 }
 
                 start()
@@ -228,9 +236,10 @@ class SessionPlayer {
 
     fun playSong(song: Song, bpm:Float?) {
 
-
-        _decoder.play(song.filename)
-        return
+        if (bpm != null)
+        {
+            _metronome.setBPM(bpm)
+        }
 
         Log.d("LIZARD", "PlaySong yo!!! " + song.title)
 
