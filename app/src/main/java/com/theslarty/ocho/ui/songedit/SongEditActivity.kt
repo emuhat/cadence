@@ -5,7 +5,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.view.View
-import android.view.View.GONE
 import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -129,7 +128,7 @@ class SongEditActivity : AppCompatActivity() {
         _startOffsetTickButton.setOnClickListener(View.OnClickListener {
             if (isPlayingFromHere()) {
                 stopPlaying()
-                DataManager.shared.sessionPlayer.metronome.stop()
+                DataManager.shared.sessionPlayer._metronome.stop()
             } else {
                 startPlaying(_startFromSec, _bpmSlider.value)
             }
@@ -148,12 +147,12 @@ class SongEditActivity : AppCompatActivity() {
         startButton.setOnClickListener(View.OnClickListener {
 //            stopPlaying()
 //            startPlaying(_startFromSlider.value)
-            DataManager.shared.sessionPlayer.metronome.play()
+            DataManager.shared.sessionPlayer._metronome.play()
         })
 
         val endButton = findViewById<Button>(R.id.end_button)
         endButton.setOnClickListener(View.OnClickListener {
-            DataManager.shared.sessionPlayer.metronome.stop()
+            DataManager.shared.sessionPlayer._metronome.stop()
 //            stopPlaying()
         })
 
@@ -238,6 +237,7 @@ class SongEditActivity : AppCompatActivity() {
         DataManager.shared.sessionPlayer.apply {
             addObserver(_mediaNotifications!!)
             playSong(songCopy, bpm)
+            Log.d("LIZARD", "PLAY!!!!! "+ isPlayingFromHere())
         }
     }
 
@@ -272,7 +272,7 @@ class SongEditActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         stopPlaying()
-        DataManager.shared.sessionPlayer.metronome.stop()
+        DataManager.shared.sessionPlayer._metronome.stop()
     }
 
     fun stopPlaying() {
@@ -297,7 +297,7 @@ class SongEditActivity : AppCompatActivity() {
         if (requestCode == 1 && resultCode == Activity.RESULT_OK && data != null) {
             val result = data!!.getFloatExtra("bpm", 150.0f)
             _bpmSlider.value = result
-            DataManager.shared.sessionPlayer.metronome.setBPM(_bpmSlider.value)
+            DataManager.shared.sessionPlayer._metronome.setBPM(_bpmSlider.value)
             _bpmText.text = "BPM " + result
         }
     }
@@ -305,7 +305,7 @@ class SongEditActivity : AppCompatActivity() {
     fun setBPM(bpm: Float) {
         var fixedBPM = bpm.coerceIn(MIN_BPM, MAX_BPM)
         _bpmSlider.value = fixedBPM
-        DataManager.shared.sessionPlayer.metronome.setBPM(fixedBPM)
+        DataManager.shared.sessionPlayer._metronome.setBPM(fixedBPM)
         _bpmText.text = "BPM " + fixedBPM
     }
 

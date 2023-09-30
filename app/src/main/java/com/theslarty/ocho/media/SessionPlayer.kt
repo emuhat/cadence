@@ -31,7 +31,8 @@ class SessionPlayer {
         var onStateChanged: ((State) -> Unit)? = null
     }
 
-    var metronome: Metronome
+    var _metronome: Metronome
+    var _decoder = Decoder()
 
     private var _playerThreadHandler: PlayerThreadHandler
     private var _playerThread: HandlerThread
@@ -190,8 +191,8 @@ class SessionPlayer {
 
                 if (songPkg.bpm != null)
                 {
-                    metronome.setBPM(songPkg.bpm!!)
-                    metronome.play()
+                    _metronome.setBPM(songPkg.bpm!!)
+                    _metronome.play()
                 }
 
                 start()
@@ -214,7 +215,7 @@ class SessionPlayer {
         Log.d("LIZARD", "primary constructor")
         _context = context
 
-        metronome = Metronome()
+        _metronome = Metronome()
 
         _mainThreadHandler = Handler()
 
@@ -226,6 +227,11 @@ class SessionPlayer {
     }
 
     fun playSong(song: Song, bpm:Float?) {
+
+
+        _decoder.play(song.filename)
+        return
+
         Log.d("LIZARD", "PlaySong yo!!! " + song.title)
 
         _playerThreadHandler.obtainMessage().also { msg ->
@@ -243,10 +249,16 @@ class SessionPlayer {
     }
 
     fun stopPlaying() {
-        _playerThreadHandler.obtainMessage().also { msg ->
-            msg.what = STOP_COMMAND
-            _playerThreadHandler.sendMessage(msg)
-        }
+
+
+        Log.d("LIZARD", "stopPlaying()")
+        _decoder.reallyStop()
+
+
+//        _playerThreadHandler.obtainMessage().also { msg ->
+//            msg.what = STOP_COMMAND
+//            _playerThreadHandler.sendMessage(msg)
+//        }
     }
 
     fun updateCurStateInThread(state: State)
