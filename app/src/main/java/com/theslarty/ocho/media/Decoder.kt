@@ -7,6 +7,7 @@ import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.PlaybackParams
+import android.os.Handler
 import android.util.Log
 import java.nio.ByteBuffer
 
@@ -21,6 +22,8 @@ class Decoder {
     private var _audioTrack: AudioTrack? = null
     private var _source: String? = null
     private var _isDecoding = false
+    private var _mainThreadHandler = Handler()
+
     fun play(source: String?) {
         stop()
         try {

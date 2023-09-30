@@ -90,54 +90,59 @@ class Metronome {
         m_bStop = false
 
         _playerThreadHandler.post(object : Runnable {
-            override fun run() {
+
+            fun genTickAndSilence() {
                 try {
                     var iToneStep = 0
                     val samplesPerMinute = sampleRate * 60  // samples per minute
 
+                    // queue up the tick sound first
+                    m_audioTrack!!.write(generatedTickSnd!!, 0, generatedTickSnd!!.size)
+
+                    // The # of silence samples for this beat
+                    val samplesPerBeat = (samplesPerMinute.toFloat() / _bpm).toInt()
+                    val silenceSamplesForBeat = samplesPerBeat - tickSamples
+
+                    val nWholeSilenceBuffers = silenceSamplesForBeat / silenceSamples
+                    val nPartialSilenceSamples = silenceSamplesForBeat % silenceSamples
+
+                    for (q in 0 until nWholeSilenceBuffers) {
+                        if (m_bStop) {
+                            break
+                        }
+                        m_audioTrack!!.write(
+                            generatedSilenceSnd!!,
+                            0,
+                            generatedSilenceSnd!!.size
+                        )
+                    }
+
+                    if (nPartialSilenceSamples > 0) {
+                        // This may or may not be right??
+                        m_audioTrack!!.write(
+                            generatedSilenceSnd!!,
+                            0,
+                            nPartialSilenceSamples * 2
+                        )
+                    }
+
+                } catch (e: Exception) {
+                    Log.e("Tone", e.toString())
+                } catch (e: OutOfMemoryError) {
+                    Log.e("Tone", e.toString())
+                }
+            }
+
+            override fun run() {
+                try {
+                    genTickAndSilence()
+                    m_audioTrack!!.play()
+
                     while (!m_bStop) {
-
-                        // queue up the tick sound first
-                        m_audioTrack!!.write(generatedTickSnd!!, 0, generatedTickSnd!!.size)
-
-                        // The # of silence samples for this beat
-                        val samplesPerBeat = (samplesPerMinute.toFloat() / _bpm).toInt()
-                        val silenceSamplesForBeat = samplesPerBeat - tickSamples
-
-                        val nWholeSilenceBuffers = silenceSamplesForBeat / silenceSamples
-                        val nPartialSilenceSamples = silenceSamplesForBeat % silenceSamples
-
-                        for (q in 0 until nWholeSilenceBuffers) {
-                            if (m_bStop) {
-                                break
-                            }
-                            m_audioTrack!!.write(
-                                generatedSilenceSnd!!,
-                                0,
-                                generatedSilenceSnd!!.size
-                            )
-                        }
+                        genTickAndSilence()
 
                         if (m_bStop) {
                             break
-                        }
-
-                        if (nPartialSilenceSamples > 0) {
-                            // This may or may not be right??
-                            m_audioTrack!!.write(
-                                generatedSilenceSnd!!,
-                                0,
-                                nPartialSilenceSamples * 2
-                            )
-                        }
-
-                        if (m_bStop) {
-                            break
-                        }
-
-                        iToneStep++
-                        if (iToneStep == 1) {
-                            m_audioTrack!!.play()
                         }
                     }
                 } catch (e: Exception) {
