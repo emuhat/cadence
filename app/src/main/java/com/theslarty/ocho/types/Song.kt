@@ -1,6 +1,4 @@
-package com.theslarty.ocho.core
-
-import android.util.Log
+package com.theslarty.ocho.types
 
 class Song {
     var id: Int = -1
@@ -13,7 +11,7 @@ class Song {
     var startFrom: Float = 0.0f
     var endAt: Float = 0.0f
 
-    fun clone() : Song{
+    fun clone() : Song {
         return Song(id, filename, title, artist, album, duration, bpm)
     }
 

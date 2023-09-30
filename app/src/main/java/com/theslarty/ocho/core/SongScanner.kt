@@ -5,6 +5,7 @@ import android.os.Environment
 import android.os.Handler
 import android.os.HandlerThread
 import android.util.Log
+import com.theslarty.ocho.types.Song
 
 class SongScanner {
     private lateinit var customHandler: Handler

@@ -10,7 +10,7 @@ import android.os.HandlerThread
 import android.os.Looper
 import android.os.Message
 import android.util.Log
-import com.theslarty.ocho.core.Song
+import com.theslarty.ocho.types.Song
 import java.io.File
 import java.util.concurrent.CyclicBarrier
 

@@ -12,7 +12,7 @@ import com.google.android.material.slider.Slider
 import com.google.android.material.slider.Slider.OnSliderTouchListener
 import com.theslarty.ocho.R
 import com.theslarty.ocho.core.DataManager
-import com.theslarty.ocho.core.Song
+import com.theslarty.ocho.types.Song
 import com.theslarty.ocho.media.SessionPlayer
 
 

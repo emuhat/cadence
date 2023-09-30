@@ -6,6 +6,7 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.util.Log
+import com.theslarty.ocho.types.Song
 
 class DBHelper(
     context: Context, name: String?,

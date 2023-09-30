@@ -12,7 +12,7 @@ import androidx.lifecycle.ViewModelProvider
 import com.theslarty.ocho.core.DataManager
 import com.theslarty.ocho.media.SessionPlayer
 import com.theslarty.ocho.databinding.FragmentSessionPlayerBinding
-import com.theslarty.ocho.core.Song
+import com.theslarty.ocho.types.Song
 
 class SessionPlayerFragment : Fragment() {
 

@@ -19,7 +19,7 @@ import com.h6ah4i.android.widget.advrecyclerview.draggable.RecyclerViewDragDropM
 import com.h6ah4i.android.widget.advrecyclerview.utils.AbstractDraggableItemViewHolder
 import com.theslarty.ocho.core.DataManager
 import com.theslarty.ocho.R
-import com.theslarty.ocho.core.Song
+import com.theslarty.ocho.types.Song
 import com.theslarty.ocho.ui.songedit.SongEditActivity
 
 
