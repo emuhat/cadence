@@ -5,6 +5,7 @@ import android.media.AudioManager
 import android.media.AudioTrack
 import android.media.MediaCodec
 import android.media.MediaExtractor
+import android.media.MediaExtractor.SEEK_TO_PREVIOUS_SYNC
 import android.media.MediaFormat
 import android.media.PlaybackParams
 import android.os.Handler
@@ -145,6 +146,9 @@ class Decoder {
                     }
                 }
 
+                // do some seeking as a demo
+                _extractor!!.seekTo(5000000, SEEK_TO_PREVIOUS_SYNC);
+
                 loopIteration()
 
                 barrier.await()
@@ -169,7 +173,6 @@ class Decoder {
         Log.d("LIZARD", "mime " + mime)
         _codec = MediaCodec.createDecoderByType(mime!!)
         _codec!!.configure(_mediaFormat, null, null, 0)
-
 
         _codec!!.start()
         _inputBuffers = _codec!!.inputBuffers
@@ -206,6 +209,8 @@ class Decoder {
                     ) * 2,  // this needs to be big enough to allow speeding up
                     AudioTrack.MODE_STREAM
                 )
+
+
 
                 break
             }
