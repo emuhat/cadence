@@ -14,6 +14,7 @@ import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.types.Song
 import com.theslarty.cadence.media.SessionPlayer
+import com.theslarty.cadence.types.Session
 
 
 class SongEditActivity : AppCompatActivity() {
@@ -126,21 +127,21 @@ class SongEditActivity : AppCompatActivity() {
 
         _startOffsetTickButton = findViewById<Button>(R.id.start_offset_tick_play)
         _startOffsetTickButton.setOnClickListener(View.OnClickListener {
-            if (isPlayingFromHere()) {
-                stopPlaying()
-                DataManager.shared.sessionPlayer._metronome.stop()
-            } else {
+//            if (isPlayingFromHere()) {
+//                stopPlaying()
+//                DataManager.shared.sessionPlayer._metronome.stop()
+//            } else {
                 startPlaying(_startFromSec, _bpmSlider.value)
-            }
+//            }
         })
 
         _startOffsetPlayButton = findViewById<Button>(R.id.start_offset_play)
         _startOffsetPlayButton.setOnClickListener(View.OnClickListener {
-            if (isPlayingFromHere()) {
-                stopPlaying()
-            } else {
-                startPlaying(_startFromSec, null)
-            }
+//            if (isPlayingFromHere()) {
+//                stopPlaying()
+//            } else {
+//                startPlaying(_startFromSec, null)
+//            }
         })
 
         val startButton = findViewById<Button>(R.id.start_button)
@@ -152,7 +153,7 @@ class SongEditActivity : AppCompatActivity() {
 
         val endButton = findViewById<Button>(R.id.end_button)
         endButton.setOnClickListener(View.OnClickListener {
-            DataManager.shared.sessionPlayer._metronome.stop()
+//            DataManager.shared.sessionPlayer._metronome.stop()
 //            stopPlaying()
         })
 
@@ -236,8 +237,16 @@ class SongEditActivity : AppCompatActivity() {
 
         DataManager.shared.sessionPlayer.apply {
             addObserver(_mediaNotifications!!)
-            playSong(songCopy, bpm)
-            Log.d("LIZARD", "PLAY!!!!! "+ isPlayingFromHere())
+
+            if (bpm != null) {
+                Log.d("LIZARD", "starting with song and bpm")
+                playSession(Session.fromSongAndBPM(songCopy, bpm))
+            } else {
+                Log.d("LIZARD", "starting with song")
+                playSession(Session.fromSong(songCopy))
+            }
+
+            Log.d("LIZARD", "PLAY!!!!! " + isPlayingFromHere())
         }
     }
 
@@ -248,9 +257,9 @@ class SongEditActivity : AppCompatActivity() {
 
     private fun seekBy(amt: Float) {
         Log.d("LIZARD", "seek by " + amt)
-        if (isPlayingFromHere()) {
-            DataManager.shared.sessionPlayer.seekTo(_posSlider.value + amt)
-        }
+//        if (isPlayingFromHere()) {
+//            DataManager.shared.sessionPlayer.seekTo(_posSlider.value + amt)
+//        }
     }
 
     private fun setStepIncrement(inc: Float) {
@@ -272,7 +281,6 @@ class SongEditActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         stopPlaying()
-        DataManager.shared.sessionPlayer._metronome.stop()
     }
 
     fun stopPlaying() {
@@ -303,10 +311,10 @@ class SongEditActivity : AppCompatActivity() {
     }
 
     fun setBPM(bpm: Float) {
-        var fixedBPM = bpm.coerceIn(MIN_BPM, MAX_BPM)
-        _bpmSlider.value = fixedBPM
-        DataManager.shared.sessionPlayer._metronome.setBPM(fixedBPM)
-        _bpmText.text = "BPM " + fixedBPM
+//        var fixedBPM = bpm.coerceIn(MIN_BPM, MAX_BPM)
+//        _bpmSlider.value = fixedBPM
+//        DataManager.shared.sessionPlayer._metronome.setBPM(fixedBPM)
+//        _bpmText.text = "BPM " + fixedBPM
     }
 
 }

@@ -40,7 +40,7 @@ class SongsFragment : Fragment() {
         songsTab.addTab(songsTab.newTab().setText("New"));
         songsTab.addTab(songsTab.newTab().setText("Dupes"));
         songsTab.addTab(songsTab.newTab().setText("Ignored"));
-        
+
         // on below line creating a child fragment
         val childFragment: Fragment = SongListFragment()
 
