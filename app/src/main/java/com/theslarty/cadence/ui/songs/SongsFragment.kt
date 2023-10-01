@@ -7,6 +7,9 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentTransaction
+import com.google.android.material.tabs.TabLayout
+import com.google.android.material.tabs.TabLayout.MODE_SCROLLABLE
+import com.google.android.material.tabs.TabLayout.TabView
 import com.theslarty.cadence.databinding.FragmentSongsBinding
 import com.theslarty.cadence.ui.songlist.SongListFragment
 
@@ -30,7 +33,14 @@ class SongsFragment : Fragment() {
         _binding = FragmentSongsBinding.inflate(inflater, container, false)
         val root: View = binding.root
 
-        // on below line creating a child fragment
+        var songsTab = root.findViewById<TabLayout>(R.id.tabs)
+        songsTab.setTabMode(MODE_SCROLLABLE)
+        songsTab.addTab(songsTab.newTab().setText("All"));
+        songsTab.addTab(songsTab.newTab().setText("Marked"));
+        songsTab.addTab(songsTab.newTab().setText("New"));
+        songsTab.addTab(songsTab.newTab().setText("Dupes"));
+        songsTab.addTab(songsTab.newTab().setText("Ignored"));
+        
         // on below line creating a child fragment
         val childFragment: Fragment = SongListFragment()
 
