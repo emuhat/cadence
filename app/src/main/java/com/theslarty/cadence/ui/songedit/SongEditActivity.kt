@@ -70,9 +70,6 @@ class SongEditActivity : AppCompatActivity() {
         _playbackDuration = findViewById<TextView>(R.id.playback_duration)
         _playbackDuration.text = formatSongTime(song.duration)
 
-        val titleView = findViewById<TextView>(R.id.text_title)
-        titleView.text = song.title
-
         val artistView = findViewById<TextView>(R.id.text_artist)
         artistView.text = song.artist
 
