@@ -1,5 +1,6 @@
 package com.theslarty.cadence.ui.songs
 
+import android.content.Context
 import com.theslarty.cadence.R
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -11,18 +12,25 @@ import android.view.ViewGroup
 import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
+import androidx.fragment.app.FragmentPagerAdapter
 import androidx.fragment.app.FragmentTransaction
 import androidx.lifecycle.Lifecycle
+import androidx.viewpager.widget.ViewPager
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayout.MODE_SCROLLABLE
 import com.google.android.material.tabs.TabLayout.TabView
 import com.theslarty.cadence.databinding.FragmentSongsBinding
 import com.theslarty.cadence.ui.songlist.SongListFragment
 
+private lateinit var _tabs: TabLayout
+private lateinit var _pager: ViewPager
+
 
 class SongsFragment : Fragment(), MenuProvider {
 
     private var _binding: FragmentSongsBinding? = null
+
 
     // This property is only valid between onCreateView and
     // onDestroyView.
@@ -39,13 +47,16 @@ class SongsFragment : Fragment(), MenuProvider {
         _binding = FragmentSongsBinding.inflate(inflater, container, false)
         val root: View = binding.root
 
-        var songsTab = root.findViewById<TabLayout>(R.id.tabs)
-        songsTab.setTabMode(MODE_SCROLLABLE)
-        songsTab.addTab(songsTab.newTab().setText("All"));
-        songsTab.addTab(songsTab.newTab().setText("Marked"));
-        songsTab.addTab(songsTab.newTab().setText("New"));
-        songsTab.addTab(songsTab.newTab().setText("Dupes"));
-        songsTab.addTab(songsTab.newTab().setText("Ignored"));
+        _tabs = root.findViewById<TabLayout>(R.id.tabs)
+        var tabs = _tabs!!
+        tabs.setTabMode(MODE_SCROLLABLE)
+        tabs.addTab(tabs.newTab().setText("All"));
+        tabs.addTab(tabs.newTab().setText("Marked"));
+        tabs.addTab(tabs.newTab().setText("New"));
+        tabs.addTab(tabs.newTab().setText("Dupes"));
+        tabs.addTab(tabs.newTab().setText("Ignored"));
+
+        _pager = root.findViewById<ViewPager>(R.id.pager)
 
         // on below line creating a child fragment
         val childFragment: Fragment = SongListFragment()
@@ -66,6 +77,11 @@ class SongsFragment : Fragment(), MenuProvider {
         menuHost.addMenuProvider(this, viewLifecycleOwner, Lifecycle.State.RESUMED)
 
 
+        var foo = SampleAdapter(getActivity(), getChildFragmentManager())
+        _pager.adapter = foo
+
+
+        _tabs.setupWithViewPager(_pager)
 
         return root
     }
@@ -85,4 +101,25 @@ class SongsFragment : Fragment(), MenuProvider {
         return false
     }
 
+}
+
+class SampleAdapter(ctxt: Context?, mgr: FragmentManager?) :
+    FragmentPagerAdapter(mgr!!) {
+    var ctxt: Context? = null
+
+    init {
+        this.ctxt = ctxt
+    }
+
+    override fun getCount(): Int {
+        return 10
+    }
+
+    override fun getItem(position: Int): Fragment {
+        return SongListFragment()
+    }
+
+    override fun getPageTitle(position: Int): String? {
+        return "Suckit"
+    }
 }

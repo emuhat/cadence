@@ -2,6 +2,7 @@ package com.theslarty.cadence.ui.songlist
 
 //import android.R
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
@@ -11,14 +12,18 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
+import androidx.fragment.app.FragmentPagerAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.viewpager.widget.ViewPager
+import com.google.android.material.tabs.TabLayout.TabView
 import com.h6ah4i.android.widget.advrecyclerview.draggable.DraggableItemAdapter
 import com.h6ah4i.android.widget.advrecyclerview.draggable.ItemDraggableRange
 import com.h6ah4i.android.widget.advrecyclerview.draggable.RecyclerViewDragDropManager
 import com.h6ah4i.android.widget.advrecyclerview.utils.AbstractDraggableItemViewHolder
-import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.R
+import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.types.Song
 import com.theslarty.cadence.ui.songedit.SongEditActivity
 
@@ -26,6 +31,7 @@ import com.theslarty.cadence.ui.songedit.SongEditActivity
 class SongListFragment : Fragment() {
 
     private lateinit var _adapter: MyAdapter
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,6 +67,8 @@ class SongListFragment : Fragment() {
         recyclerView.adapter = dragMgr.createWrappedAdapter(_adapter)
 
         dragMgr.attachRecyclerView(recyclerView)
+
+
 
         return view
     }
@@ -154,3 +162,4 @@ class SongListFragment : Fragment() {
     }
 
 }
+
