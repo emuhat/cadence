@@ -1,37 +1,29 @@
 package com.theslarty.cadence.ui.songlist
 
-//import android.R
-
-import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentManager
-import androidx.fragment.app.FragmentPagerAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import androidx.viewpager.widget.ViewPager
-import com.google.android.material.tabs.TabLayout.TabView
 import com.h6ah4i.android.widget.advrecyclerview.draggable.DraggableItemAdapter
 import com.h6ah4i.android.widget.advrecyclerview.draggable.ItemDraggableRange
 import com.h6ah4i.android.widget.advrecyclerview.draggable.RecyclerViewDragDropManager
 import com.h6ah4i.android.widget.advrecyclerview.utils.AbstractDraggableItemViewHolder
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
+import com.theslarty.cadence.types.SongFilter
 import com.theslarty.cadence.types.Song
 import com.theslarty.cadence.ui.songedit.SongEditActivity
 
-
-class SongListFragment : Fragment() {
+class SongListFragment(songFilter: SongFilter) : Fragment() {
 
     private lateinit var _adapter: MyAdapter
-
+    private var _songFilter = songFilter
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,22 +45,17 @@ class SongListFragment : Fragment() {
 
         recyclerView.layoutManager = LinearLayoutManager(activity)
 
-        _adapter = MyAdapter()
+        _adapter = MyAdapter(_songFilter)
 
         var context = activity
         _adapter.setOnClickListener {
-            Log.d("LIZARD", "ONCLICK!!! YEHA!!!!")
-
             val myIntent = Intent(context, SongEditActivity::class.java)
             myIntent.putExtra("songid", it.id) //Optional parameters
             context!!.startActivity(myIntent)
         }
 
         recyclerView.adapter = dragMgr.createWrappedAdapter(_adapter)
-
         dragMgr.attachRecyclerView(recyclerView)
-
-
 
         return view
     }
@@ -92,9 +79,9 @@ class SongListFragment : Fragment() {
         }
     }
 
-    internal class MyAdapter : RecyclerView.Adapter<MyViewHolder>(),
+    internal class MyAdapter(songFilter: SongFilter) : RecyclerView.Adapter<MyViewHolder>(),
         DraggableItemAdapter<MyViewHolder> {
-        var mItems: MutableList<Song>
+        var _items: MutableList<Song>
         private var _onClickListener: ((Song) -> Unit)? = null
 
         fun setOnClickListener(onClickListener: (Song) -> Unit) {
@@ -103,11 +90,11 @@ class SongListFragment : Fragment() {
 
         init {
             setHasStableIds(true) // this is required for D&D feature.
-            mItems = DataManager.shared.db.getAllSongs()
+            _items = DataManager.shared.db.getSongs(songFilter)
         }
 
         override fun getItemId(position: Int): Long {
-            return mItems[position].id.toLong() // need to return stable (= not change even after reordered) value
+            return _items[position].id.toLong() // need to return stable (= not change even after reordered) value
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): MyViewHolder {
@@ -117,7 +104,7 @@ class SongListFragment : Fragment() {
         }
 
         override fun onBindViewHolder(holder: MyViewHolder, position: Int) {
-            val song = mItems[position]
+            val song = _items[position]
             holder.songName.text = song.title
             holder.songArtist.text = song.artist
 
@@ -129,12 +116,12 @@ class SongListFragment : Fragment() {
         }
 
         override fun getItemCount(): Int {
-            return mItems.size
+            return _items.size
         }
 
         override fun onMoveItem(fromPosition: Int, toPosition: Int) {
-            val movedItem = mItems.removeAt(fromPosition)
-            mItems.add(toPosition, movedItem)
+            val movedItem = _items.removeAt(fromPosition)
+            _items.add(toPosition, movedItem)
         }
 
         override fun onCheckCanStartDrag(

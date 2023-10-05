@@ -19,8 +19,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.viewpager.widget.ViewPager
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayout.MODE_SCROLLABLE
-import com.google.android.material.tabs.TabLayout.TabView
 import com.theslarty.cadence.databinding.FragmentSongsBinding
+import com.theslarty.cadence.types.SongFilter
 import com.theslarty.cadence.ui.songlist.SongListFragment
 
 private lateinit var _tabs: TabLayout
@@ -29,8 +29,12 @@ private lateinit var _pager: ViewPager
 
 class SongsFragment : Fragment(), MenuProvider {
 
-    private var _binding: FragmentSongsBinding? = null
+    class Thinger(title: String, songFilter: SongFilter) {
+        var title = title
+        var filter = songFilter
+    }
 
+    private var _binding: FragmentSongsBinding? = null
 
     // This property is only valid between onCreateView and
     // onDestroyView.
@@ -41,46 +45,19 @@ class SongsFragment : Fragment(), MenuProvider {
         container: ViewGroup?,
         savedInstanceState: Bundle?,
     ): View {
-//        val songsViewModel =
-//                ViewModelProvider(this).get(SongsViewModel::class.java)
-
         _binding = FragmentSongsBinding.inflate(inflater, container, false)
         val root: View = binding.root
 
         _tabs = root.findViewById<TabLayout>(R.id.tabs)
         var tabs = _tabs!!
         tabs.setTabMode(MODE_SCROLLABLE)
-        tabs.addTab(tabs.newTab().setText("All"));
-        tabs.addTab(tabs.newTab().setText("Marked"));
-        tabs.addTab(tabs.newTab().setText("New"));
-        tabs.addTab(tabs.newTab().setText("Dupes"));
-        tabs.addTab(tabs.newTab().setText("Ignored"));
 
         _pager = root.findViewById<ViewPager>(R.id.pager)
-
-        // on below line creating a child fragment
-        val childFragment: Fragment = SongListFragment()
-
-        // on below line creating a fragment transaction and initializing it.
-
-        // on below line creating a fragment transaction and initializing it.
-        val transaction: FragmentTransaction = childFragmentManager.beginTransaction()
-
-        // on below line replacing the fragment in child container with child fragment.
-
-        // on below line replacing the fragment in child container with child fragment.
-        transaction.replace(R.id.childFragmentContainer, childFragment).commit()
-//        return view!!
-
 
         val menuHost: MenuHost = requireActivity()
         menuHost.addMenuProvider(this, viewLifecycleOwner, Lifecycle.State.RESUMED)
 
-
-        var foo = SampleAdapter(getActivity(), getChildFragmentManager())
-        _pager.adapter = foo
-
-
+        _pager.adapter = SampleAdapter(getActivity(), getChildFragmentManager())
         _tabs.setupWithViewPager(_pager)
 
         return root
@@ -100,26 +77,38 @@ class SongsFragment : Fragment(), MenuProvider {
         // Do stuff...
         return false
     }
-
 }
 
 class SampleAdapter(ctxt: Context?, mgr: FragmentManager?) :
     FragmentPagerAdapter(mgr!!) {
     var ctxt: Context? = null
+    private var _tabNames = tabNames()
 
     init {
         this.ctxt = ctxt
     }
 
     override fun getCount(): Int {
-        return 10
+        return _tabNames.size
     }
 
     override fun getItem(position: Int): Fragment {
-        return SongListFragment()
+        return SongListFragment(_tabNames[position].filter)
     }
 
     override fun getPageTitle(position: Int): String? {
-        return "Suckit"
+        return _tabNames[position].title
+    }
+
+    companion object {
+        fun tabNames(): List<SongsFragment.Thinger> {
+            return listOf(
+                SongsFragment.Thinger("All", SongFilter.ALL),
+                SongsFragment.Thinger("Marked", SongFilter.MARKED),
+                SongsFragment.Thinger("New", SongFilter.NEW),
+                SongsFragment.Thinger("Dupes", SongFilter.DUPES),
+                SongsFragment.Thinger("Ignored", SongFilter.IGNORED)
+            )
+        }
     }
 }

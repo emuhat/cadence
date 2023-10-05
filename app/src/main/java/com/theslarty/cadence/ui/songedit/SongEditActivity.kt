@@ -16,7 +16,6 @@ import com.theslarty.cadence.types.Song
 import com.theslarty.cadence.media.SessionPlayer
 import com.theslarty.cadence.types.Session
 
-
 class SongEditActivity : AppCompatActivity() {
 
     companion object {

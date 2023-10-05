@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.util.Log
 import com.theslarty.cadence.types.Song
+import com.theslarty.cadence.types.SongFilter
 
 class DBHelper(
     context: Context, name: String?,
@@ -116,10 +117,16 @@ class DBHelper(
         return false
     }
 
-    fun getAllSongs(): MutableList<Song> {
+    fun getSongs(songFilter: SongFilter): MutableList<Song> {
         val ret = arrayListOf<Song>()
 
-        val query = getBasicSongSelectQuery("")
+        val query = when (songFilter) {
+            SongFilter.ALL -> getBasicSongSelectQuery("")
+            SongFilter.MARKED -> getBasicSongSelectQuery("where title not like '%150%'")
+            SongFilter.NEW -> getBasicSongSelectQuery("")
+            SongFilter.DUPES -> getBasicSongSelectQuery("")
+            SongFilter.IGNORED -> getBasicSongSelectQuery("")
+        }
 
         Log.d("LIZARD", query)
 
