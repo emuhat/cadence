@@ -28,10 +28,6 @@ class HomeFragment : Fragment() {
     // onDestroyView.
     private val binding get() = _binding!!
 
-    fun blam(lmbd: (Int) -> Unit) {
-        lmbd(42)
-    }
-
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,

@@ -16,14 +16,14 @@ import com.h6ah4i.android.widget.advrecyclerview.draggable.RecyclerViewDragDropM
 import com.h6ah4i.android.widget.advrecyclerview.utils.AbstractDraggableItemViewHolder
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
-import com.theslarty.cadence.types.SongFilter
 import com.theslarty.cadence.types.Song
+import com.theslarty.cadence.types.SongFilter
 import com.theslarty.cadence.ui.songedit.SongEditActivity
 
-class SongListFragment(songFilter: SongFilter) : Fragment() {
+class SongListFragment() : Fragment() {
 
     private lateinit var _adapter: SongListAdapter
-    private var _songFilter = songFilter
+    private var _songFilter = SongFilter.ALL
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,6 +33,10 @@ class SongListFragment(songFilter: SongFilter) : Fragment() {
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?,
     ): View? {
+        super.onCreateView(inflater, container, savedInstanceState)
+
+        _songFilter = requireArguments().getSerializable("song_filter") as SongFilter
+
         val view = inflater.inflate(R.layout.fragment_song_list, container, false)
 
         val recyclerView: RecyclerView = view.findViewById(R.id.recycler_view)

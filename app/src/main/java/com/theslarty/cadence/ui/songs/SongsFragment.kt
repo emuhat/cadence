@@ -1,7 +1,6 @@
 package com.theslarty.cadence.ui.songs
 
 import android.content.Context
-import com.theslarty.cadence.R
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.Menu
@@ -14,11 +13,11 @@ import androidx.core.view.MenuProvider
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentPagerAdapter
-import androidx.fragment.app.FragmentTransaction
 import androidx.lifecycle.Lifecycle
 import androidx.viewpager.widget.ViewPager
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayout.MODE_SCROLLABLE
+import com.theslarty.cadence.R
 import com.theslarty.cadence.databinding.FragmentSongsBinding
 import com.theslarty.cadence.types.SongFilter
 import com.theslarty.cadence.ui.songlist.SongListFragment
@@ -93,7 +92,11 @@ class SampleAdapter(ctxt: Context?, mgr: FragmentManager?) :
     }
 
     override fun getItem(position: Int): Fragment {
-        return SongListFragment(_tabNames[position].filter)
+        val fragment = SongListFragment()
+        val bundle = Bundle()
+        bundle.putSerializable("song_filter", _tabNames[position].filter)
+        fragment.setArguments(bundle)
+        return fragment
     }
 
     override fun getPageTitle(position: Int): String? {
