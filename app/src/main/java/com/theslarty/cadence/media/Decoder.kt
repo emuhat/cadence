@@ -23,6 +23,7 @@ class Decoder {
     private var _audioTrack: AudioTrack? = null
     private var _source: String? = null
     private var _isDecoding = false
+    private var _speedScalar = 1.0f
 
     protected var _inputBufIndex = 0
     protected var _bufIndexCheck = 0
@@ -47,6 +48,13 @@ class Decoder {
         } catch (e: Exception) {
             Log.d("LIZARD", "whoops")
         }
+    }
+
+    fun setSpeed(speedScalar: Float)
+    {
+//        _decoder.setSpeed(speedScalar)
+//        _thread
+        _speedScalar = speedScalar
     }
 
     fun stop() {
@@ -142,8 +150,7 @@ class Decoder {
 
                 try {
                     var params = PlaybackParams()
-//                    params.setSpeed(0.75f)
-
+                    params.setSpeed(_speedScalar)
                     audioTrack.setPlaybackParams(params)
 
                     // do some seeking as a demo

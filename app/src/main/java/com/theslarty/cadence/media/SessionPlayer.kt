@@ -86,6 +86,11 @@ class SessionPlayer {
         }
     }
 
+    fun setSpeed(speedScalar: Float)
+    {
+        _decoder.setSpeed(speedScalar)
+    }
+
     private fun pauseOrResumeInThread() {
 //        if (_mediaPlayer.isPlaying)
 //        {

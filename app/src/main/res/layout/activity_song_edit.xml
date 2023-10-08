@@ -28,7 +28,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:valueFrom="0.0"
-        android:valueTo="100.0"  />
+        android:valueTo="100.0" />
 
     <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:tools="http://schemas.android.com/tools"
@@ -40,21 +40,53 @@
             android:id="@+id/playback_position"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1.0"
             android:layout_marginLeft="5dp"
-            android:gravity="left"/>
+            android:layout_weight="1.0"
+            android:gravity="left" />
 
         <TextView
             android:id="@+id/playback_duration"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1.0"
             android:layout_marginRight="5dp"
-            android:text="--"
-            android:gravity="right"/>
+            android:layout_weight="1.0"
+            android:gravity="right"
+            android:text="--" />
 
     </LinearLayout>
 
+    <com.google.android.material.slider.Slider
+        android:id="@+id/speed_slider"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:value="1.0"
+        android:valueFrom="0.5"
+        android:valueTo="2.0" />
+
+    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:tools="http://schemas.android.com/tools"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/playback_speed"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:layout_weight="1.0"
+            android:gravity="left" />
+
+        <TextView
+            android:id="@+id/playback_bpm"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginRight="5dp"
+            android:layout_weight="1.0"
+            android:gravity="right"
+            android:text="--" />
+
+    </LinearLayout>
 
     <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:tools="http://schemas.android.com/tools"
@@ -64,33 +96,33 @@
 
         <Button
             android:id="@+id/minus_5s_button"
-            android:layout_height="wrap_content"
             android:layout_width="70dp"
+            android:layout_height="wrap_content"
             android:text="-5" />
 
         <Button
             android:id="@+id/minus_1s_button"
-            android:layout_height="wrap_content"
             android:layout_width="70dp"
+            android:layout_height="wrap_content"
             android:text="-1" />
 
         <Button
             android:id="@+id/play_button"
-            android:layout_height="wrap_content"
             android:layout_width="0dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1.0"
             android:text="Play" />
 
         <Button
             android:id="@+id/plus_1s_button"
-            android:layout_height="wrap_content"
             android:layout_width="70dp"
+            android:layout_height="wrap_content"
             android:text="+1" />
 
         <Button
             android:id="@+id/plus_5s_button"
-            android:layout_height="wrap_content"
             android:layout_width="70dp"
+            android:layout_height="wrap_content"
             android:text="+5" />
 
     </LinearLayout>
@@ -104,18 +136,18 @@
         <TextView
             android:id="@+id/bpm_text_id"
             android:layout_width="0dp"
-            android:layout_weight="1.0"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:layout_marginTop="8dp"
             android:layout_marginEnd="8dp"
-            android:text="BPM"
-            android:gravity="bottom"/>
+            android:layout_weight="1.0"
+            android:gravity="bottom"
+            android:text="BPM" />
 
         <Button
             android:id="@+id/tap_button"
-            android:layout_height="wrap_content"
             android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:text="Tap" />
 
     </LinearLayout>
@@ -128,23 +160,23 @@
 
         <Button
             android:id="@+id/bpm_minus_button"
-            android:layout_height="wrap_content"
             android:layout_width="40dp"
+            android:layout_height="wrap_content"
             android:text="-" />
 
         <com.google.android.material.slider.Slider
             android:id="@+id/bpm_slider"
             android:layout_width="0dp"
-            android:layout_weight="1.0"
             android:layout_height="wrap_content"
+            android:layout_weight="1.0"
             android:value="150.0"
             android:valueFrom="50.0"
-            android:valueTo="250.0"  />
+            android:valueTo="250.0" />
 
         <Button
             android:id="@+id/bpm_plus_button"
-            android:layout_height="wrap_content"
             android:layout_width="40dp"
+            android:layout_height="wrap_content"
             android:text="+" />
 
     </LinearLayout>
@@ -156,7 +188,7 @@
         android:layout_marginStart="8dp"
         android:layout_marginTop="8dp"
         android:layout_marginEnd="8dp"
-        android:text="Increment"/>
+        android:text="Increment" />
 
     <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:tools="http://schemas.android.com/tools"
@@ -166,15 +198,15 @@
 
         <Button
             android:id="@+id/step_inc_minus"
-            android:layout_height="wrap_content"
             android:layout_width="0dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1.0"
             android:text="-" />
 
         <Button
             android:id="@+id/step_inc_plus"
-            android:layout_height="wrap_content"
             android:layout_width="0dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1.0"
             android:text="+" />
 
@@ -197,35 +229,35 @@
 
         <Button
             android:id="@+id/start_offset_minus"
-            android:layout_height="wrap_content"
             android:layout_width="50dp"
+            android:layout_height="wrap_content"
             android:text="-" />
 
         <Button
             android:id="@+id/start_offset_set"
-            android:layout_height="wrap_content"
             android:layout_width="0dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1.0"
             android:text="Set" />
 
         <Button
             android:id="@+id/start_offset_play"
-            android:layout_height="wrap_content"
             android:layout_width="0dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1.0"
             android:text="Play" />
 
         <Button
             android:id="@+id/start_offset_tick_play"
-            android:layout_height="wrap_content"
             android:layout_width="0dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1.0"
             android:text="Tick" />
 
         <Button
             android:id="@+id/start_offset_plus"
-            android:layout_height="wrap_content"
             android:layout_width="50dp"
+            android:layout_height="wrap_content"
             android:text="+" />
 
     </LinearLayout>
@@ -246,8 +278,8 @@
 
         <Button
             android:id="@+id/minus_button"
-            android:layout_height="wrap_content"
             android:layout_width="40dp"
+            android:layout_height="wrap_content"
             android:text="-" />
 
         <com.google.android.material.slider.Slider
@@ -255,26 +287,26 @@
             android:layout_height="wrap_content"
             android:layout_weight="1.0"
             android:valueFrom="0.0"
-            android:valueTo="100.0"  />
+            android:valueTo="100.0" />
 
         <Button
             android:id="@+id/plus_button"
-            android:layout_height="wrap_content"
             android:layout_width="40dp"
+            android:layout_height="wrap_content"
             android:text="+" />
 
     </LinearLayout>
 
     <Button
         android:id="@+id/start_button"
-        android:layout_height="wrap_content"
         android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:text="Start" />
 
     <Button
         android:id="@+id/end_button"
-        android:layout_height="wrap_content"
         android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:text="End" />
 
 </LinearLayout>

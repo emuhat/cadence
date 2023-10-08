@@ -15,6 +15,8 @@ import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.types.Song
 import com.theslarty.cadence.media.SessionPlayer
 import com.theslarty.cadence.types.Session
+import java.math.RoundingMode
+import java.text.DecimalFormat
 
 class SongEditActivity : AppCompatActivity() {
 
@@ -33,6 +35,7 @@ class SongEditActivity : AppCompatActivity() {
     private lateinit var _playbackPosition: TextView
     private lateinit var _playbackDuration: TextView
     private lateinit var _playPauseButton: Button
+    private lateinit var _playSpeedText: TextView
 
     private lateinit var _startOffsetSetButton: Button
     private lateinit var _startOffsetPlayButton: Button
@@ -68,6 +71,8 @@ class SongEditActivity : AppCompatActivity() {
 
         _playbackDuration = findViewById<TextView>(R.id.playback_duration)
         _playbackDuration.text = formatSongTime(song.duration)
+
+        _playSpeedText = findViewById<TextView>(R.id.playback_speed)
 
         val artistView = findViewById<TextView>(R.id.text_artist)
         artistView.text = song.artist
@@ -107,6 +112,13 @@ class SongEditActivity : AppCompatActivity() {
         _bpmSlider.addOnChangeListener { slider, value, fromUser ->
             if (fromUser) {
                 setBPM(value)
+            }
+        }
+
+        var songSpeedSlider = findViewById<Slider>(R.id.speed_slider)
+        songSpeedSlider.addOnChangeListener { slider, value, fromUser ->
+            if (fromUser) {
+                setSpeed(value)
             }
         }
 
@@ -198,6 +210,8 @@ class SongEditActivity : AppCompatActivity() {
         findViewById<Button>(R.id.plus_5s_button).setOnClickListener(View.OnClickListener {
             seekBy(5.0f)
         })
+
+        setSpeed(1.0f)
     }
 
     private fun startPlaying(startOffset: Float, bpm: Float?) {
@@ -311,6 +325,13 @@ class SongEditActivity : AppCompatActivity() {
 //        _bpmSlider.value = fixedBPM
 //        DataManager.shared.sessionPlayer._metronome.setBPM(fixedBPM)
 //        _bpmText.text = "BPM " + fixedBPM
+    }
+
+    fun setSpeed(speedScalar: Float) {
+        DataManager.shared.sessionPlayer.setSpeed(speedScalar)
+
+        val df = DecimalFormat("#.00")
+        _playSpeedText.text = df.format(speedScalar)
     }
 
 }
