@@ -8,7 +8,6 @@ import android.media.MediaExtractor
 import android.media.MediaExtractor.SEEK_TO_PREVIOUS_SYNC
 import android.media.MediaFormat
 import android.media.PlaybackParams
-import android.os.Handler
 import android.util.Log
 import java.nio.ByteBuffer
 import java.util.concurrent.CyclicBarrier
@@ -17,7 +16,6 @@ import java.util.concurrent.CyclicBarrier
 class Decoder {
     private var _codec: MediaCodec? = null
     private var _mediaFormat: MediaFormat? = null
-    private var _bufferInfo: MediaCodec.BufferInfo? = null
     private lateinit var _inputBuffers: Array<ByteBuffer>
     private lateinit var _outputBuffers: Array<ByteBuffer>
     private lateinit var _thread: Thread
@@ -25,17 +23,23 @@ class Decoder {
     private var _audioTrack: AudioTrack? = null
     private var _source: String? = null
     private var _isDecoding = false
-    private var _mainThreadHandler = Handler()
 
-    protected var inputBufIndex = 0
-    protected var bufIndexCheck = 0
-    protected var lastInputBufIndex = 0
-    protected var doStop = false
+    protected var _inputBufIndex = 0
+    protected var _bufIndexCheck = 0
+    protected var _lastInputBufIndex = 0
+    protected var _doStop = false
 
 
     fun play(source: String?, barrier: CyclicBarrier) {
-        stop()
+        _inputBufIndex = 0
+        _bufIndexCheck = 0
+        _lastInputBufIndex = 0
+        _doStop = false
+
         try {
+            // First try to stop
+            stop()
+
             _source = source
             setFormat()
             initDecoder()
@@ -47,40 +51,21 @@ class Decoder {
 
     fun stop() {
 
-
-        Log.d("LIZARD", "in here stop!!!")
         if (_audioTrack != null) {
-            Log.d("LIZARD", "  audio track not null")
-
             var audioTrack = _audioTrack!!
             if (audioTrack.playState != AudioTrack.PLAYSTATE_STOPPED) {
 
-                Log.d("LIZARD", "  audio track not stopped")
-                _audioTrack!!.pause()
-                _audioTrack!!.flush()
+                _doStop = true
+                _thread.interrupt()
             }
         }
-
-//        _audioTrack!!.pause()
-//        _audioTrack!!.flush()
-//        if (_audioTrack != null && _audioTrack!!.playState == AudioTrack.PLAYSTATE_PLAYING) {
-//            _audioTrack!!.stop()
-//        }
-
-//        _isDecoding = false
-//        _codec = null
-//        _mediaFormat = null
-//        _bufferInfo = null
-//        _extractor = null
-//        _audioTrack = null
-//        _source = null
     }
 
     private fun playback(barrier: CyclicBarrier) {
         _isDecoding = true
 
         val kTimeOutUs: Long = 10000;
-        lastInputBufIndex = -1
+        _lastInputBufIndex = -1
 
         _thread = Thread(object : Runnable {
             var startMs: Long = 0
@@ -91,14 +76,15 @@ class Decoder {
                 var noOutputCounter = 0
                 val noOutputCounterLimit = 50
                 val info = MediaCodec.BufferInfo()
+                var audioTrack = _audioTrack!!
 
                 fun decodeAndQueueSomeAudio() {
                     noOutputCounter++
                     if (!sawInputEOS) {
-                        inputBufIndex = _codec!!.dequeueInputBuffer(kTimeOutUs)
-                        bufIndexCheck++
-                        if (inputBufIndex >= 0) {
-                            val dstBuf: ByteBuffer = _inputBuffers.get(inputBufIndex)
+                        _inputBufIndex = _codec!!.dequeueInputBuffer(kTimeOutUs)
+                        _bufIndexCheck++
+                        if (_inputBufIndex >= 0) {
+                            val dstBuf: ByteBuffer = _inputBuffers.get(_inputBufIndex)
                             var sampleSize = _extractor!!.readSampleData(dstBuf, 0 /* offset */)
                             var presentationTimeUs: Long = 0
                             if (sampleSize < 0) {
@@ -110,7 +96,7 @@ class Decoder {
 
                             // can throw illegal state exception (???)
                             _codec!!.queueInputBuffer(
-                                inputBufIndex,
+                                _inputBufIndex,
                                 0 /* offset */,
                                 sampleSize,
                                 presentationTimeUs,
@@ -119,8 +105,6 @@ class Decoder {
                             if (!sawInputEOS) {
                                 _extractor!!.advance()
                             }
-                        } else {
-                            Log.e("LIZARD", "inputBufIndex $inputBufIndex")
                         }
                     }
                     val res: Int = _codec!!.dequeueOutputBuffer(info, kTimeOutUs)
@@ -134,7 +118,7 @@ class Decoder {
                         buf[chunk]
                         buf.clear()
                         if (chunk.size > 0) {
-                            _audioTrack!!.write(chunk, 0, chunk.size)
+                            audioTrack.write(chunk, 0, chunk.size)
 //                            if (this.mState !== State.Playing) {
 //                                mDelegateHandler.onRadioPlayerPlaybackStarted(this@MP3RadioStreamPlayer)
 //                            }
@@ -159,7 +143,8 @@ class Decoder {
                 try {
                     var params = PlaybackParams()
 //                    params.setSpeed(0.75f)
-                    _audioTrack!!.setPlaybackParams(params)
+
+                    audioTrack.setPlaybackParams(params)
 
                     // do some seeking as a demo
                     _extractor!!.seekTo(5000000, SEEK_TO_PREVIOUS_SYNC);
@@ -168,19 +153,23 @@ class Decoder {
                     decodeAndQueueSomeAudio()
 
                     barrier.await()
-                    _audioTrack!!.play()
+                    audioTrack.play()
 
-                    while (!sawOutputEOS && noOutputCounter < noOutputCounterLimit && !doStop) {
+                    while (!sawOutputEOS && noOutputCounter < noOutputCounterLimit && !_doStop) {
                         decodeAndQueueSomeAudio()
                     }
                 } catch (e: InterruptedException) {
-
+                    // fall through to below, which just stops
                 }
+
+                audioTrack.pause()
+                audioTrack.flush()
 
                 _codec!!.stop()
                 _codec!!.release()
                 _extractor!!.release()
                 _audioTrack!!.release()
+                _audioTrack = null
             }
         })
 
@@ -230,16 +219,9 @@ class Decoder {
                     AudioTrack.MODE_STREAM
                 )
 
-
-
                 break
             }
         }
-    }
-
-    fun reallyStop() {
-        Log.d("LIZARD", "reallystop")
-        _audioTrack!!.stop()
     }
 
     companion object {

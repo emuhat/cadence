@@ -136,8 +136,6 @@ class SessionPlayer {
             return
         }
 
-        Log.d("LIZARD", "HOOP-DE-DOO")
-
         var session = _session!!
         if (session.song != null) {
             Log.d("LIZARD", " STOP song == " + session.song!!.title)
@@ -258,13 +256,6 @@ class SessionPlayer {
         _playerThreadHandler.obtainMessage().also { msg ->
             msg.what = PLAY_SESSION_COMMAND
             msg.obj = session
-            _playerThreadHandler.sendMessage(msg)
-        }
-    }
-
-    fun stop() {
-        _playerThreadHandler.obtainMessage().also { msg ->
-            msg.what = STOP_COMMAND
             _playerThreadHandler.sendMessage(msg)
         }
     }
