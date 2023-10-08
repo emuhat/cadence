@@ -143,7 +143,7 @@ class SessionPlayer {
         }
         if (session.bpm != null) {
             Log.d("LIZARD", " STOP bpm == " + session.bpm!!)
-//            _metronome.stop()
+            _metronome.stop()
         }
 
         _session = null
