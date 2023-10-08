@@ -22,7 +22,7 @@ import com.theslarty.cadence.ui.songedit.SongEditActivity
 
 class SongListFragment(songFilter: SongFilter) : Fragment() {
 
-    private lateinit var _adapter: MyAdapter
+    private lateinit var _adapter: SongListAdapter
     private var _songFilter = songFilter
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,7 +45,7 @@ class SongListFragment(songFilter: SongFilter) : Fragment() {
 
         recyclerView.layoutManager = LinearLayoutManager(activity)
 
-        _adapter = MyAdapter(_songFilter)
+        _adapter = SongListAdapter(_songFilter)
 
         var context = activity
         _adapter.setOnClickListener {
@@ -66,7 +66,7 @@ class SongListFragment(songFilter: SongFilter) : Fragment() {
 
     internal class MyItem(val id: Long, val text: String)
 
-    internal class MyViewHolder(itemView: View) :
+    internal class SongViewHolder(itemView: View) :
         AbstractDraggableItemViewHolder(itemView) {
         var songName: TextView
         var songArtist: TextView
@@ -79,8 +79,8 @@ class SongListFragment(songFilter: SongFilter) : Fragment() {
         }
     }
 
-    internal class MyAdapter(songFilter: SongFilter) : RecyclerView.Adapter<MyViewHolder>(),
-        DraggableItemAdapter<MyViewHolder> {
+    internal class SongListAdapter(songFilter: SongFilter) : RecyclerView.Adapter<SongViewHolder>(),
+        DraggableItemAdapter<SongViewHolder> {
         var _items: MutableList<Song>
         private var _onClickListener: ((Song) -> Unit)? = null
 
@@ -97,13 +97,13 @@ class SongListFragment(songFilter: SongFilter) : Fragment() {
             return _items[position].id.toLong() // need to return stable (= not change even after reordered) value
         }
 
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): MyViewHolder {
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SongViewHolder {
             val v: View = LayoutInflater.from(parent.context)
                 .inflate(R.layout.song_list_item, parent, false)
-            return MyViewHolder(v)
+            return SongViewHolder(v)
         }
 
-        override fun onBindViewHolder(holder: MyViewHolder, position: Int) {
+        override fun onBindViewHolder(holder: SongViewHolder, position: Int) {
             val song = _items[position]
             holder.songName.text = song.title
             holder.songArtist.text = song.artist
@@ -125,7 +125,7 @@ class SongListFragment(songFilter: SongFilter) : Fragment() {
         }
 
         override fun onCheckCanStartDrag(
-            holder: MyViewHolder,
+            holder: SongViewHolder,
             position: Int,
             x: Int,
             y: Int,
@@ -134,7 +134,7 @@ class SongListFragment(songFilter: SongFilter) : Fragment() {
         }
 
         override fun onGetItemDraggableRange(
-            holder: MyViewHolder,
+            holder: SongViewHolder,
             position: Int,
         ): ItemDraggableRange? {
             return null
