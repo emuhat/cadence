@@ -139,7 +139,7 @@ class SongEditActivity : AppCompatActivity() {
 //                stopPlaying()
 //                DataManager.shared.sessionPlayer._metronome.stop()
 //            } else {
-                startPlaying(_startFromSec, _bpmSlider.value)
+            startPlaying(_startFromSec, _bpmSlider.value)
 //            }
         })
 
@@ -333,5 +333,4 @@ class SongEditActivity : AppCompatActivity() {
         val df = DecimalFormat("#.00")
         _playSpeedText.text = df.format(speedScalar)
     }
-
 }

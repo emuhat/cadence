@@ -14,6 +14,13 @@ class DBHelper(
     factory: SQLiteDatabase.CursorFactory?, version: Int,
 ) : SQLiteOpenHelper(context, DATABASE_NAME, factory, DATABASE_VERSION) {
 
+//    SELECT username, email, COUNT(*)
+//    FROM users
+//    GROUP BY username, email
+//    HAVING COUNT(*) > 1
+
+//    select _id, title, artist, count(*) from songs group by title, artist having count(*) > 1
+
     companion object {
         private val DATABASE_VERSION = 1
         private val DATABASE_NAME = "cadenceDB.db"
@@ -30,6 +37,9 @@ class DBHelper(
         val COLUMN_SONG_OFFSET_END = "offset_end"
         val COLUMN_SONG_CAN_FADE_IN = "can_fadein"
         val COLUMN_SONG_CAN_FADE_OUT = "can_fadeout"
+
+        val ALL_SONG_COLUMNS =
+            "$COLUMN_ID, $COLUMN_SONG_FILENAME, $COLUMN_SONG_TITLE, $COLUMN_SONG_ARTIST, $COLUMN_SONG_ALBUM, $COLUMN_SONG_DURATION, $COLUMN_SONG_BPM"
 
         val INDEX_SONGS_FILENAME = "idx_songs_filename"
     }
@@ -117,6 +127,7 @@ class DBHelper(
         return false
     }
 
+
     fun getSongs(songFilter: SongFilter): MutableList<Song> {
         val ret = arrayListOf<Song>()
 
@@ -124,7 +135,7 @@ class DBHelper(
             SongFilter.ALL -> getBasicSongSelectQuery("")
             SongFilter.MARKED -> getBasicSongSelectQuery("where title not like '%150%'")
             SongFilter.NEW -> getBasicSongSelectQuery("")
-            SongFilter.DUPES -> getBasicSongSelectQuery("")
+            SongFilter.DUPES -> getDuplicateSongsQuery()
             SongFilter.IGNORED -> getBasicSongSelectQuery("")
         }
 
@@ -146,7 +157,14 @@ class DBHelper(
     }
 
     private fun getBasicSongSelectQuery(ending: String): String {
-        return "SELECT $COLUMN_ID, $COLUMN_SONG_FILENAME, $COLUMN_SONG_TITLE, $COLUMN_SONG_ARTIST, $COLUMN_SONG_ALBUM, $COLUMN_SONG_DURATION, $COLUMN_SONG_BPM FROM $TABLE_SONGS " + ending
+        return "SELECT $ALL_SONG_COLUMNS FROM $TABLE_SONGS " + ending
+    }
+
+    private fun getDuplicateSongsQuery(): String {
+        // https://chartio.com/learn/databases/how-to-find-duplicate-values-in-a-sql-table/
+        var INNER_QUERY =
+            "select $ALL_SONG_COLUMNS, count(*) from songs group by title, artist having count(*) > 1"
+        return "SELECT a.* FROM songs a JOIN ($INNER_QUERY) b ON a.title = b.title AND a.artist = b.artist"
     }
 
     private fun getSongFromCursor(cursor: Cursor): Song {
