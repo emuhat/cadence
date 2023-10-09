@@ -75,11 +75,13 @@ class SongListFragment() : Fragment() {
         var songName: TextView
         var songArtist: TextView
         var container: LinearLayout
+        var tag: TextView
 
         init {
             songName = itemView.findViewById(R.id.song_name)
             songArtist = itemView.findViewById(R.id.song_artist)
             container = itemView.findViewById(R.id.the_container)
+            tag = itemView.findViewById(R.id.tag)
         }
     }
 
@@ -111,6 +113,14 @@ class SongListFragment() : Fragment() {
             val song = _items[position]
             holder.songName.text = song.title
             holder.songArtist.text = song.artist
+
+            if (position % 2 == 0) {
+                holder.tag.text = "N"
+                holder.tag.setBackgroundResource(R.drawable.rounded_corner_red)
+            } else {
+                holder.tag.text = "I"
+                holder.tag.setBackgroundResource(R.drawable.rounded_corner_green)
+            }
 
             holder.container.setOnClickListener(View.OnClickListener {
                 if (_onClickListener != null) {
