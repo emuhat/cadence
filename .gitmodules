@@ -1,0 +1,3 @@
+[submodule "app/jni/minibpm"]
+	path = app/jni/minibpm
+	url = https://github.com/breakfastquay/minibpm
