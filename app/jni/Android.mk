@@ -31,7 +31,7 @@ LOCAL_CFLAGS := \
 	-DNO_EXCEPTIONS \
 	$(LOCAL_CFLAGS_RELEASE)
 
-# TARGET_ARCH_ABI	:= armeabi-v7a  # dunno if we need this?
+TARGET_ARCH_ABI	:= arm64-v8a
 LOCAL_ARM_MODE := arm
 LOCAL_ARM_NEON := true
 
@@ -109,7 +109,7 @@ LOCAL_CFLAGS := \
 	-DNO_THREAD_CHECKS \
 	$(LOCAL_CFLAGS_RELEASE)
 
-# TARGET_ARCH_ABI	:= armeabi-v7a  # dunno if we need this?
+TARGET_ARCH_ABI	:= arm64-v8a
 LOCAL_ARM_MODE := arm
 LOCAL_ARM_NEON := true
 
