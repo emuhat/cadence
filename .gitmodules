@@ -1,3 +1,6 @@
 [submodule "app/jni/minibpm"]
 	path = app/jni/minibpm
 	url = https://github.com/breakfastquay/minibpm
+[submodule "app/jni/rubberband"]
+	path = app/jni/rubberband
+	url = https://github.com/breakfastquay/rubberband
