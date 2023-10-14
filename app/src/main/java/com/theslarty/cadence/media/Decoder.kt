@@ -9,9 +9,10 @@ import android.media.MediaExtractor.SEEK_TO_PREVIOUS_SYNC
 import android.media.MediaFormat
 import android.media.PlaybackParams
 import android.util.Log
+import com.breakfastquay.rubberband.RubberBandStretcher
+import com.breakfastquay.rubberband.RubberBandStretcher.OptionProcessRealTime
 import java.nio.ByteBuffer
 import java.util.concurrent.CyclicBarrier
-
 
 class Decoder {
     private var _codec: MediaCodec? = null
@@ -24,6 +25,8 @@ class Decoder {
     private var _source: String? = null
     private var _isDecoding = false
     private var _speedScalar = 1.0f
+
+    private var _rubber: RubberBandStretcher? = null
 
     protected var _inputBufIndex = 0
     protected var _bufIndexCheck = 0
@@ -196,6 +199,7 @@ class Decoder {
     }
 
     private fun setFormat() {
+
         _extractor = MediaExtractor()
         _extractor!!.setDataSource(_source!!)
         for (i in 0 until _extractor!!.trackCount) {
@@ -207,6 +211,10 @@ class Decoder {
 
                 var sampleRate = _mediaFormat!!.getInteger(MediaFormat.KEY_SAMPLE_RATE)
                 var channelCount = _mediaFormat!!.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+
+                Log.d("LIZARD", "pre-outer-init")
+                _rubber = RubberBandStretcher(sampleRate, channelCount, OptionProcessRealTime, 1.0, 1.0)
+                Log.d("LIZARD", "post-outer-init")
 
                 // I guess check that it's only stereo, and ignore everything else??
 

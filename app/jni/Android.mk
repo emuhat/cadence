@@ -47,6 +47,7 @@ RUBBERBAND_SRC_PATH := $(LOCAL_PATH)/rubberband/src
 
 LOCAL_MODULE    := rubberband-jni
 LOCAL_SRC_FILES := \
+    $(RUBBERBAND_SRC_PATH)/jni/RubberBandStretcherJNI.cpp \
     $(RUBBERBAND_SRC_PATH)/RubberBandStretcher.cpp \
     $(RUBBERBAND_SRC_PATH)/common/Allocators.cpp \
     $(RUBBERBAND_SRC_PATH)/common/BQResampler.cpp \
@@ -95,6 +96,7 @@ LOCAL_CFLAGS := \
 	-Wall \
 	-I$(RUBBERBAND_PATH) \
 	-I$(RUBBERBAND_SRC_PATH) \
+	-I$(RUBBERBAND_SRC_PATH)/../ \
 	-I$(RUBBERBAND_SRC_PATH)/ext \
 	-I$(RUBBERBAND_SRC_PATH)/ext/kissfft \
 	-I$(RUBBERBAND_SRC_PATH)/common \
