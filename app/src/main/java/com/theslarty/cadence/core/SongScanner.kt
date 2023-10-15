@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.util.Log
 import com.theslarty.cadence.types.Song
+import com.theslarty.cadence.types.Status
 
 class SongScanner {
     private lateinit var customHandler: Handler
@@ -85,7 +86,8 @@ class SongScanner {
                             artist,
                             album,
                             duration.toFloat() / 1000.0f,
-                            null
+                            null,
+                            Status.NEW
                         )
                     )
 

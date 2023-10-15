@@ -1,0 +1,11 @@
+package com.theslarty.cadence.types
+
+enum class Status(val value: Int) {
+    NEW(0),
+    ACTIVE(1),
+    IGNORED(2);
+
+    companion object {
+        fun fromInt(value: Int) = Status.values().first { it.value == value }
+    }
+}

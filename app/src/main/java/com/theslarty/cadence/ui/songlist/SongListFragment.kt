@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -18,6 +19,7 @@ import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.types.Song
 import com.theslarty.cadence.types.SongFilter
+import com.theslarty.cadence.types.Status
 import com.theslarty.cadence.ui.songedit.SongEditActivity
 
 class SongListFragment() : Fragment() {
@@ -51,17 +53,24 @@ class SongListFragment() : Fragment() {
 
         _adapter = SongListAdapter(_songFilter)
 
-        var context = activity
+        var context = this
         _adapter.setOnClickListener {
-            val myIntent = Intent(context, SongEditActivity::class.java)
+            val myIntent = Intent(activity, SongEditActivity::class.java)
             myIntent.putExtra("songid", it.id) //Optional parameters
-            context!!.startActivity(myIntent)
+            context!!.startActivityForResult(myIntent, 0)
         }
 
         recyclerView.adapter = dragMgr.createWrappedAdapter(_adapter)
         dragMgr.attachRecyclerView(recyclerView)
 
         return view
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+
+        _adapter.getSome()
+        _adapter.notifyDataSetChanged()
     }
 
     override fun onStart() {
@@ -89,14 +98,19 @@ class SongListFragment() : Fragment() {
         DraggableItemAdapter<SongViewHolder> {
         var _items: MutableList<Song>
         private var _onClickListener: ((Song) -> Unit)? = null
+        private var _songFilter = songFilter
 
         fun setOnClickListener(onClickListener: (Song) -> Unit) {
             _onClickListener = onClickListener
         }
 
+        fun getSome() {
+            _items = DataManager.shared.db.getSongs(_songFilter)
+        }
+
         init {
             setHasStableIds(true) // this is required for D&D feature.
-            _items = DataManager.shared.db.getSongs(songFilter)
+            _items = DataManager.shared.db.getSongs(_songFilter)
         }
 
         override fun getItemId(position: Int): Long {
@@ -114,12 +128,21 @@ class SongListFragment() : Fragment() {
             holder.songName.text = song.title
             holder.songArtist.text = song.artist
 
-            if (position % 2 == 0) {
-                holder.tag.text = "N"
-                holder.tag.setBackgroundResource(R.drawable.rounded_corner_red)
-            } else {
-                holder.tag.text = "I"
-                holder.tag.setBackgroundResource(R.drawable.rounded_corner_green)
+            when (song.status) {
+                Status.NEW -> {
+                    holder.tag.text = "N"
+                    holder.tag.setBackgroundResource(R.drawable.rounded_corner_green)
+                }
+
+                Status.ACTIVE -> {
+                    holder.tag.text = "A"
+                    holder.tag.setBackgroundResource(R.drawable.rounded_corner_blue)
+                }
+
+                Status.IGNORED -> {
+                    holder.tag.text = "I"
+                    holder.tag.setBackgroundResource(R.drawable.rounded_corner_gray)
+                }
             }
 
             holder.container.setOnClickListener(View.OnClickListener {

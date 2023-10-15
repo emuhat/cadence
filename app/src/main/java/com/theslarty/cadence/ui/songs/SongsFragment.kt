@@ -106,11 +106,12 @@ class SampleAdapter(ctxt: Context?, mgr: FragmentManager?) :
     companion object {
         fun tabNames(): List<SongsFragment.Thinger> {
             return listOf(
-                SongsFragment.Thinger("All", SongFilter.ALL),
-                SongsFragment.Thinger("Marked", SongFilter.MARKED),
                 SongsFragment.Thinger("New", SongFilter.NEW),
+                SongsFragment.Thinger("Marked", SongFilter.MARKED),
+                SongsFragment.Thinger("Active", SongFilter.ACTIVE),
                 SongsFragment.Thinger("Dupes", SongFilter.DUPES),
-                SongsFragment.Thinger("Ignored", SongFilter.IGNORED)
+                SongsFragment.Thinger("Ignored", SongFilter.IGNORED),
+                SongsFragment.Thinger("All", SongFilter.ALL)
             )
         }
     }

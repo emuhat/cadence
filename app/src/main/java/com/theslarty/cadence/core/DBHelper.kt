@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteOpenHelper
 import android.util.Log
 import com.theslarty.cadence.types.Song
 import com.theslarty.cadence.types.SongFilter
+import com.theslarty.cadence.types.Status
 
 class DBHelper(
     context: Context, name: String?,
@@ -33,13 +34,14 @@ class DBHelper(
         val COLUMN_SONG_ALBUM = "album"
         val COLUMN_SONG_DURATION = "duration"
         val COLUMN_SONG_BPM = "bpm"
+        val COLUMN_SONG_STATUS = "status"
         val COLUMN_SONG_OFFSET_START = "offset_start"
         val COLUMN_SONG_OFFSET_END = "offset_end"
         val COLUMN_SONG_CAN_FADE_IN = "can_fadein"
         val COLUMN_SONG_CAN_FADE_OUT = "can_fadeout"
 
         val ALL_SONG_COLUMNS =
-            "$COLUMN_ID, $COLUMN_SONG_FILENAME, $COLUMN_SONG_TITLE, $COLUMN_SONG_ARTIST, $COLUMN_SONG_ALBUM, $COLUMN_SONG_DURATION, $COLUMN_SONG_BPM"
+            "$COLUMN_ID, $COLUMN_SONG_FILENAME, $COLUMN_SONG_TITLE, $COLUMN_SONG_ARTIST, $COLUMN_SONG_ALBUM, $COLUMN_SONG_DURATION, $COLUMN_SONG_BPM, $COLUMN_SONG_STATUS"
 
         val INDEX_SONGS_FILENAME = "idx_songs_filename"
     }
@@ -57,6 +59,7 @@ class DBHelper(
                 + COLUMN_SONG_ALBUM + " TEXT, "
                 + COLUMN_SONG_DURATION + " REAL, "
                 + COLUMN_SONG_BPM + " REAL, "
+                + COLUMN_SONG_STATUS + " INTEGER, "
                 + COLUMN_SONG_OFFSET_START + " REAL, "
                 + COLUMN_SONG_OFFSET_END + " REAL, "
                 + COLUMN_SONG_CAN_FADE_IN + " INTEGER, "
@@ -105,6 +108,7 @@ class DBHelper(
         if (song.bpm != null) {
             values.put(COLUMN_SONG_BPM, song.bpm)
         }
+        values.put(COLUMN_SONG_STATUS, song.status.value)
 
         val db = this.writableDatabase
         val ret = db.insertWithOnConflict(TABLE_SONGS, null, values, SQLiteDatabase.CONFLICT_IGNORE)
@@ -134,9 +138,10 @@ class DBHelper(
         val query = when (songFilter) {
             SongFilter.ALL -> getBasicSongSelectQuery("")
             SongFilter.MARKED -> getBasicSongSelectQuery("where title not like '%150%'")
-            SongFilter.NEW -> getBasicSongSelectQuery("")
+            SongFilter.NEW -> getBasicSongSelectQuery("where status = ${Status.NEW.value}")
+            SongFilter.ACTIVE -> getBasicSongSelectQuery("where status = ${Status.ACTIVE.value}")
+            SongFilter.IGNORED -> getBasicSongSelectQuery("where status = ${Status.IGNORED.value}")
             SongFilter.DUPES -> getDuplicateSongsQuery()
-            SongFilter.IGNORED -> getBasicSongSelectQuery("")
         }
 
         Log.d("LIZARD", query)
@@ -167,6 +172,15 @@ class DBHelper(
         return "SELECT a.* FROM songs a JOIN ($INNER_QUERY) b ON a.title = b.title AND a.artist = b.artist"
     }
 
+    fun updateStatusForSong(song: Song, status: Status) {
+        val values = ContentValues()
+        values.put("status", status.value)
+
+        val db = this.writableDatabase
+        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(song.id.toString()));
+        db.close()
+    }
+
     private fun getSongFromCursor(cursor: Cursor): Song {
         val id = cursor.getInt(0)
         val filename = cursor.getString(1)
@@ -175,7 +189,8 @@ class DBHelper(
         val album = cursor.getString(4)
         val duration = cursor.getFloat(5)
         val bpm = cursor.getFloat(6)
-        return Song(id, filename, title, artist, album, duration, bpm)
+        val status = cursor.getInt(7)
+        return Song(id, filename, title, artist, album, duration, bpm, Status.fromInt(status))
     }
 
     fun songById(id: Int): Song? {

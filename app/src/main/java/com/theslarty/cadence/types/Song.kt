@@ -10,14 +10,15 @@ class Song {
     var bpm: Float?
     var startFrom: Float = 0.0f
     var endAt: Float = 0.0f
+    lateinit var status: Status
 
     fun clone() : Song {
-        return Song(id, filename, title, artist, album, duration, bpm)
+        return Song(id, filename, title, artist, album, duration, bpm, status)
     }
 
     constructor(
         filename: String, title: String?, artist: String?,
-        album: String?, duration: Float, bpm: Float?,
+        album: String?, duration: Float, bpm: Float?, status: Status
     ) {
         this.filename = filename
         this.title = title
@@ -25,11 +26,12 @@ class Song {
         this.album = album
         this.duration = duration
         this.bpm = bpm
+        this.status = status
     }
 
     constructor(
         id: Int, filename: String, title: String?, artist: String?,
-        album: String?, duration: Float, bpm: Float?,
+        album: String?, duration: Float, bpm: Float?, status: Status
     ) {
         this.id = id
         this.filename = filename
@@ -38,5 +40,6 @@ class Song {
         this.album = album
         this.duration = duration
         this.bpm = bpm
+        this.status = status
     }
 }

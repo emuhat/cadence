@@ -9,14 +9,17 @@ import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButtonToggleGroup
+import com.google.android.material.button.MaterialButtonToggleGroup.OnButtonCheckedListener
 import com.google.android.material.slider.Slider
 import com.google.android.material.slider.Slider.OnSliderTouchListener
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
-import com.theslarty.cadence.types.Song
 import com.theslarty.cadence.media.SessionPlayer
 import com.theslarty.cadence.types.Session
+import com.theslarty.cadence.types.Song
+import com.theslarty.cadence.types.Status
 import java.text.DecimalFormat
+
 
 class SongEditActivity : AppCompatActivity() {
 
@@ -77,7 +80,35 @@ class SongEditActivity : AppCompatActivity() {
 
         _statusButtonGroup = findViewById<MaterialButtonToggleGroup>(R.id.status_button_group)
         _statusButtonGroup.setSingleSelection(true)
-        _statusButtonGroup.check(R.id.status_button_new)
+        _statusButtonGroup.setSelectionRequired(true)
+        _statusButtonGroup.addOnButtonCheckedListener(OnButtonCheckedListener { group, checkedId, isChecked ->
+            if (isChecked) {
+
+                when (checkedId) {
+                    R.id.status_button_new -> DataManager.shared.db.updateStatusForSong(
+                        song,
+                        Status.NEW
+                    )
+
+                    R.id.status_button_active -> DataManager.shared.db.updateStatusForSong(
+                        song,
+                        Status.ACTIVE
+                    )
+
+                    R.id.status_button_ignored -> DataManager.shared.db.updateStatusForSong(
+                        song,
+                        Status.IGNORED
+                    )
+                }
+            }
+        })
+
+        when (song.status) {
+            Status.NEW -> _statusButtonGroup.check(R.id.status_button_new)
+            Status.ACTIVE -> _statusButtonGroup.check(R.id.status_button_active)
+            Status.IGNORED -> _statusButtonGroup.check(R.id.status_button_ignored)
+        }
+
 
         val artistView = findViewById<TextView>(R.id.text_artist)
         artistView.text = song.artist
@@ -155,6 +186,14 @@ class SongEditActivity : AppCompatActivity() {
 //            } else {
 //                startPlaying(_startFromSec, null)
 //            }
+
+//            val data = Intent()
+//            data.putExtra("streetkey", "streetname")
+//            data.putExtra("citykey", "cityname")
+//            data.putExtra("homekey", "homename")
+//            setResult(Activity.RESULT_OK, data)
+//            finish()
+
         })
 
         val startButton = findViewById<Button>(R.id.start_button)
