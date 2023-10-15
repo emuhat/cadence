@@ -8,6 +8,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.slider.Slider
 import com.google.android.material.slider.Slider.OnSliderTouchListener
 import com.theslarty.cadence.R
@@ -15,7 +16,6 @@ import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.types.Song
 import com.theslarty.cadence.media.SessionPlayer
 import com.theslarty.cadence.types.Session
-import java.math.RoundingMode
 import java.text.DecimalFormat
 
 class SongEditActivity : AppCompatActivity() {
@@ -40,6 +40,7 @@ class SongEditActivity : AppCompatActivity() {
     private lateinit var _startOffsetSetButton: Button
     private lateinit var _startOffsetPlayButton: Button
     private lateinit var _startOffsetTickButton: Button
+    private lateinit var _statusButtonGroup: MaterialButtonToggleGroup
 
     private lateinit var _stepIncrementLabel: TextView
     private var _startFromSec = 0.0f
@@ -73,6 +74,10 @@ class SongEditActivity : AppCompatActivity() {
         _playbackDuration.text = formatSongTime(song.duration)
 
         _playSpeedText = findViewById<TextView>(R.id.playback_speed)
+
+        _statusButtonGroup = findViewById<MaterialButtonToggleGroup>(R.id.status_button_group)
+        _statusButtonGroup.setSingleSelection(true)
+        _statusButtonGroup.check(R.id.status_button_new)
 
         val artistView = findViewById<TextView>(R.id.text_artist)
         artistView.text = song.artist
