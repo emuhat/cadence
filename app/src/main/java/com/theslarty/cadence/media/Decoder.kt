@@ -15,6 +15,20 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.CyclicBarrier
 
+class StretchyMcGee(sampleRate: Int, channelCount: Int, stretch: Double)
+{
+    private var _rubber: RubberBandStretcher? = null
+
+    private var _sampleRate = sampleRate
+    private var _channelCount = channelCount
+    private var _stretch = stretch
+
+    init {
+        _rubber =
+            RubberBandStretcher(_sampleRate, _channelCount, OptionProcessRealTime, _stretch, 1.0)
+    }
+}
+
 class Decoder {
     private var _codec: MediaCodec? = null
     private var _mediaFormat: MediaFormat? = null
@@ -28,6 +42,7 @@ class Decoder {
     private var _speedScalar = 1.0f
 
     private var _rubber: RubberBandStretcher? = null
+    private var _stretchy: StretchyMcGee? = null
 
     protected var _inputBufIndex = 0
     protected var _bufIndexCheck = 0
@@ -180,6 +195,15 @@ class Decoder {
                 inputFloatBuffer[c][i] = inputBuffer[i * channelCount + c] / 32768f
             }
 
+            val outputFloatBuffer = Array<FloatArray>(channelCount) {
+                FloatArray(framesRead)
+            }
+
+            // As a test, copy the input to the output
+            for (i in 0 until framesRead) for (c in 0 until channelCount) {
+                outputFloatBuffer[c][i] = inputFloatBuffer[c][i]
+            }
+
 
 //                        val framesToWrite: Int = output.remaining() / channelCount
 //                        val out = Array(channelCount) {
@@ -197,7 +221,7 @@ class Decoder {
             var outputShortBuffer = outputBuffer.asShortBuffer()
 
             for (i in 0 until framesToWrite) for (c in 0 until channelCount)
-                outputShortBuffer.put(normToShort(inputFloatBuffer[c][i]))
+                outputShortBuffer.put(normToShort(outputFloatBuffer[c][i]))
 
             if (numBytesForOutputBuffer > 0) {
                 audioTrack.write(outputBuffer, numBytesForOutputBuffer, AudioTrack.WRITE_BLOCKING)
@@ -299,8 +323,7 @@ class Decoder {
                 var channelCount = _mediaFormat!!.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
 
                 Log.d("LIZARD", "pre-outer-init")
-                _rubber =
-                    RubberBandStretcher(sampleRate, channelCount, OptionProcessRealTime, 1.0, 1.0)
+                _stretchy = StretchyMcGee(sampleRate, channelCount, 1.0)
                 Log.d("LIZARD", "post-outer-init")
 
                 // I guess check that it's only stereo, and ignore everything else??
