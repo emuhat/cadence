@@ -23,10 +23,72 @@ class StretchyMcGee(sampleRate: Int, channelCount: Int, stretch: Double)
     private var _channelCount = channelCount
     private var _stretch = stretch
 
+    private var _interFloat : Array<FloatArray>? = null
+    private var _interFrames = 0
+
     init {
         _rubber =
             RubberBandStretcher(_sampleRate, _channelCount, OptionProcessRealTime, _stretch, 1.0)
     }
+
+    fun addSourceSamples(byteBuffer: ByteBuffer)
+    {
+        // some stuff....
+        var shortBuffer = byteBuffer.asShortBuffer()
+        val framesRead: Int = shortBuffer.remaining() / _channelCount
+        val inputBuffer = ShortArray(framesRead * _channelCount)
+        _interFloat = Array<FloatArray>(_channelCount) {
+            FloatArray(framesRead)
+        }
+        shortBuffer.get(inputBuffer)
+
+        // Convert the shorts to floats
+        for (i in 0 until framesRead) for (c in 0 until _channelCount) {
+            _interFloat!![c][i] = inputBuffer[i * _channelCount + c] / 32768f
+        }
+        _interFrames = framesRead
+    }
+
+    fun getStretchedSamples(outputBuffer: ByteBuffer) : Int
+    {
+        val outputFloatBuffer = Array<FloatArray>(_channelCount) {
+            FloatArray(_interFrames)
+        }
+
+        // As a test, copy the input to the output
+        for (i in 0 until _interFrames) for (c in 0 until _channelCount) {
+            outputFloatBuffer[c][i] = _interFloat!![c][i]
+        }
+
+
+//                        val framesToWrite: Int = output.remaining() / channelCount
+//                        val out = Array(channelCount) {
+//                            FloatArray(
+//                                framesToWrite
+//                            )
+//                        }
+//                        val retrieved: Int = retrieve(out)
+//
+
+        val framesToWrite = _interFrames
+        var numBytesForOutputBuffer = framesToWrite * _channelCount * 2
+        var outputBuffer = ByteBuffer.allocateDirect(numBytesForOutputBuffer)
+            .order(ByteOrder.nativeOrder())
+
+
+        var outputShortBuffer = outputBuffer.asShortBuffer()
+        for (i in 0 until framesToWrite) for (c in 0 until _channelCount)
+            outputShortBuffer.put(normToShort(outputFloatBuffer[c][i]))
+
+        return framesToWrite
+    }
+
+    private fun normToShort(n: Float): Short {
+        var n = n
+        if (n < -1) n = -1f else if (n > 1) n = 1f
+        return (n * 32767).toInt().toShort()
+    }
+
 }
 
 class Decoder {
@@ -188,12 +250,16 @@ class Decoder {
                 FloatArray(framesRead)
             }
             shortBuffer.get(inputBuffer)
-            byteBuffer.clear()      // release the decoded bytebuffer
+
 
             // Convert the shorts to floats
             for (i in 0 until framesRead) for (c in 0 until channelCount) {
                 inputFloatBuffer[c][i] = inputBuffer[i * channelCount + c] / 32768f
             }
+
+            _stretchy!!.addSourceSamples(byteBuffer)
+
+            byteBuffer.clear()      // release the decoded bytebuffer
 
             val outputFloatBuffer = Array<FloatArray>(channelCount) {
                 FloatArray(framesRead)
