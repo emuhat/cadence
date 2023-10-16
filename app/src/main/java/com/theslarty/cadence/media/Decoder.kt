@@ -12,6 +12,7 @@ import android.util.Log
 import com.breakfastquay.rubberband.RubberBandStretcher
 import com.breakfastquay.rubberband.RubberBandStretcher.OptionProcessRealTime
 import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.concurrent.CyclicBarrier
 
 class Decoder {
@@ -53,8 +54,7 @@ class Decoder {
         }
     }
 
-    fun setSpeed(speedScalar: Float)
-    {
+    fun setSpeed(speedScalar: Float) {
 //        _decoder.setSpeed(speedScalar)
 //        _thread
         _speedScalar = speedScalar
@@ -72,6 +72,51 @@ class Decoder {
         }
     }
 
+    fun bytesToFloats(byteArray: ByteArray): FloatArray {
+        val shortArray = ShortArray(byteArray.size / 2)
+
+        // Convert the ByteArray to a ShortArray
+        for (i in 0 until shortArray.size) {
+            val byte1 = byteArray[i * 2]
+            val byte2 = byteArray[i * 2 + 1]
+            val combined = byte1.toInt() or (byte2.toInt() shl 8)
+            shortArray[i] = combined.toShort()
+        }
+
+        val floatArray = FloatArray(shortArray.size)
+        val scalingFactor = 1.0f / Short.MAX_VALUE
+
+        // Convert the ShortArray to a FloatArray
+        for (i in shortArray.indices) {
+            floatArray[i] = shortArray[i] * scalingFactor
+        }
+
+        return floatArray
+    }
+
+    fun floatsToShorts(floatData: FloatArray): ShortArray {
+        val shortData = ShortArray(floatData.size)
+
+        for (i in floatData.indices) {
+            val clampedValue = when {
+                floatData[i] > 1.0f -> 1.0f
+                floatData[i] < -1.0f -> -1.0f
+                else -> floatData[i]
+            }
+
+            shortData[i] = (clampedValue * Short.MAX_VALUE).toInt().toShort()
+        }
+
+        return shortData
+    }
+
+    private fun normToShort(n: Float): Short {
+        var n = n
+        if (n < -1) n = -1f else if (n > 1) n = 1f
+        return (n * 32767).toInt().toShort()
+    }
+
+    @OptIn(ExperimentalStdlibApi::class)
     private fun playback(barrier: CyclicBarrier) {
         _isDecoding = true
 
@@ -124,17 +169,79 @@ class Decoder {
                         if (info.size > 0) {
                             noOutputCounter = 0
                         }
-                        val buf: ByteBuffer = _outputBuffers.get(res)
-                        val chunk = ByteArray(info.size)
-                        buf[chunk]
-                        buf.clear()
-                        if (chunk.size > 0) {
-                            audioTrack.write(chunk, 0, chunk.size)
-//                            if (this.mState !== State.Playing) {
-//                                mDelegateHandler.onRadioPlayerPlaybackStarted(this@MP3RadioStreamPlayer)
-//                            }
-//                            this.mState = State.Playing
+
+                        // grab the decoded output buffer
+                        val byteBuffer: ByteBuffer = _outputBuffers.get(res)
+
+
+                        // some stuff....
+                        var channelCount = 2
+                        var shortBuffer = byteBuffer.asShortBuffer()
+                        val framesToWrite: Int = shortBuffer.remaining() / channelCount
+                        val inputBuffer = ShortArray(framesToWrite * channelCount)
+                        val inputFloatBuffer = Array<FloatArray>(channelCount) {
+                            FloatArray(
+                                framesToWrite
+                            )
                         }
+                        shortBuffer.get(inputBuffer)
+
+
+
+                        Log.d("LIZARD", "FOOOO!")
+                        Log.d("LIZARD", "   framesToWrite " + framesToWrite)
+
+                        // Convert the shorts to floats
+                        var blam = 0.0f
+                        for (i in 0 until framesToWrite) for (c in 0 until channelCount) {
+                            inputFloatBuffer[c][i] = inputBuffer[i * channelCount + c] / 32768f
+                            blam += inputFloatBuffer[c][i]
+                        }
+                        Log.d("LIZARD", "   blam " + blam)
+
+
+//                        val framesToWrite: Int = output.remaining() / channelCount
+//                        val out = Array(channelCount) {
+//                            FloatArray(
+//                                framesToWrite
+//                            )
+//                        }
+//                        val retrieved: Int = retrieve(out)
+//
+                        var numBytesForAwesomeBuffer = framesToWrite * channelCount * 2
+                        var awesomeBuffer = ByteBuffer.allocateDirect(numBytesForAwesomeBuffer)
+                            .order(ByteOrder.nativeOrder())
+                        var awesomeShortBuffer = awesomeBuffer.asShortBuffer()
+
+                        for (i in 0 until framesToWrite) for (c in 0 until channelCount)
+                            awesomeShortBuffer.put(normToShort(inputFloatBuffer[c][i]))
+
+
+
+
+                        Log.d("LIZARD", "   numBytesForAwesomeBuffer " + numBytesForAwesomeBuffer)
+
+//                        val shorts = floatsToShorts(floats)
+
+                        if (numBytesForAwesomeBuffer > 0) {
+                            audioTrack.write(awesomeBuffer, numBytesForAwesomeBuffer, AudioTrack.WRITE_BLOCKING)
+                        }
+
+
+                        // this one works
+                        // This is the stuff that actually works (currently)
+                        if (false)
+                        {
+                            val chunkByteArray = ByteArray(info.size)
+                            byteBuffer.get(chunkByteArray)
+                            byteBuffer.clear()
+                            if (chunkByteArray.size > 0) {
+                                audioTrack.write(chunkByteArray, 0, chunkByteArray.size)
+                            }
+                        }
+
+
+
                         _codec!!.releaseOutputBuffer(res, false /* render */)
                         if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM !== 0) {
                             Log.d("LIZARD", "saw output EOS.")
@@ -213,7 +320,8 @@ class Decoder {
                 var channelCount = _mediaFormat!!.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
 
                 Log.d("LIZARD", "pre-outer-init")
-                _rubber = RubberBandStretcher(sampleRate, channelCount, OptionProcessRealTime, 1.0, 1.0)
+                _rubber =
+                    RubberBandStretcher(sampleRate, channelCount, OptionProcessRealTime, 1.0, 1.0)
                 Log.d("LIZARD", "post-outer-init")
 
                 // I guess check that it's only stereo, and ignore everything else??
