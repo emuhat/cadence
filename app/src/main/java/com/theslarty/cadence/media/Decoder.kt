@@ -165,7 +165,7 @@ class Decoder {
                     }
                     val res: Int = _codec!!.dequeueOutputBuffer(info, kTimeOutUs)
                     if (res >= 0) {
-                        //Log.d(LOG_TAG, "got frame, size " + info.size + "/" + info.presentationTimeUs);
+
                         if (info.size > 0) {
                             noOutputCounter = 0
                         }
@@ -173,31 +173,21 @@ class Decoder {
                         // grab the decoded output buffer
                         val byteBuffer: ByteBuffer = _outputBuffers.get(res)
 
-
                         // some stuff....
-                        var channelCount = 2
+                        var channelCount = 2            // FIXME
                         var shortBuffer = byteBuffer.asShortBuffer()
-                        val framesToWrite: Int = shortBuffer.remaining() / channelCount
-                        val inputBuffer = ShortArray(framesToWrite * channelCount)
+                        val framesRead: Int = shortBuffer.remaining() / channelCount
+                        val inputBuffer = ShortArray(framesRead * channelCount)
                         val inputFloatBuffer = Array<FloatArray>(channelCount) {
-                            FloatArray(
-                                framesToWrite
-                            )
+                            FloatArray(framesRead)
                         }
                         shortBuffer.get(inputBuffer)
-
-
-
-                        Log.d("LIZARD", "FOOOO!")
-                        Log.d("LIZARD", "   framesToWrite " + framesToWrite)
+                        byteBuffer.clear()      // release the decoded bytebuffer
 
                         // Convert the shorts to floats
-                        var blam = 0.0f
-                        for (i in 0 until framesToWrite) for (c in 0 until channelCount) {
+                        for (i in 0 until framesRead) for (c in 0 until channelCount) {
                             inputFloatBuffer[c][i] = inputBuffer[i * channelCount + c] / 32768f
-                            blam += inputFloatBuffer[c][i]
                         }
-                        Log.d("LIZARD", "   blam " + blam)
 
 
 //                        val framesToWrite: Int = output.remaining() / channelCount
@@ -208,39 +198,19 @@ class Decoder {
 //                        }
 //                        val retrieved: Int = retrieve(out)
 //
-                        var numBytesForAwesomeBuffer = framesToWrite * channelCount * 2
-                        var awesomeBuffer = ByteBuffer.allocateDirect(numBytesForAwesomeBuffer)
+
+                        val framesToWrite = framesRead
+                        var numBytesForOutputBuffer = framesToWrite * channelCount * 2
+                        var outputBuffer = ByteBuffer.allocateDirect(numBytesForOutputBuffer)
                             .order(ByteOrder.nativeOrder())
-                        var awesomeShortBuffer = awesomeBuffer.asShortBuffer()
+                        var outputShortBuffer = outputBuffer.asShortBuffer()
 
                         for (i in 0 until framesToWrite) for (c in 0 until channelCount)
-                            awesomeShortBuffer.put(normToShort(inputFloatBuffer[c][i]))
+                            outputShortBuffer.put(normToShort(inputFloatBuffer[c][i]))
 
-
-
-
-                        Log.d("LIZARD", "   numBytesForAwesomeBuffer " + numBytesForAwesomeBuffer)
-
-//                        val shorts = floatsToShorts(floats)
-
-                        if (numBytesForAwesomeBuffer > 0) {
-                            audioTrack.write(awesomeBuffer, numBytesForAwesomeBuffer, AudioTrack.WRITE_BLOCKING)
+                        if (numBytesForOutputBuffer > 0) {
+                            audioTrack.write(outputBuffer, numBytesForOutputBuffer, AudioTrack.WRITE_BLOCKING)
                         }
-
-
-                        // this one works
-                        // This is the stuff that actually works (currently)
-                        if (false)
-                        {
-                            val chunkByteArray = ByteArray(info.size)
-                            byteBuffer.get(chunkByteArray)
-                            byteBuffer.clear()
-                            if (chunkByteArray.size > 0) {
-                                audioTrack.write(chunkByteArray, 0, chunkByteArray.size)
-                            }
-                        }
-
-
 
                         _codec!!.releaseOutputBuffer(res, false /* render */)
                         if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM !== 0) {
