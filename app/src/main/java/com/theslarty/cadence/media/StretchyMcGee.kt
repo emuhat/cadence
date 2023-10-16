@@ -16,13 +16,16 @@ class StretchyMcGee(sampleRate: Int, channelCount: Int, stretch: Double) {
             RubberBandStretcher(
                 _sampleRate,
                 _channelCount,
-                RubberBandStretcher.OptionProcessRealTime,
+                RubberBandStretcher.OptionProcessRealTime or RubberBandStretcher.OptionTransientsMixed,
                 _stretch,
                 1.0
             )
     }
 
-    fun addSourceSamples(byteBuffer: ByteBuffer) {
+    fun addSourceSamples(byteBuffer: ByteBuffer): Boolean {
+
+        val samplesRequired = _rubber!!.samplesRequired
+
         var shortBuffer = byteBuffer.asShortBuffer()
         val framesRead: Int = shortBuffer.remaining() / _channelCount
         val inputBuffer = ShortArray(framesRead * _channelCount)
@@ -35,9 +38,9 @@ class StretchyMcGee(sampleRate: Int, channelCount: Int, stretch: Double) {
         for (i in 0 until framesRead) for (c in 0 until _channelCount) {
             interFloat!![c][i] = inputBuffer[i * _channelCount + c] / 32768f
         }
-//        _interFrames = framesRead
-
         _rubber!!.process(interFloat, false)
+
+        return framesRead < samplesRequired
     }
 
     fun hasSamples(): Boolean {
