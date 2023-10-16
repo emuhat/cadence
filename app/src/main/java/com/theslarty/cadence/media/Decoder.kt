@@ -15,15 +15,14 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.CyclicBarrier
 
-class StretchyMcGee(sampleRate: Int, channelCount: Int, stretch: Double)
-{
+class StretchyMcGee(sampleRate: Int, channelCount: Int, stretch: Double) {
     private var _rubber: RubberBandStretcher? = null
 
     private var _sampleRate = sampleRate
     private var _channelCount = channelCount
     private var _stretch = stretch
 
-    private var _interFloat : Array<FloatArray>? = null
+    private var _interFloat: Array<FloatArray>? = null
     private var _interFrames = 0
 
     init {
@@ -31,8 +30,7 @@ class StretchyMcGee(sampleRate: Int, channelCount: Int, stretch: Double)
             RubberBandStretcher(_sampleRate, _channelCount, OptionProcessRealTime, _stretch, 1.0)
     }
 
-    fun addSourceSamples(byteBuffer: ByteBuffer)
-    {
+    fun addSourceSamples(byteBuffer: ByteBuffer) {
         // some stuff....
         var shortBuffer = byteBuffer.asShortBuffer()
         val framesRead: Int = shortBuffer.remaining() / _channelCount
@@ -49,8 +47,7 @@ class StretchyMcGee(sampleRate: Int, channelCount: Int, stretch: Double)
         _interFrames = framesRead
     }
 
-    fun getStretchedSamples(outputBuffer: ByteBuffer) : Int
-    {
+    fun getStretchedSamples(): Pair<Int, ByteBuffer> {
         val outputFloatBuffer = Array<FloatArray>(_channelCount) {
             FloatArray(_interFrames)
         }
@@ -80,7 +77,7 @@ class StretchyMcGee(sampleRate: Int, channelCount: Int, stretch: Double)
         for (i in 0 until framesToWrite) for (c in 0 until _channelCount)
             outputShortBuffer.put(normToShort(outputFloatBuffer[c][i]))
 
-        return framesToWrite
+        return Pair(numBytesForOutputBuffer, outputBuffer)
     }
 
     private fun normToShort(n: Float): Short {
@@ -238,59 +235,15 @@ class Decoder {
 //                            noOutputCounter = 0
 //                        }
 
-            // grab the decoded output buffer
+            // grab the decoded output buffer and send it to the stretcher
             val byteBuffer: ByteBuffer = _outputBuffers.get(res)
-
-            // some stuff....
-            var channelCount = 2            // FIXME
-            var shortBuffer = byteBuffer.asShortBuffer()
-            val framesRead: Int = shortBuffer.remaining() / channelCount
-            val inputBuffer = ShortArray(framesRead * channelCount)
-            val inputFloatBuffer = Array<FloatArray>(channelCount) {
-                FloatArray(framesRead)
-            }
-            shortBuffer.get(inputBuffer)
-
-
-            // Convert the shorts to floats
-            for (i in 0 until framesRead) for (c in 0 until channelCount) {
-                inputFloatBuffer[c][i] = inputBuffer[i * channelCount + c] / 32768f
-            }
-
             _stretchy!!.addSourceSamples(byteBuffer)
-
             byteBuffer.clear()      // release the decoded bytebuffer
 
-            val outputFloatBuffer = Array<FloatArray>(channelCount) {
-                FloatArray(framesRead)
-            }
-
-            // As a test, copy the input to the output
-            for (i in 0 until framesRead) for (c in 0 until channelCount) {
-                outputFloatBuffer[c][i] = inputFloatBuffer[c][i]
-            }
-
-
-//                        val framesToWrite: Int = output.remaining() / channelCount
-//                        val out = Array(channelCount) {
-//                            FloatArray(
-//                                framesToWrite
-//                            )
-//                        }
-//                        val retrieved: Int = retrieve(out)
-//
-
-            val framesToWrite = framesRead
-            var numBytesForOutputBuffer = framesToWrite * channelCount * 2
-            var outputBuffer = ByteBuffer.allocateDirect(numBytesForOutputBuffer)
-                .order(ByteOrder.nativeOrder())
-            var outputShortBuffer = outputBuffer.asShortBuffer()
-
-            for (i in 0 until framesToWrite) for (c in 0 until channelCount)
-                outputShortBuffer.put(normToShort(outputFloatBuffer[c][i]))
-
-            if (numBytesForOutputBuffer > 0) {
-                audioTrack.write(outputBuffer, numBytesForOutputBuffer, AudioTrack.WRITE_BLOCKING)
+            // Grab the stretched output and write it to the audiotrack
+            val (numOutputBytes, outputBuffer) = _stretchy!!.getStretchedSamples()
+            if (numOutputBytes > 0) {
+                audioTrack.write(outputBuffer, numOutputBytes, AudioTrack.WRITE_BLOCKING)
             }
 
             _codec!!.releaseOutputBuffer(res, false /* render */)
