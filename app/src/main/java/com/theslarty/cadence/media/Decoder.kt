@@ -158,9 +158,9 @@ class Decoder {
 
                 var audioTrack = _audioTrack!!
                 try {
-                    var params = PlaybackParams()
-                    params.setSpeed(_speedScalar)
-                    audioTrack.setPlaybackParams(params)
+//                    var params = PlaybackParams()
+//                    params.setSpeed(_speedScalar)
+//                    audioTrack.setPlaybackParams(params)
 
                     // do some seeking as a demo
                     _extractor!!.seekTo(5000000, SEEK_TO_PREVIOUS_SYNC);
@@ -219,7 +219,7 @@ class Decoder {
                 var sampleRate = _mediaFormat!!.getInteger(MediaFormat.KEY_SAMPLE_RATE)
                 var channelCount = _mediaFormat!!.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
 
-                _stretchy = StretchyMcGee(sampleRate, channelCount, 0.92)
+                _stretchy = StretchyMcGee(sampleRate, channelCount, 1.0 / _speedScalar.toDouble())
 
                 _audioTrack = AudioTrack(
                     AudioManager.STREAM_MUSIC,
