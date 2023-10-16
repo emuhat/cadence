@@ -33,6 +33,8 @@ class Decoder {
     protected var _bufIndexCheck = 0
     protected var _lastInputBufIndex = 0
     protected var _doStop = false
+    var _sawInputEOS = false
+    var _sawOutputEOS = false
 
 
     fun play(source: String?, barrier: CyclicBarrier) {
@@ -40,6 +42,8 @@ class Decoder {
         _bufIndexCheck = 0
         _lastInputBufIndex = 0
         _doStop = false
+        _sawInputEOS = false
+        _sawOutputEOS = false
 
         try {
             // First try to stop
@@ -116,78 +120,65 @@ class Decoder {
         return (n * 32767).toInt().toShort()
     }
 
-    @OptIn(ExperimentalStdlibApi::class)
-    private fun playback(barrier: CyclicBarrier) {
-        _isDecoding = true
+    private fun decodeAndQueueSomeAudio() {
 
-        val kTimeOutUs: Long = 10000;
-        _lastInputBufIndex = -1
+        val kTimeOutUs: Long = 10000
 
-        _thread = Thread(object : Runnable {
-            var startMs: Long = 0
-            override fun run() {
+        var audioTrack = _audioTrack!!
+//                    noOutputCounter++
+        if (!_sawInputEOS) {
+            _inputBufIndex = _codec!!.dequeueInputBuffer(kTimeOutUs)
+            _bufIndexCheck++
+            if (_inputBufIndex >= 0) {
+                val dstBuf: ByteBuffer = _inputBuffers.get(_inputBufIndex)
+                var sampleSize = _extractor!!.readSampleData(dstBuf, 0 /* offset */)
+                var presentationTimeUs: Long = 0
+                if (sampleSize < 0) {
+                    _sawInputEOS = true
+                    sampleSize = 0
+                } else {
+                    presentationTimeUs = _extractor!!.sampleTime
+                }
 
-                var sawInputEOS = false
-                var sawOutputEOS = false
-                var noOutputCounter = 0
-                val noOutputCounterLimit = 50
-                val info = MediaCodec.BufferInfo()
-                var audioTrack = _audioTrack!!
+                // can throw illegal state exception (???)
+                _codec!!.queueInputBuffer(
+                    _inputBufIndex,
+                    0 /* offset */,
+                    sampleSize,
+                    presentationTimeUs,
+                    if (_sawInputEOS) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0
+                )
+                if (!_sawInputEOS) {
+                    _extractor!!.advance()
+                }
+            }
+        }
+        val info = MediaCodec.BufferInfo()
+        val res: Int = _codec!!.dequeueOutputBuffer(info, kTimeOutUs)
+        if (res >= 0) {
 
-                fun decodeAndQueueSomeAudio() {
-                    noOutputCounter++
-                    if (!sawInputEOS) {
-                        _inputBufIndex = _codec!!.dequeueInputBuffer(kTimeOutUs)
-                        _bufIndexCheck++
-                        if (_inputBufIndex >= 0) {
-                            val dstBuf: ByteBuffer = _inputBuffers.get(_inputBufIndex)
-                            var sampleSize = _extractor!!.readSampleData(dstBuf, 0 /* offset */)
-                            var presentationTimeUs: Long = 0
-                            if (sampleSize < 0) {
-                                sawInputEOS = true
-                                sampleSize = 0
-                            } else {
-                                presentationTimeUs = _extractor!!.sampleTime
-                            }
+//                        if (info.size > 0) {
+//                            noOutputCounter = 0
+//                        }
 
-                            // can throw illegal state exception (???)
-                            _codec!!.queueInputBuffer(
-                                _inputBufIndex,
-                                0 /* offset */,
-                                sampleSize,
-                                presentationTimeUs,
-                                if (sawInputEOS) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0
-                            )
-                            if (!sawInputEOS) {
-                                _extractor!!.advance()
-                            }
-                        }
-                    }
-                    val res: Int = _codec!!.dequeueOutputBuffer(info, kTimeOutUs)
-                    if (res >= 0) {
+            // grab the decoded output buffer
+            val byteBuffer: ByteBuffer = _outputBuffers.get(res)
 
-                        if (info.size > 0) {
-                            noOutputCounter = 0
-                        }
+            // some stuff....
+            var channelCount = 2            // FIXME
+            var shortBuffer = byteBuffer.asShortBuffer()
+            val framesRead: Int = shortBuffer.remaining() / channelCount
+            val inputBuffer = ShortArray(framesRead * channelCount)
+            val inputFloatBuffer = Array<FloatArray>(channelCount) {
+                FloatArray(framesRead)
+            }
+            shortBuffer.get(inputBuffer)
+            byteBuffer.clear()      // release the decoded bytebuffer
 
-                        // grab the decoded output buffer
-                        val byteBuffer: ByteBuffer = _outputBuffers.get(res)
-
-                        // some stuff....
-                        var channelCount = 2            // FIXME
-                        var shortBuffer = byteBuffer.asShortBuffer()
-                        val framesRead: Int = shortBuffer.remaining() / channelCount
-                        val inputBuffer = ShortArray(framesRead * channelCount)
-                        val inputFloatBuffer = Array<FloatArray>(channelCount) {
-                            FloatArray(framesRead)
-                        }
-                        shortBuffer.get(inputBuffer)
-                        byteBuffer.clear()      // release the decoded bytebuffer
-
-                        // Convert the shorts to floats
-                        for (i in 0 until framesRead) for (c in 0 until channelCount) {
-                            inputFloatBuffer[c][i] = inputBuffer[i * channelCount + c] / 32768f
-                        }
+            // Convert the shorts to floats
+            for (i in 0 until framesRead) for (c in 0 until channelCount) {
+                inputFloatBuffer[c][i] = inputBuffer[i * channelCount + c] / 32768f
+            }
 
 
 //                        val framesToWrite: Int = output.remaining() / channelCount
@@ -199,35 +190,52 @@ class Decoder {
 //                        val retrieved: Int = retrieve(out)
 //
 
-                        val framesToWrite = framesRead
-                        var numBytesForOutputBuffer = framesToWrite * channelCount * 2
-                        var outputBuffer = ByteBuffer.allocateDirect(numBytesForOutputBuffer)
-                            .order(ByteOrder.nativeOrder())
-                        var outputShortBuffer = outputBuffer.asShortBuffer()
+            val framesToWrite = framesRead
+            var numBytesForOutputBuffer = framesToWrite * channelCount * 2
+            var outputBuffer = ByteBuffer.allocateDirect(numBytesForOutputBuffer)
+                .order(ByteOrder.nativeOrder())
+            var outputShortBuffer = outputBuffer.asShortBuffer()
 
-                        for (i in 0 until framesToWrite) for (c in 0 until channelCount)
-                            outputShortBuffer.put(normToShort(inputFloatBuffer[c][i]))
+            for (i in 0 until framesToWrite) for (c in 0 until channelCount)
+                outputShortBuffer.put(normToShort(inputFloatBuffer[c][i]))
 
-                        if (numBytesForOutputBuffer > 0) {
-                            audioTrack.write(outputBuffer, numBytesForOutputBuffer, AudioTrack.WRITE_BLOCKING)
-                        }
+            if (numBytesForOutputBuffer > 0) {
+                audioTrack.write(outputBuffer, numBytesForOutputBuffer, AudioTrack.WRITE_BLOCKING)
+            }
 
-                        _codec!!.releaseOutputBuffer(res, false /* render */)
-                        if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM !== 0) {
-                            Log.d("LIZARD", "saw output EOS.")
-                            sawOutputEOS = true
-                        }
-                    } else if (res == MediaCodec.INFO_OUTPUT_BUFFERS_CHANGED) {
-                        _outputBuffers = _codec!!.getOutputBuffers()
-                        Log.d("LIZARD", "output buffers have changed.")
-                    } else if (res == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                        val oformat: MediaFormat = _codec!!.getOutputFormat()
-                        Log.d("LIZARD", "output format has changed to $oformat")
-                    } else {
-                        Log.d("LIZARD", "dequeueOutputBuffer returned $res")
-                    }
-                }
+            _codec!!.releaseOutputBuffer(res, false /* render */)
+            if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM !== 0) {
+                Log.d("LIZARD", "saw output EOS.")
+                _sawOutputEOS = true
+            }
+        } else if (res == MediaCodec.INFO_OUTPUT_BUFFERS_CHANGED) {
+            _outputBuffers = _codec!!.getOutputBuffers()
+            Log.d("LIZARD", "output buffers have changed.")
+        } else if (res == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+            val oformat: MediaFormat = _codec!!.getOutputFormat()
+            Log.d("LIZARD", "output format has changed to $oformat")
+        } else {
+            Log.d("LIZARD", "dequeueOutputBuffer returned $res")
+        }
+    }
 
+    @OptIn(ExperimentalStdlibApi::class)
+    private fun playback(barrier: CyclicBarrier) {
+        _isDecoding = true
+
+        _lastInputBufIndex = -1
+
+        _thread = Thread(object : Runnable {
+            var startMs: Long = 0
+            override fun run() {
+
+                _sawInputEOS = false
+                _sawOutputEOS = false
+//                var noOutputCounter = 0
+//                val noOutputCounterLimit = 50
+
+
+                var audioTrack = _audioTrack!!
                 try {
                     var params = PlaybackParams()
                     params.setSpeed(_speedScalar)
@@ -242,7 +250,8 @@ class Decoder {
                     barrier.await()
                     audioTrack.play()
 
-                    while (!sawOutputEOS && noOutputCounter < noOutputCounterLimit && !_doStop) {
+//                    while (!sawOutputEOS && noOutputCounter < noOutputCounterLimit && !_doStop) {
+                    while (!_sawOutputEOS && !_doStop) {
                         decodeAndQueueSomeAudio()
                     }
                 } catch (e: InterruptedException) {
