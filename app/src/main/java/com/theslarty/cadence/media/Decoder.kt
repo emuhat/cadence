@@ -150,50 +150,6 @@ class Decoder {
         }
     }
 
-    fun bytesToFloats(byteArray: ByteArray): FloatArray {
-        val shortArray = ShortArray(byteArray.size / 2)
-
-        // Convert the ByteArray to a ShortArray
-        for (i in 0 until shortArray.size) {
-            val byte1 = byteArray[i * 2]
-            val byte2 = byteArray[i * 2 + 1]
-            val combined = byte1.toInt() or (byte2.toInt() shl 8)
-            shortArray[i] = combined.toShort()
-        }
-
-        val floatArray = FloatArray(shortArray.size)
-        val scalingFactor = 1.0f / Short.MAX_VALUE
-
-        // Convert the ShortArray to a FloatArray
-        for (i in shortArray.indices) {
-            floatArray[i] = shortArray[i] * scalingFactor
-        }
-
-        return floatArray
-    }
-
-    fun floatsToShorts(floatData: FloatArray): ShortArray {
-        val shortData = ShortArray(floatData.size)
-
-        for (i in floatData.indices) {
-            val clampedValue = when {
-                floatData[i] > 1.0f -> 1.0f
-                floatData[i] < -1.0f -> -1.0f
-                else -> floatData[i]
-            }
-
-            shortData[i] = (clampedValue * Short.MAX_VALUE).toInt().toShort()
-        }
-
-        return shortData
-    }
-
-    private fun normToShort(n: Float): Short {
-        var n = n
-        if (n < -1) n = -1f else if (n > 1) n = 1f
-        return (n * 32767).toInt().toShort()
-    }
-
     private fun decodeAndQueueSomeAudio() {
 
         val kTimeOutUs: Long = 10000
