@@ -15,94 +15,6 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.CyclicBarrier
 
-class StretchyMcGee(sampleRate: Int, channelCount: Int, stretch: Double) {
-    private var _rubber: RubberBandStretcher? = null
-
-    private var _sampleRate = sampleRate
-    private var _channelCount = channelCount
-    private var _stretch = stretch
-
-//    private var _interFloat: Array<FloatArray>? = null
-//    private var _interFrames = 0
-
-    init {
-        _rubber =
-            RubberBandStretcher(_sampleRate, _channelCount, OptionProcessRealTime, 1.25, 1.0)
-    }
-
-    fun addSourceSamples(byteBuffer: ByteBuffer) {
-        // some stuff....
-        var shortBuffer = byteBuffer.asShortBuffer()
-        val framesRead: Int = shortBuffer.remaining() / _channelCount
-        val inputBuffer = ShortArray(framesRead * _channelCount)
-        val interFloat = Array<FloatArray>(_channelCount) {
-            FloatArray(framesRead)
-        }
-        shortBuffer.get(inputBuffer)
-
-        // Convert the shorts to floats
-        for (i in 0 until framesRead) for (c in 0 until _channelCount) {
-            interFloat!![c][i] = inputBuffer[i * _channelCount + c] / 32768f
-        }
-//        _interFrames = framesRead
-
-        _rubber!!.process(interFloat, false)
-    }
-
-    fun hasSamples() : Boolean
-    {
-        return _rubber!!.available() > 0
-    }
-
-    fun getStretchedSamples(): Pair<Int, ByteBuffer> {
-
-        var framesToWrite = _rubber!!.available()
-
-        val outputFloatBuffer = Array<FloatArray>(_channelCount) {
-            FloatArray(framesToWrite)
-        }
-
-        // As a test, copy the input to the output
-//        for (i in 0 until _interFrames) for (c in 0 until _channelCount) {
-//            outputFloatBuffer[c][i] = _interFloat!![c][i]
-//        }
-
-
-        _rubber!!.retrieve(outputFloatBuffer)
-//
-
-//        Log.d("LIZARD", "avaiable " + bob)
-
-
-
-//                        val framesToWrite: Int = output.remaining() / channelCount
-//                        val out = Array(channelCount) {
-//                            FloatArray(
-//                                framesToWrite
-//                            )
-//                        }
-//                        val retrieved: Int = retrieve(out)
-//
-        var numBytesForOutputBuffer = framesToWrite * _channelCount * 2
-        var outputBuffer = ByteBuffer.allocateDirect(numBytesForOutputBuffer)
-            .order(ByteOrder.nativeOrder())
-
-
-        var outputShortBuffer = outputBuffer.asShortBuffer()
-        for (i in 0 until framesToWrite) for (c in 0 until _channelCount)
-            outputShortBuffer.put(normToShort(outputFloatBuffer[c][i]))
-
-        return Pair(numBytesForOutputBuffer, outputBuffer)
-    }
-
-    private fun normToShort(n: Float): Short {
-        var n = n
-        if (n < -1) n = -1f else if (n > 1) n = 1f
-        return (n * 32767).toInt().toShort()
-    }
-
-}
-
 class Decoder {
     private var _codec: MediaCodec? = null
     private var _mediaFormat: MediaFormat? = null
@@ -114,8 +26,7 @@ class Decoder {
     private var _source: String? = null
     private var _isDecoding = false
     private var _speedScalar = 1.0f
-
-    private var _rubber: RubberBandStretcher? = null
+    
     private var _stretchy: StretchyMcGee? = null
 
     protected var _inputBufIndex = 0
@@ -312,14 +223,7 @@ class Decoder {
                 var sampleRate = _mediaFormat!!.getInteger(MediaFormat.KEY_SAMPLE_RATE)
                 var channelCount = _mediaFormat!!.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
 
-                Log.d("LIZARD", "pre-outer-init")
-                _stretchy = StretchyMcGee(sampleRate, channelCount, 1.0)
-                Log.d("LIZARD", "post-outer-init")
-
-                // I guess check that it's only stereo, and ignore everything else??
-
-                Log.d("LIZARD", "samplerate " + sampleRate)
-                Log.d("LIZARD", "channelCount " + channelCount)
+                _stretchy = StretchyMcGee(sampleRate, channelCount, 1.20)
 
                 _audioTrack = AudioTrack(
                     AudioManager.STREAM_MUSIC,

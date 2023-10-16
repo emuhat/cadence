@@ -1,0 +1,74 @@
+package com.theslarty.cadence.media
+
+import com.breakfastquay.rubberband.RubberBandStretcher
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+class StretchyMcGee(sampleRate: Int, channelCount: Int, stretch: Double) {
+    private var _rubber: RubberBandStretcher? = null
+
+    private var _sampleRate = sampleRate
+    private var _channelCount = channelCount
+    private var _stretch = stretch
+
+    init {
+        _rubber =
+            RubberBandStretcher(
+                _sampleRate,
+                _channelCount,
+                RubberBandStretcher.OptionProcessRealTime,
+                _stretch,
+                1.0
+            )
+    }
+
+    fun addSourceSamples(byteBuffer: ByteBuffer) {
+        var shortBuffer = byteBuffer.asShortBuffer()
+        val framesRead: Int = shortBuffer.remaining() / _channelCount
+        val inputBuffer = ShortArray(framesRead * _channelCount)
+        val interFloat = Array<FloatArray>(_channelCount) {
+            FloatArray(framesRead)
+        }
+        shortBuffer.get(inputBuffer)
+
+        // Convert the shorts to floats
+        for (i in 0 until framesRead) for (c in 0 until _channelCount) {
+            interFloat!![c][i] = inputBuffer[i * _channelCount + c] / 32768f
+        }
+//        _interFrames = framesRead
+
+        _rubber!!.process(interFloat, false)
+    }
+
+    fun hasSamples(): Boolean {
+        return _rubber!!.available() > 0
+    }
+
+    fun getStretchedSamples(): Pair<Int, ByteBuffer> {
+
+        var framesToWrite = _rubber!!.available()
+
+        val outputFloatBuffer = Array<FloatArray>(_channelCount) {
+            FloatArray(framesToWrite)
+        }
+
+        _rubber!!.retrieve(outputFloatBuffer)
+
+        var numBytesForOutputBuffer = framesToWrite * _channelCount * 2
+        var outputBuffer = ByteBuffer.allocateDirect(numBytesForOutputBuffer)
+            .order(ByteOrder.nativeOrder())
+
+        var outputShortBuffer = outputBuffer.asShortBuffer()
+        for (i in 0 until framesToWrite) for (c in 0 until _channelCount)
+            outputShortBuffer.put(normToShort(outputFloatBuffer[c][i]))
+
+        return Pair(numBytesForOutputBuffer, outputBuffer)
+    }
+
+    private fun normToShort(n: Float): Short {
+        var n = n
+        if (n < -1) n = -1f else if (n > 1) n = 1f
+        return (n * 32767).toInt().toShort()
+    }
+
+}
