@@ -314,6 +314,7 @@ class SessionPlayer {
 //            msg.arg1 = (pos * 1000.0f).toInt()
 //            _playerThreadHandler.sendMessage(msg)
 //        }
+        _decoder.seekTo(pos)
     }
 
     fun pauseOrResume() {

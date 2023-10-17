@@ -14,6 +14,7 @@ import com.breakfastquay.rubberband.RubberBandStretcher.OptionProcessRealTime
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.atomic.AtomicReference
 
 class Decoder {
     private var _codec: MediaCodec? = null
@@ -26,6 +27,7 @@ class Decoder {
     private var _source: String? = null
     private var _isDecoding = false
     private var _speedScalar = 1.0f
+    private var _seekToPos = AtomicReference<Float?>(null)
 
     private var _stretchy: StretchyMcGee? = null
 
@@ -67,7 +69,6 @@ class Decoder {
     }
 
     fun stop() {
-
         if (_audioTrack != null) {
             var audioTrack = _audioTrack!!
             if (audioTrack.playState != AudioTrack.PLAYSTATE_STOPPED) {
@@ -76,6 +77,11 @@ class Decoder {
                 _thread.interrupt()
             }
         }
+    }
+
+    fun seekTo(pos: Float)
+    {
+        _seekToPos.set(pos)
     }
 
     private fun decodeAndQueueSomeAudio() {
@@ -165,7 +171,7 @@ class Decoder {
 //                    audioTrack.setPlaybackParams(params)
 
                     // do some seeking as a demo
-                    _extractor!!.seekTo(5000000, SEEK_TO_PREVIOUS_SYNC);
+//                    _extractor!!.seekTo(5000000, SEEK_TO_PREVIOUS_SYNC);
 
                     // Get the first chunks of audio ready
                     decodeAndQueueSomeAudio()
@@ -175,6 +181,13 @@ class Decoder {
 
 //                    while (!sawOutputEOS && noOutputCounter < noOutputCounterLimit && !_doStop) {
                     while (!_sawOutputEOS && !_doStop) {
+
+                        var seekToPos = _seekToPos.getAndSet(null)
+                        if (seekToPos != null)
+                        {
+                            _extractor!!.seekTo((seekToPos.toDouble() * 1000000.0).toLong(), SEEK_TO_PREVIOUS_SYNC);
+                        }
+
                         decodeAndQueueSomeAudio()
                     }
                 } catch (e: InterruptedException) {
