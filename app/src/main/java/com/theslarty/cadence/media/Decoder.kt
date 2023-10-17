@@ -59,8 +59,10 @@ class Decoder {
     }
 
     fun setSpeed(speedScalar: Float) {
-//        _decoder.setSpeed(speedScalar)
-//        _thread
+        if (_stretchy != null)
+        {
+            _stretchy!!.setSpeed(speedScalar)
+        }
         _speedScalar = speedScalar
     }
 

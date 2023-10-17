@@ -16,10 +16,16 @@ class StretchyMcGee(sampleRate: Int, channelCount: Int, stretch: Double) {
             RubberBandStretcher(
                 _sampleRate,
                 _channelCount,
-                RubberBandStretcher.OptionProcessRealTime or RubberBandStretcher.OptionTransientsMixed,
+                RubberBandStretcher.OptionProcessRealTime or RubberBandStretcher.OptionTransientsCrisp,
                 _stretch,
                 1.0
             )
+    }
+
+    fun setSpeed(speed: Float) {
+        if (_rubber != null) {
+            _rubber!!.setTimeRatio((1.0f / speed).toDouble())
+        }
     }
 
     fun addSourceSamples(byteBuffer: ByteBuffer): Boolean {
