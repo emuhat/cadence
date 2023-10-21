@@ -109,6 +109,7 @@ class SampleAdapter(ctxt: Context?, mgr: FragmentManager?) :
                 SongsFragment.Thinger("New", SongFilter.NEW),
                 SongsFragment.Thinger("Marked", SongFilter.MARKED),
                 SongsFragment.Thinger("Active", SongFilter.ACTIVE),
+                SongsFragment.Thinger("New Dupes", SongFilter.NEW_DUPES),
                 SongsFragment.Thinger("Dupes", SongFilter.DUPES),
                 SongsFragment.Thinger("Ignored", SongFilter.IGNORED),
                 SongsFragment.Thinger("All", SongFilter.ALL)

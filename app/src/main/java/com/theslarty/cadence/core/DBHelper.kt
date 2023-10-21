@@ -141,7 +141,8 @@ class DBHelper(
             SongFilter.NEW -> getBasicSongSelectQuery("where status = ${Status.NEW.value}")
             SongFilter.ACTIVE -> getBasicSongSelectQuery("where status = ${Status.ACTIVE.value}")
             SongFilter.IGNORED -> getBasicSongSelectQuery("where status = ${Status.IGNORED.value}")
-            SongFilter.DUPES -> getDuplicateSongsQuery()
+            SongFilter.DUPES -> getDuplicateSongsQuery("")
+            SongFilter.NEW_DUPES -> getDuplicateSongsQuery("where a.status = ${Status.NEW.value}")
         }
 
         Log.d("LIZARD", query)
@@ -165,11 +166,11 @@ class DBHelper(
         return "SELECT $ALL_SONG_COLUMNS FROM $TABLE_SONGS " + ending
     }
 
-    private fun getDuplicateSongsQuery(): String {
+    private fun getDuplicateSongsQuery(whereClause: String): String {
         // https://chartio.com/learn/databases/how-to-find-duplicate-values-in-a-sql-table/
         var INNER_QUERY =
             "select $ALL_SONG_COLUMNS, count(*) from songs group by title, artist having count(*) > 1"
-        return "SELECT a.* FROM songs a JOIN ($INNER_QUERY) b ON a.title = b.title AND a.artist = b.artist"
+        return "SELECT a.* FROM songs a JOIN ($INNER_QUERY) b ON a.title = b.title AND a.artist = b.artist $whereClause"
     }
 
     fun updateStatusForSong(song: Song, status: Status) {

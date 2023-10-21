@@ -42,7 +42,7 @@ class StretchyMcGee(sampleRate: Int, channelCount: Int, stretch: Double) {
 
         // Convert the shorts to floats
         for (i in 0 until framesRead) for (c in 0 until _channelCount) {
-            interFloat!![c][i] = inputBuffer[i * _channelCount + c] / 32768f
+            interFloat!![c][i] = (inputBuffer[i * _channelCount + c] / 32768f)
         }
         _rubber!!.process(interFloat, false)
 
