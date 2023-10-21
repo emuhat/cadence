@@ -42,7 +42,7 @@ class StretchyMcGee(sampleRate: Int, channelCount: Int, stretch: Double) {
 
         // Convert the shorts to floats
         for (i in 0 until framesRead) for (c in 0 until _channelCount) {
-            interFloat!![c][i] = (inputBuffer[i * _channelCount + c] / 32768f)
+            interFloat!![c][i] = (inputBuffer[i * _channelCount + c].toFloat() / 32767.0f)
         }
         _rubber!!.process(interFloat, false)
 
@@ -68,8 +68,11 @@ class StretchyMcGee(sampleRate: Int, channelCount: Int, stretch: Double) {
             .order(ByteOrder.nativeOrder())
 
         var outputShortBuffer = outputBuffer.asShortBuffer()
-        for (i in 0 until framesToWrite) for (c in 0 until _channelCount)
-            outputShortBuffer.put(normToShort(outputFloatBuffer[c][i]))
+        for (i in 0 until framesToWrite) {
+            for (c in 0 until _channelCount) {
+                outputShortBuffer.put(normToShort(outputFloatBuffer[c][i]))
+            }
+        }
 
         return Pair(numBytesForOutputBuffer, outputBuffer)
     }
@@ -77,7 +80,8 @@ class StretchyMcGee(sampleRate: Int, channelCount: Int, stretch: Double) {
     private fun normToShort(n: Float): Short {
         var n = n
         if (n < -1) n = -1f else if (n > 1) n = 1f
-        return (n * 32767).toInt().toShort()
+        var f = (n * 32767.0f).toInt()
+        return f.coerceIn(-32768, 32767).toShort()
     }
 
 }

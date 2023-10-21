@@ -81,16 +81,14 @@ LOCAL_CFLAGS_DEBUG := \
 
 LOCAL_CFLAGS_RELEASE := \
 	-O3 \
-	-mfpu=neon \
 	-mfloat-abi=softfp \
+	-mfpu=neon \
+	-DNO_TIMING \
+	-DNO_TIMING_COMPLETE_NOOP \
 	-ffast-math \
 	-ftree-vectorize \
 	-freciprocal-math \
-	-fsingle-precision-constant \
-	-D__ARM_ARCH_7__ \
-	-DUSE_POMMIER_MATHFUN \
-	-DNO_TIMING \
-	-DNO_TIMING_COMPLETE_NOOP
+	-fsingle-precision-constant
 
 LOCAL_CFLAGS := \
 	-Wall \
