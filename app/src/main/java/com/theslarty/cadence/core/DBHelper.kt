@@ -6,6 +6,7 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.util.Log
+import android.widget.Toast
 import com.theslarty.cadence.types.Song
 import com.theslarty.cadence.types.SongFilter
 import com.theslarty.cadence.types.Status
@@ -17,12 +18,7 @@ class DBHelper(
     factory: SQLiteDatabase.CursorFactory?, version: Int,
 ) : SQLiteOpenHelper(context, DATABASE_NAME, factory, DATABASE_VERSION) {
 
-//    SELECT username, email, COUNT(*)
-//    FROM users
-//    GROUP BY username, email
-//    HAVING COUNT(*) > 1
-
-//    select _id, title, artist, count(*) from songs group by title, artist having count(*) > 1
+    private var _context = context;
 
     companion object {
         private val DATABASE_VERSION = 1
@@ -190,8 +186,12 @@ class DBHelper(
         db.close()
 
         val fdelete: File = File(song.filename)
-        if (fdelete.exists()) {
-            fdelete.delete()
+        if (fdelete.delete()) {
+            val toast = Toast.makeText(_context, "DELETED.", Toast.LENGTH_SHORT) // in Activity
+            toast.show()
+        } else {
+            val toast = Toast.makeText(_context, "NOT DELETED.", Toast.LENGTH_SHORT) // in Activity
+            toast.show()
         }
     }
 
