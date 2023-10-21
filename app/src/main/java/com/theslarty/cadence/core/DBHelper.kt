@@ -138,13 +138,13 @@ class DBHelper(
         val ret = arrayListOf<Song>()
 
         val query = when (songFilter) {
-            SongFilter.ALL -> getBasicSongSelectQuery("")
-            SongFilter.MARKED -> getBasicSongSelectQuery("where title not like '%150%'")
-            SongFilter.NEW -> getBasicSongSelectQuery("where status = ${Status.NEW.value}")
-            SongFilter.ACTIVE -> getBasicSongSelectQuery("where status = ${Status.ACTIVE.value}")
-            SongFilter.IGNORED -> getBasicSongSelectQuery("where status = ${Status.IGNORED.value}")
-            SongFilter.DUPES -> getDuplicateSongsQuery("")
-            SongFilter.NEW_DUPES -> getDuplicateSongsQuery("where a.status = ${Status.NEW.value}")
+            SongFilter.ALL -> getBasicSongSelectQuery("order by title")
+            SongFilter.MARKED -> getBasicSongSelectQuery("where title not like '%150%' order by title")
+            SongFilter.NEW -> getBasicSongSelectQuery("where status = ${Status.NEW.value} order by title")
+            SongFilter.ACTIVE -> getBasicSongSelectQuery("where status = ${Status.ACTIVE.value} order by title")
+            SongFilter.IGNORED -> getBasicSongSelectQuery("where status = ${Status.IGNORED.value} order by title")
+            SongFilter.DUPES -> getDuplicateSongsQuery(" order by title")
+            SongFilter.NEW_DUPES -> getDuplicateSongsQuery("where a.status = ${Status.NEW.value} order by title")
         }
 
         Log.d("LIZARD", query)
