@@ -68,8 +68,7 @@ class SongsFragment : Fragment(), MenuProvider {
     }
 
     override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-        menuInflater.inflate(R.menu.bottom_nav_menu, menu)
-        // Do stuff...
+        menuInflater.inflate(R.menu.songs_option_menu, menu)
     }
 
     override fun onMenuItemSelected(menuItem: MenuItem): Boolean {

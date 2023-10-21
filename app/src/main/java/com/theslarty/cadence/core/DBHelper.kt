@@ -9,6 +9,8 @@ import android.util.Log
 import com.theslarty.cadence.types.Song
 import com.theslarty.cadence.types.SongFilter
 import com.theslarty.cadence.types.Status
+import java.io.File
+
 
 class DBHelper(
     context: Context, name: String?,
@@ -180,6 +182,17 @@ class DBHelper(
         val db = this.writableDatabase
         db.update(TABLE_SONGS, values, "_id = ?", arrayOf(song.id.toString()));
         db.close()
+    }
+
+    fun deleteSong(song: Song) {
+        val db = this.writableDatabase
+        db.delete(TABLE_SONGS, "_id=?", arrayOf<String>(song.id.toString()))
+        db.close()
+
+        val fdelete: File = File(song.filename)
+        if (fdelete.exists()) {
+            fdelete.delete()
+        }
     }
 
     private fun getSongFromCursor(cursor: Cursor): Song {

@@ -1,9 +1,13 @@
 package com.theslarty.cadence.ui.songedit
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.DialogInterface
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
@@ -258,6 +262,12 @@ class SongEditActivity : AppCompatActivity() {
         setSpeed(1.0f)
     }
 
+    override fun onCreateOptionsMenu(menu: Menu?): Boolean {
+        super.onCreateOptionsMenu(menu)
+        menuInflater.inflate(R.menu.songedit_option_menu, menu)
+        return true
+    }
+
     private fun startPlaying(startOffset: Float, bpm: Float?) {
         if (_song == null) {
             return
@@ -376,5 +386,26 @@ class SongEditActivity : AppCompatActivity() {
 
         val df = DecimalFormat("#.00")
         _playSpeedText.text = df.format(speedScalar)
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        return when (item.itemId) {
+            R.id.delete_song -> {
+                AlertDialog.Builder(this)
+                    .setTitle("Delete Song")
+                    .setMessage("Are you sure you want to delete this song?")
+                    .setPositiveButton("Delete",
+                        DialogInterface.OnClickListener { dialog, which ->
+                            DataManager.shared.db.deleteSong(_song!!)
+                            finish()
+                        })
+                    .setNegativeButton("Cancel", null)
+                    .show()
+
+                return true;
+            }
+
+            else -> super.onOptionsItemSelected(item)
+        }
     }
 }
