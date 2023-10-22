@@ -3,57 +3,54 @@ package com.theslarty.cadence.media
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
-import android.media.MediaCodec
-import android.media.MediaExtractor
-import android.media.MediaExtractor.SEEK_TO_PREVIOUS_SYNC
-import android.media.MediaFormat
-import android.media.PlaybackParams
 import android.util.Log
-import com.breakfastquay.rubberband.RubberBandStretcher
-import com.breakfastquay.rubberband.RubberBandStretcher.OptionProcessRealTime
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.atomic.AtomicReference
 
 class Decoder {
-    private var _codec: MediaCodec? = null
-    private var _mediaFormat: MediaFormat? = null
-    private lateinit var _inputBuffers: Array<ByteBuffer>
-    private lateinit var _outputBuffers: Array<ByteBuffer>
     private lateinit var _thread: Thread
-    private var _extractor: MediaExtractor? = null
     private var _audioTrack: AudioTrack? = null
     private var _source: String? = null
-    private var _isDecoding = false
     private var _speedScalar = 1.0f
     private var _seekToPos = AtomicReference<Float?>(null)
 
     private var _stretchy: StretchyMcGee? = null
 
-    protected var _inputBufIndex = 0
-    protected var _bufIndexCheck = 0
-    protected var _lastInputBufIndex = 0
     protected var _doStop = false
     var _sawInputEOS = false
     var _sawOutputEOS = false
 
+    private var _sampleExtractor: SampleExtractor? = null
 
     fun play(source: String?, barrier: CyclicBarrier) {
-        _inputBufIndex = 0
-        _bufIndexCheck = 0
-        _lastInputBufIndex = 0
+
+        _sampleExtractor = SampleExtractor(source!!)
+        _stretchy = StretchyMcGee(
+            _sampleExtractor!!.sampleRate,
+            _sampleExtractor!!.channelCount,
+            1.0 / _speedScalar.toDouble()
+        )
+
+        _audioTrack = AudioTrack(
+            AudioManager.STREAM_MUSIC,
+            _sampleExtractor!!.sampleRate,
+            AudioFormat.CHANNEL_OUT_STEREO,
+            AudioFormat.ENCODING_PCM_16BIT,
+            AudioTrack.getMinBufferSize(
+                _sampleExtractor!!.sampleRate,
+                AudioFormat.CHANNEL_OUT_STEREO,
+                AudioFormat.ENCODING_PCM_16BIT
+            ) * 2,  // this needs to be big enough to allow speeding up
+            AudioTrack.MODE_STREAM
+        )
+
         _doStop = false
-        _sawInputEOS = false
-        _sawOutputEOS = false
 
         try {
             // First try to stop
             stop()
 
             _source = source
-            setFormat()
-            initDecoder()
             playback(barrier)
         } catch (e: Exception) {
             Log.d("LIZARD", "whoops")
@@ -61,8 +58,7 @@ class Decoder {
     }
 
     fun setSpeed(speedScalar: Float) {
-        if (_stretchy != null)
-        {
+        if (_stretchy != null) {
             _stretchy!!.setSpeed(speedScalar)
         }
         _speedScalar = speedScalar
@@ -79,73 +75,24 @@ class Decoder {
         }
     }
 
-    fun seekTo(pos: Float)
-    {
+    fun seekTo(pos: Float) {
         _seekToPos.set(pos)
     }
 
     private fun decodeAndQueueSomeAudio() {
-        val kTimeOutUs: Long = 10000
-
-        var audioTrack = _audioTrack!!
 
         var needMoreSamples = true
-        while (needMoreSamples)
-        {
-            if (!_sawInputEOS) {
-                _inputBufIndex = _codec!!.dequeueInputBuffer(kTimeOutUs)
-                _bufIndexCheck++
-                if (_inputBufIndex >= 0) {
-                    val dstBuf: ByteBuffer = _inputBuffers.get(_inputBufIndex)
-                    var sampleSize = _extractor!!.readSampleData(dstBuf, 0 /* offset */)
-                    var presentationTimeUs: Long = 0
-                    if (sampleSize < 0) {
-                        _sawInputEOS = true
-                        sampleSize = 0
-                    } else {
-                        presentationTimeUs = _extractor!!.sampleTime
-                    }
-
-                    // can throw illegal state exception (???)
-                    _codec!!.queueInputBuffer(
-                        _inputBufIndex,
-                        0 /* offset */,
-                        sampleSize,
-                        presentationTimeUs,
-                        if (_sawInputEOS) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0
-                    )
-                    if (!_sawInputEOS) {
-                        _extractor!!.advance()
-                    }
-                }
+        while (needMoreSamples && !_sampleExtractor!!.finished) {
+            var byteBuffer = _sampleExtractor!!.decode()
+            if (byteBuffer == null) {
+                break
             }
-            val info = MediaCodec.BufferInfo()
-            val res: Int = _codec!!.dequeueOutputBuffer(info, kTimeOutUs)
-            if (res >= 0) {
 
-                // grab the decoded output buffer and send it to the stretcher
-                val byteBuffer: ByteBuffer = _outputBuffers.get(res)
-                needMoreSamples = _stretchy!!.addSourceSamples(byteBuffer)
-
-                byteBuffer.clear()      // release the decoded bytebuffer
-                _codec!!.releaseOutputBuffer(res, false /* render */)
-
-                if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM !== 0) {
-                    Log.d("LIZARD", "saw output EOS.")
-                    _sawOutputEOS = true
-                }
-            } else if (res == MediaCodec.INFO_OUTPUT_BUFFERS_CHANGED) {
-                _outputBuffers = _codec!!.getOutputBuffers()
-                Log.d("LIZARD", "output buffers have changed.")
-            } else if (res == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                val oformat: MediaFormat = _codec!!.getOutputFormat()
-                Log.d("LIZARD", "output format has changed to $oformat")
-            } else {
-                Log.d("LIZARD", "dequeueOutputBuffer returned $res")
-            }
+            needMoreSamples = _stretchy!!.addSourceSamples(byteBuffer)
         }
 
         // Grab the stretched output and write it to the audiotrack
+        var audioTrack = _audioTrack!!
         val (numOutputBytes, outputBuffer) = _stretchy!!.getStretchedSamples()
         if (numOutputBytes > 0) {
             audioTrack.write(outputBuffer, numOutputBytes, AudioTrack.WRITE_BLOCKING)
@@ -154,9 +101,6 @@ class Decoder {
 
     @OptIn(ExperimentalStdlibApi::class)
     private fun playback(barrier: CyclicBarrier) {
-        _isDecoding = true
-
-        _lastInputBufIndex = -1
 
         _thread = Thread(object : Runnable {
             var startMs: Long = 0
@@ -166,9 +110,6 @@ class Decoder {
 
                 var audioTrack = _audioTrack!!
                 try {
-//                    var params = PlaybackParams()
-//                    params.setSpeed(_speedScalar)
-//                    audioTrack.setPlaybackParams(params)
 
                     // do some seeking as a demo
 //                    _extractor!!.seekTo(5000000, SEEK_TO_PREVIOUS_SYNC);
@@ -183,9 +124,9 @@ class Decoder {
                     while (!_sawOutputEOS && !_doStop) {
 
                         var seekToPos = _seekToPos.getAndSet(null)
-                        if (seekToPos != null)
-                        {
-                            _extractor!!.seekTo((seekToPos.toDouble() * 1000000.0).toLong(), SEEK_TO_PREVIOUS_SYNC);
+                        if (seekToPos != null) {
+//                            _extractor!!.seekTo((seekToPos.toDouble() * 1000000.0).toLong(), SEEK_TO_PREVIOUS_SYNC);
+                            _sampleExtractor!!.seekTo(seekToPos)
                         }
 
                         decodeAndQueueSomeAudio()
@@ -197,61 +138,18 @@ class Decoder {
                 audioTrack.pause()
                 audioTrack.flush()
 
-                _codec!!.stop()
-                _codec!!.release()
-                _extractor!!.release()
+                _stretchy!!.release()
+                _stretchy = null
+
                 _audioTrack!!.release()
                 _audioTrack = null
+
+                _sampleExtractor!!.release()
+                _sampleExtractor = null
             }
         })
 
         _thread.start()
-    }
-
-    private fun initDecoder() {
-        val mime = _mediaFormat!!.getString(MediaFormat.KEY_MIME)
-
-        Log.d("LIZARD", "mime " + mime)
-        _codec = MediaCodec.createDecoderByType(mime!!)
-        _codec!!.configure(_mediaFormat, null, null, 0)
-
-        _codec!!.start()
-        _inputBuffers = _codec!!.inputBuffers
-        _outputBuffers = _codec!!.outputBuffers
-    }
-
-    private fun setFormat() {
-
-        _extractor = MediaExtractor()
-        _extractor!!.setDataSource(_source!!)
-        for (i in 0 until _extractor!!.trackCount) {
-            _mediaFormat = _extractor!!.getTrackFormat(i)
-            val mime = _mediaFormat!!.getString(MediaFormat.KEY_MIME)
-
-            if (mime!!.startsWith("audio/")) {
-                _extractor!!.selectTrack(i)
-
-                var sampleRate = _mediaFormat!!.getInteger(MediaFormat.KEY_SAMPLE_RATE)
-                var channelCount = _mediaFormat!!.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
-
-                _stretchy = StretchyMcGee(sampleRate, channelCount, 1.0 / _speedScalar.toDouble())
-
-                _audioTrack = AudioTrack(
-                    AudioManager.STREAM_MUSIC,
-                    sampleRate,
-                    AudioFormat.CHANNEL_OUT_STEREO,
-                    AudioFormat.ENCODING_PCM_16BIT,
-                    AudioTrack.getMinBufferSize(
-                        sampleRate,
-                        AudioFormat.CHANNEL_OUT_STEREO,
-                        AudioFormat.ENCODING_PCM_16BIT
-                    ) * 2,  // this needs to be big enough to allow speeding up
-                    AudioTrack.MODE_STREAM
-                )
-
-                break
-            }
-        }
     }
 
     companion object {

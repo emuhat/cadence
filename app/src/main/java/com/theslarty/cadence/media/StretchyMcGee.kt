@@ -49,6 +49,10 @@ class StretchyMcGee(sampleRate: Int, channelCount: Int, stretch: Double) {
         return framesRead < samplesRequired
     }
 
+    fun release()
+    {
+    }
+
     fun hasSamples(): Boolean {
         return _rubber!!.available() > 0
     }

@@ -1,10 +1,6 @@
 package com.theslarty.cadence.media
 
 import android.content.Context
-import android.media.AudioAttributes
-import android.media.MediaPlayer
-import android.media.PlaybackParams
-import android.net.Uri
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
@@ -12,7 +8,6 @@ import android.os.Message
 import android.util.Log
 import com.theslarty.cadence.types.Session
 import com.theslarty.cadence.types.Song
-import java.io.File
 import java.util.concurrent.CyclicBarrier
 
 class SessionPlayer {

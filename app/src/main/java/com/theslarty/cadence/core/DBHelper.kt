@@ -146,15 +146,12 @@ class DBHelper(
         Log.d("LIZARD", query)
 
         val db = this.readableDatabase
-
         val cursor = db.rawQuery(query, null)
 
-        Log.d("LIZARD", "Count START")
         while (cursor.moveToNext()) {
             ret.add(getSongFromCursor(cursor))
         }
         cursor.close()
-        Log.d("LIZARD", "Count END")
         db.close()
 
         return ret

@@ -9,15 +9,15 @@ import com.theslarty.cadence.types.Song
 import com.theslarty.cadence.types.Status
 
 class SongScanner {
-    private lateinit var customHandler: Handler
-    private lateinit var handlerThread: HandlerThread
-    private lateinit var mainThreadHandler: Handler
+    private lateinit var _customHandler: Handler
+    private lateinit var _handlerThread: HandlerThread
+    private lateinit var _mainThreadHandler: Handler
 
     private lateinit var _onSongFound: (Int) -> Unit
     private lateinit var _onFinished: () -> Unit
 
     fun stopScan() {
-        handlerThread.interrupt()
+        _handlerThread.interrupt()
     }
 
     fun setOnNewSongFound(onSongFound: (Int) -> Unit) {
@@ -37,7 +37,7 @@ class SongScanner {
             downloadFolder.walkTopDown().forEach {
                 println(it)
 
-                if (handlerThread.isInterrupted()) {
+                if (_handlerThread.isInterrupted()) {
                     return@forEach
                 }
 
@@ -93,7 +93,7 @@ class SongScanner {
 
                     numSongsFound += 1
 //                    _onSongFound(numSongsFound)
-                    mainThreadHandler.post(runnable)
+                    _mainThreadHandler.post(runnable)
                 } catch (e: Throwable) {
                 }
 
@@ -106,11 +106,11 @@ class SongScanner {
     fun startScan() {
         Log.d("LIZARD", "startScan " + Thread.currentThread().getId())
 
-        mainThreadHandler = Handler()
+        _mainThreadHandler = Handler()
 
-        handlerThread = HandlerThread("").apply {
+        _handlerThread = HandlerThread("").apply {
             start()
-            customHandler = Handler(looper)
+            _customHandler = Handler(looper)
 
             val runnable = object : Runnable {
                 override fun run() {
@@ -134,11 +134,11 @@ class SongScanner {
                         }
                     }
 
-                    mainThreadHandler.post(runnable)
+                    _mainThreadHandler.post(runnable)
                 }
             }
 
-            customHandler.post(runnable)
+            _customHandler.post(runnable)
         }
 
     }

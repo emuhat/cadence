@@ -11,12 +11,14 @@ import android.view.MenuItem
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.button.MaterialButtonToggleGroup.OnButtonCheckedListener
 import com.google.android.material.slider.Slider
 import com.google.android.material.slider.Slider.OnSliderTouchListener
 import com.theslarty.cadence.R
+import com.theslarty.cadence.media.BPMEstimator
 import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.media.SessionPlayer
 import com.theslarty.cadence.types.Session
@@ -56,6 +58,7 @@ class SongEditActivity : AppCompatActivity() {
     private lateinit var _startOffsetLabel: TextView
 
     private var _mediaNotifications: SessionPlayer.Notifications? = null
+    private var _bpm_estimator: BPMEstimator? = null
 
     private fun isPlayingFromHere(): Boolean {
         var state = DataManager.shared.sessionPlayer.currentState
@@ -260,6 +263,13 @@ class SongEditActivity : AppCompatActivity() {
         })
 
         setSpeed(1.0f)
+
+        // Launch the BPM estimator
+        _bpm_estimator = BPMEstimator(song.filename, {
+            setBPM(it)
+            val toast = Toast.makeText(this, "BPM. " + it, Toast.LENGTH_SHORT) // in Activity
+            toast.show()
+        })
     }
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
