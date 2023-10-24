@@ -24,33 +24,34 @@
         android:textAlignment="center" />
 
 
-    <com.google.android.material.button.MaterialButtonToggleGroup
-        xmlns:android="http://schemas.android.com/apk/res/android"
+    <com.google.android.material.button.MaterialButtonToggleGroup xmlns:android="http://schemas.android.com/apk/res/android"
         android:id="@+id/status_button_group"
         android:layout_width="fill_parent"
         android:layout_height="wrap_content">
 
         <com.google.android.material.button.MaterialButton
-            style="?attr/materialButtonOutlinedStyle"
             android:id="@+id/status_button_new"
-            android:layout_width="0dp"
-            android:layout_weight="1.0"
-            android:layout_height="wrap_content"
-            android:text="New"/>
-        <com.google.android.material.button.MaterialButton
             style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.0"
+            android:text="New" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/status_button_active"
-            android:layout_width="0dp"
-            android:layout_weight="1.0"
-            android:layout_height="wrap_content"
-            android:text="Active"/>
-        <com.google.android.material.button.MaterialButton
             style="?attr/materialButtonOutlinedStyle"
-            android:id="@+id/status_button_ignored"
             android:layout_width="0dp"
-            android:layout_weight="1.0"
             android:layout_height="wrap_content"
-            android:text="Ignored"/>
+            android:layout_weight="1.0"
+            android:text="Active" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/status_button_ignored"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.0"
+            android:text="Ignored" />
 
     </com.google.android.material.button.MaterialButtonToggleGroup>
 
@@ -159,65 +160,118 @@
 
     </LinearLayout>
 
-    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-        xmlns:tools="http://schemas.android.com/tools"
-        android:layout_width="match_parent"
+    <!-- BPM Group box-->
+    <LinearLayout
+        android:layout_width="fill_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        android:background="@drawable/group_box_bg"
+        android:padding="5dp"
+        android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/bpm_text_id"
-            android:layout_width="0dp"
+        <!-- Lock row-->
+        <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+            xmlns:tools="http://schemas.android.com/tools"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="8dp"
-            android:layout_weight="1.0"
-            android:gravity="bottom"
-            android:text="BPM" />
+            android:orientation="horizontal">
 
-        <Button
-            android:id="@+id/tap_button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Tap" />
+            <TextView
+                android:id="@+id/bpm_text_id"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1.0"
+                android:gravity="bottom"
+                android:text="BPM" />
 
-        <ProgressBar
-            android:id="@+id/indeterminateBar"
-            android:layout_width="wrap_content"
+            <ProgressBar
+                android:id="@+id/bpm_spinner"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <Button
+                android:id="@+id/bpm_lock_button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Lock" />
+
+        </LinearLayout>
+
+        <!-- Hidden panel -->
+        <LinearLayout
+            android:id="@+id/bpm_hidden_panel"
+            android:layout_width="fill_parent"
             android:layout_height="wrap_content"
-            />
+            android:orientation="vertical">
+
+            <!-- Hidden panel row 1 -->
+            <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+                xmlns:tools="http://schemas.android.com/tools"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/bpm_rescan_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1.0"
+                    android:layout_height="wrap_content"
+                    android:text="Rescan" />
+
+                <Button
+                    android:id="@+id/bpm_tap_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1.0"
+                    android:layout_height="wrap_content"
+                    android:text="Tap" />
+
+                <Button
+                    android:id="@+id/bpm_times_two"
+                    android:layout_width="0dp"
+                    android:layout_weight="1.0"
+                    android:layout_height="wrap_content"
+                    android:text="x2" />
+
+                <Button
+                    android:id="@+id/bpm_div_two"
+                    android:layout_width="0dp"
+                    android:layout_weight="1.0"
+                    android:layout_height="wrap_content"
+                    android:text="/2" />
+
+            </LinearLayout>
+
+            <!-- Hidden panel row 2-->
+            <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+                xmlns:tools="http://schemas.android.com/tools"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/bpm_minus_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1.0"
+                    android:layout_height="wrap_content"
+                    android:text="-" />
+
+                <Button
+                    android:id="@+id/bpm_plus_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1.0"
+                    android:layout_height="wrap_content"
+                    android:text="+" />
+
+            </LinearLayout>
+
+
+        </LinearLayout>
 
     </LinearLayout>
 
-    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-        xmlns:tools="http://schemas.android.com/tools"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
 
-        <Button
-            android:id="@+id/bpm_minus_button"
-            android:layout_width="40dp"
-            android:layout_height="wrap_content"
-            android:text="-" />
-
-        <com.google.android.material.slider.Slider
-            android:id="@+id/bpm_slider"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1.0"
-            android:value="150.0"
-            android:valueFrom="50.0"
-            android:valueTo="250.0" />
-
-        <Button
-            android:id="@+id/bpm_plus_button"
-            android:layout_width="40dp"
-            android:layout_height="wrap_content"
-            android:text="+" />
-
-    </LinearLayout>
 
     <TextView
         android:id="@+id/step_inc_amount_text"

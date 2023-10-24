@@ -10,6 +10,8 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -37,12 +39,12 @@ class SongEditActivity : AppCompatActivity() {
     }
 
     private var _song: Song? = null
-    private lateinit var _bpmSlider: Slider
     private lateinit var _posSlider: Slider
     private lateinit var _endAtSlider: Slider
-    private lateinit var _bpmText: TextView
+    private lateinit var _songSpeedSlider: Slider
     private lateinit var _playbackPosition: TextView
     private lateinit var _playbackDuration: TextView
+    private lateinit var _playbackBPM: TextView
     private lateinit var _playPauseButton: Button
     private lateinit var _playSpeedText: TextView
 
@@ -51,6 +53,7 @@ class SongEditActivity : AppCompatActivity() {
     private lateinit var _startOffsetTickButton: Button
     private lateinit var _statusButtonGroup: MaterialButtonToggleGroup
 
+
     private lateinit var _stepIncrementLabel: TextView
     private var _startFromSec = 0.0f
     private var _stepIncrement = 0.5f
@@ -58,7 +61,15 @@ class SongEditActivity : AppCompatActivity() {
     private lateinit var _startOffsetLabel: TextView
 
     private var _mediaNotifications: SessionPlayer.Notifications? = null
+
+
     private var _bpm_estimator: BPMEstimator? = null
+    private lateinit var _bpm_progress_bar: ProgressBar;
+    private lateinit var _bpmText: TextView
+    private lateinit var _bpmTimesTwo: Button
+    private lateinit var _bpmDivTwo: Button
+    private lateinit var _bpmHiddenPanel: LinearLayout
+    private var _bpm: Float? = null
 
     private fun isPlayingFromHere(): Boolean {
         var state = DataManager.shared.sessionPlayer.currentState
@@ -81,6 +92,7 @@ class SongEditActivity : AppCompatActivity() {
         _playbackPosition.text = "0:00"
 
         _playbackDuration = findViewById<TextView>(R.id.playback_duration)
+        _playbackBPM = findViewById<TextView>(R.id.playback_bpm)
         _playbackDuration.text = formatSongTime(song.duration)
 
         _playSpeedText = findViewById<TextView>(R.id.playback_speed)
@@ -126,17 +138,6 @@ class SongEditActivity : AppCompatActivity() {
         _posSlider = findViewById<Slider>(R.id.pos_slider)
         _posSlider.valueFrom = 0.0f
         _posSlider.valueTo = song.duration
-
-        var stepPlusButton = findViewById<Button>(R.id.step_inc_plus)
-        stepPlusButton.setOnClickListener(View.OnClickListener {
-            setStepIncrement(_stepIncrement * 2.0f)
-        })
-
-        var stepMinusButton = findViewById<Button>(R.id.step_inc_minus)
-        stepMinusButton.setOnClickListener(View.OnClickListener {
-            setStepIncrement(_stepIncrement * 0.5f)
-        })
-
         _posSlider.addOnSliderTouchListener(object : OnSliderTouchListener {
             override fun onStartTrackingTouch(slider: Slider) {
             }
@@ -148,18 +149,20 @@ class SongEditActivity : AppCompatActivity() {
             }
         })
 
-        _bpmText = findViewById<TextView>(R.id.bpm_text_id)
-        _bpmSlider = findViewById<Slider>(R.id.bpm_slider)
-        _bpmSlider.valueFrom = MIN_BPM
-        _bpmSlider.valueTo = MAX_BPM
-        _bpmSlider.addOnChangeListener { slider, value, fromUser ->
-            if (fromUser) {
-                setBPM(value)
-            }
-        }
+        var stepPlusButton = findViewById<Button>(R.id.step_inc_plus)
+        stepPlusButton.setOnClickListener(View.OnClickListener {
+            setStepIncrement(_stepIncrement * 2.0f)
+        })
 
-        var songSpeedSlider = findViewById<Slider>(R.id.speed_slider)
-        songSpeedSlider.addOnChangeListener { slider, value, fromUser ->
+        var stepMinusButton = findViewById<Button>(R.id.step_inc_minus)
+        stepMinusButton.setOnClickListener(View.OnClickListener {
+            setStepIncrement(_stepIncrement * 0.5f)
+        })
+
+        _bpm_progress_bar = findViewById<ProgressBar>(R.id.bpm_spinner)
+
+        _songSpeedSlider = findViewById<Slider>(R.id.speed_slider)
+        _songSpeedSlider.addOnChangeListener { slider, value, fromUser ->
             if (fromUser) {
                 setSpeed(value)
             }
@@ -182,7 +185,7 @@ class SongEditActivity : AppCompatActivity() {
 //                stopPlaying()
 //                DataManager.shared.sessionPlayer._metronome.stop()
 //            } else {
-            startPlaying(_startFromSec, _bpmSlider.value)
+            startPlaying(_startFromSec, _bpm)
 //            }
         })
 
@@ -216,10 +219,16 @@ class SongEditActivity : AppCompatActivity() {
 //            stopPlaying()
         })
 
-        val tapButton = findViewById<Button>(R.id.tap_button)
-        tapButton.setOnClickListener(View.OnClickListener {
+        val bpmTapButton = findViewById<Button>(R.id.bpm_tap_button)
+        bpmTapButton.setOnClickListener(View.OnClickListener {
             val myIntent = Intent(this, TapBPMActivity::class.java)
             startActivityForResult(myIntent, 1)
+        })
+
+        val bpmRescanButton = findViewById<Button>(R.id.bpm_rescan_button)
+        bpmRescanButton.setOnClickListener(View.OnClickListener {
+            setBPM(null)
+            estimateBPM()
         })
 
         _stepIncrementLabel = findViewById<Button>(R.id.step_inc_amount_text)
@@ -239,11 +248,15 @@ class SongEditActivity : AppCompatActivity() {
         })
 
         findViewById<Button>(R.id.bpm_minus_button).setOnClickListener(View.OnClickListener {
-            setBPM(_bpmSlider.value - 0.5f)
+            if (_bpm != null) {
+                setBPM(_bpm!! - 0.5f)
+            }
         })
 
         findViewById<Button>(R.id.bpm_plus_button).setOnClickListener(View.OnClickListener {
-            setBPM(_bpmSlider.value + 0.5f)
+            if (_bpm != null) {
+                setBPM(_bpm!! + 0.5f)
+            }
         })
 
         findViewById<Button>(R.id.minus_5s_button).setOnClickListener(View.OnClickListener {
@@ -264,11 +277,44 @@ class SongEditActivity : AppCompatActivity() {
 
         setSpeed(1.0f)
 
+        _bpmText = findViewById<TextView>(R.id.bpm_text_id)
+        _bpmTimesTwo = findViewById<Button>(R.id.bpm_times_two)
+        _bpmTimesTwo.setOnClickListener(View.OnClickListener {
+            if (_bpm != null) {
+                setBPM(_bpm!! * 2)
+            }
+        })
+        _bpmDivTwo = findViewById<Button>(R.id.bpm_div_two)
+        _bpmDivTwo.setOnClickListener(View.OnClickListener {
+            if (_bpm != null) {
+                setBPM(_bpm!! / 2)
+            }
+        })
+
+        _bpmHiddenPanel = findViewById<LinearLayout>(R.id.bpm_hidden_panel)
+        var bpmLockButton = findViewById<Button>(R.id.bpm_lock_button)
+        bpmLockButton.setOnClickListener(View.OnClickListener {
+            if (_bpmHiddenPanel.visibility == android.view.View.GONE) {
+                _bpmHiddenPanel.visibility = android.view.View.VISIBLE
+            } else {
+                _bpmHiddenPanel.visibility = android.view.View.GONE
+            }
+        })
+
         // Launch the BPM estimator
-        _bpm_estimator = BPMEstimator(song.filename, {
+        estimateBPM()
+    }
+
+    private fun estimateBPM() {
+        if (_bpm_estimator != null) {
+            return
+        }
+
+        _bpm_progress_bar.visibility = android.view.View.VISIBLE
+        _bpm_estimator = BPMEstimator(_song!!.filename, {
             setBPM(it)
-            val toast = Toast.makeText(this, "BPM. " + it, Toast.LENGTH_SHORT) // in Activity
-            toast.show()
+            _bpm_progress_bar.visibility = android.view.View.GONE
+            _bpm_estimator = null
         })
     }
 
@@ -378,17 +424,24 @@ class SongEditActivity : AppCompatActivity() {
 
         if (requestCode == 1 && resultCode == Activity.RESULT_OK && data != null) {
             val result = data!!.getFloatExtra("bpm", 150.0f)
-            _bpmSlider.value = result
-            DataManager.shared.sessionPlayer._metronome.setBPM(_bpmSlider.value)
-            _bpmText.text = "BPM " + result
+            setBPM(result)
         }
     }
 
-    fun setBPM(bpm: Float) {
-//        var fixedBPM = bpm.coerceIn(MIN_BPM, MAX_BPM)
-//        _bpmSlider.value = fixedBPM
-//        DataManager.shared.sessionPlayer._metronome.setBPM(fixedBPM)
-//        _bpmText.text = "BPM " + fixedBPM
+    fun setBPM(bpm: Float?) {
+
+        if (bpm == null) {
+            _bpm = null
+            _bpmText.text = "BPM"
+        } else {
+            var fixedBPM = bpm.coerceIn(MIN_BPM, MAX_BPM)
+            _bpm = fixedBPM
+            DataManager.shared.sessionPlayer._metronome.setBPM(fixedBPM)
+            val df = DecimalFormat("#.00")
+            _bpmText.text = "BPM " + df.format(fixedBPM)
+        }
+
+        updatePlaybackBPM()
     }
 
     fun setSpeed(speedScalar: Float) {
@@ -396,6 +449,17 @@ class SongEditActivity : AppCompatActivity() {
 
         val df = DecimalFormat("#.00")
         _playSpeedText.text = df.format(speedScalar)
+
+        updatePlaybackBPM()
+    }
+
+    fun updatePlaybackBPM() {
+        if (_bpm != null) {
+            val df = DecimalFormat("#.00")
+            _playbackBPM.text = df.format(_bpm!! * _songSpeedSlider.value)
+        } else {
+            _playbackBPM.text = "--"
+        }
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
