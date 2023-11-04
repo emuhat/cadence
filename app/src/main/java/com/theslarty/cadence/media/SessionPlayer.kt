@@ -23,7 +23,7 @@ class SessionPlayer {
     }
 
     var _metronome: Metronome
-    var _decoder = Decoder()
+    var _decoder = SongPlayer()
 
     private var _playerThreadHandler: PlayerThreadHandler
     private var _playerThread: HandlerThread

@@ -1,10 +1,11 @@
 package com.theslarty.cadence.media
 
+import android.util.Log
 import com.breakfastquay.rubberband.RubberBandStretcher
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-class StretchyMcGee(sampleRate: Int, channelCount: Int, stretch: Double) {
+class AudioStretcher(sampleRate: Int, channelCount: Int, stretch: Double) {
     private var _rubber: RubberBandStretcher? = null
 
     private var _sampleRate = sampleRate
@@ -55,6 +56,11 @@ class StretchyMcGee(sampleRate: Int, channelCount: Int, stretch: Double) {
 
     fun hasSamples(): Boolean {
         return _rubber!!.available() > 0
+    }
+
+    fun derp()
+    {
+        Log.d("LIZARD", "derp! " + _rubber!!.latency)
     }
 
     fun getStretchedSamples(): Pair<Int, ByteBuffer> {

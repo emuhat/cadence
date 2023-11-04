@@ -7,14 +7,14 @@ import android.util.Log
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.atomic.AtomicReference
 
-class Decoder {
+class SongPlayer {
     private lateinit var _thread: Thread
     private var _audioTrack: AudioTrack? = null
     private var _source: String? = null
     private var _speedScalar = 1.0f
     private var _seekToPos = AtomicReference<Float?>(null)
 
-    private var _stretchy: StretchyMcGee? = null
+    private var _stretchy: AudioStretcher? = null
 
     protected var _doStop = false
     var _sawInputEOS = false
@@ -25,7 +25,7 @@ class Decoder {
     fun play(source: String?, barrier: CyclicBarrier) {
 
         _sampleExtractor = SampleExtractor(source!!)
-        _stretchy = StretchyMcGee(
+        _stretchy = AudioStretcher(
             _sampleExtractor!!.sampleRate,
             _sampleExtractor!!.channelCount,
             1.0 / _speedScalar.toDouble()
@@ -116,6 +116,8 @@ class Decoder {
 
                     // Get the first chunks of audio ready
                     decodeAndQueueSomeAudio()
+
+                    _stretchy!!.derp()
 
                     barrier.await()
                     audioTrack.play()
