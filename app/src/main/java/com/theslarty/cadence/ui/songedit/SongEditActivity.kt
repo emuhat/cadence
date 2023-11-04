@@ -13,6 +13,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.button.MaterialButtonToggleGroup.OnButtonCheckedListener
@@ -309,10 +310,34 @@ class SongEditActivity : AppCompatActivity() {
         }
 
         _bpm_progress_bar.visibility = android.view.View.VISIBLE
-        _data_extractor = AudioDataExtractor(_song!!.filename, {
+        _data_extractor = AudioDataExtractor(_song!!.filename)
+
+        _data_extractor!!.setOnGotBPM({
             setBPM(it)
             _bpm_progress_bar.visibility = android.view.View.GONE
-            _data_extractor = null
+//            _data_extractor = null
+        })
+
+        _data_extractor!!.setOnBPMError({
+            setBPM(null)
+            _bpm_progress_bar.visibility = android.view.View.GONE
+            val toast = Toast.makeText(this, "No BPM!", Toast.LENGTH_SHORT) // in Activity
+            toast.show()
+        })
+
+        _data_extractor!!.setOnGotTrackLoudness({
+//            setBPM(it)
+//            _bpm_progress_bar.visibility = android.view.View.GONE
+//            _data_extractor = null
+            val toast = Toast.makeText(this, "Got TrackLoudness! " + it, Toast.LENGTH_SHORT) // in Activity
+            toast.show()
+        })
+
+        _data_extractor!!.setOnTrackLoudnessError({
+//            setBPM(null)
+//            _bpm_progress_bar.visibility = android.view.View.GONE
+            val toast = Toast.makeText(this, "No TrackLoudness!", Toast.LENGTH_SHORT) // in Activity
+            toast.show()
         })
     }
 
