@@ -44,5 +44,10 @@
         android:layout_width="wrap_content"
         android:text="Nuke DB" />
 
+    <Button
+        android:id="@+id/awesome_button"
+        android:layout_height="wrap_content"
+        android:layout_width="wrap_content"
+        android:text="Awesome" />
 
 </LinearLayout>

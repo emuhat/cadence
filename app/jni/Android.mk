@@ -1,6 +1,42 @@
 LOCAL_PATH := $(call my-dir)
 
 ##################################################################
+###### libebur128
+##################################################################
+include $(CLEAR_VARS)
+
+LIBEBUR128_SRC_PATH := $(LOCAL_PATH)/libebur128/ebur128
+
+LOCAL_MODULE    := libebur128-jni
+LOCAL_SRC_FILES := $(LIBEBUR128_SRC_PATH)/ebur128.c
+
+LOCAL_CFLAGS_DEBUG := \
+	-g \
+	-mfloat-abi=softfp
+
+LOCAL_CFLAGS_RELEASE := \
+	-O3 \
+	-mfloat-abi=softfp \
+	-ffast-math \
+	-ftree-vectorize \
+ 	-freciprocal-math \
+	-fsingle-precision-constant \
+	-D__ARM_ARCH_8__
+
+LOCAL_CFLAGS := \
+	-Wall \
+	-I$(LIBEBUR128_SRC_PATH) \
+	-DNO_EXCEPTIONS \
+	$(LOCAL_CFLAGS_RELEASE)
+
+TARGET_ARCH_ABI	:= arm64-v8a
+LOCAL_ARM_MODE := arm
+LOCAL_ARM_NEON := true
+
+include $(BUILD_SHARED_LIBRARY)
+
+
+##################################################################
 ###### MiniBPM
 ##################################################################
 include $(CLEAR_VARS)

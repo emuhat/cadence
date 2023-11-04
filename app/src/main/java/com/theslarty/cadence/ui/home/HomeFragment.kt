@@ -1,7 +1,15 @@
 package com.theslarty.cadence.ui.home
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
+import android.os.IBinder
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
@@ -10,19 +18,71 @@ import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
+import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.ui.MainActivity
 import com.theslarty.cadence.core.SongScanner
 import com.theslarty.cadence.databinding.FragmentHomeBinding
 
 
+class MyForegroundService : Service() {
+
+    companion object {
+        val service_channel = "awesomeServiceChannel"
+    }
+
+    override fun onBind(intent: Intent?): IBinder? {
+        // Return null if your service doesn't support binding.
+        return null
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+
+        Log.d("LIZARD", "notify 0")
+
+        // Create a notification channel
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val notificationChannel = NotificationChannel(
+                service_channel,
+                "My Service Channel",
+                NotificationManager.IMPORTANCE_DEFAULT
+            )
+
+            Log.d("LIZARD", "notify 1")
+
+            val notificationManager = getSystemService(NotificationManager::class.java)
+            notificationManager.createNotificationChannel(notificationChannel)
+
+            Log.d("LIZARD", "notify 2")
+        }
+
+        val notification = NotificationCompat.Builder(this, service_channel)
+            .setContentTitle("My Foreground Service")
+            .setContentText("Lizard!!!")
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setSmallIcon(R.drawable.ic_stat_name) // You can uncomment this line if you have a valid icon.
+            .build()
+
+        Log.d("LIZARD", "notify 3")
+
+        startForeground(1, notification)
+
+        Log.d("LIZARD", "notify 4")
+
+        return START_STICKY
+    }
+}
+
+
 class HomeFragment : Fragment() {
 
     private var _binding: FragmentHomeBinding? = null
     private var _scanner = SongScanner()
+//    private var _service = MyForegroundService(requireContext())
 
     // This property is only valid between onCreateView and
     // onDestroyView.
@@ -45,6 +105,7 @@ class HomeFragment : Fragment() {
         val derpButton: Button = binding.derpButton
         val stopScanButton: Button = binding.stopScanButton
         val nukeButton: Button = binding.nukeButton
+        val awesomeButton: Button = binding.awesomeButton
 
         val context = context as MainActivity
 
@@ -74,6 +135,24 @@ class HomeFragment : Fragment() {
             Log.d("LIZARD", "PreNuke")
             DataManager.shared.db.nuke()
             Log.d("LIZARD", "PostNuke")
+        })
+
+
+        awesomeButton.setOnClickListener(View.OnClickListener {
+
+
+//            DataManager.shared.sessionPlayer.awesome()
+
+            // https://medium.com/@engineermuse/foreground-services-in-android-e131a863a33d
+            try {
+                val myServiceIntent = Intent(context, MyForegroundService::class.java)
+                context.startForegroundService(myServiceIntent)
+            } catch (e: Exception) {
+                val toast = Toast.makeText(context, "Dangit", Toast.LENGTH_SHORT) // in Activity
+                toast.show()
+            }
+
+
         })
 
 
