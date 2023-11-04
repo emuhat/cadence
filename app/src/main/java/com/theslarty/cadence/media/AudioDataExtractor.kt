@@ -5,7 +5,7 @@ import android.os.HandlerThread
 import android.util.Log
 import com.breakfastquay.minibpm.MiniBpm
 
-class BPMEstimator(filename: String, onGotResult: (Float) -> Unit) {
+class AudioDataExtractor(filename: String, onGotResult: (Float) -> Unit) {
     private lateinit var _customHandler: Handler
     private lateinit var _handlerThread: HandlerThread
     private lateinit var _mainThreadHandler: Handler
@@ -56,6 +56,7 @@ class BPMEstimator(filename: String, onGotResult: (Float) -> Unit) {
         var nSamplesEvaluated = 0
 
         var minibpm = MiniBpm(extractor.sampleRate)
+        var gainEstimator = GainEstimator(extractor.channelCount, extractor.sampleRate)
 
         while (!extractor.finished) {
             var byteBuffer = extractor.decode()

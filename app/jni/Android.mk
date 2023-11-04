@@ -1,5 +1,8 @@
 LOCAL_PATH := $(call my-dir)
 
+#$(LIBEBUR128_SRC_PATH)/ebur128.c \
+                   #$(LIBEBUR128_SRC_PATH)/ebur128_jni.cpp \
+
 ##################################################################
 ###### libebur128
 ##################################################################
@@ -7,8 +10,9 @@ include $(CLEAR_VARS)
 
 LIBEBUR128_SRC_PATH := $(LOCAL_PATH)/libebur128/ebur128
 
-LOCAL_MODULE    := libebur128-jni
-LOCAL_SRC_FILES := $(LIBEBUR128_SRC_PATH)/ebur128.c
+LOCAL_MODULE    := ebur128-jni
+LOCAL_SRC_FILES := $(LIBEBUR128_SRC_PATH)/ebur128.c \
+                   $(LIBEBUR128_SRC_PATH)/ebur128_jni.cpp
 
 LOCAL_CFLAGS_DEBUG := \
 	-g \
@@ -16,16 +20,17 @@ LOCAL_CFLAGS_DEBUG := \
 
 LOCAL_CFLAGS_RELEASE := \
 	-O3 \
+	-mfpu=neon \
 	-mfloat-abi=softfp \
 	-ffast-math \
 	-ftree-vectorize \
- 	-freciprocal-math \
+	-freciprocal-math \
 	-fsingle-precision-constant \
 	-D__ARM_ARCH_8__
 
 LOCAL_CFLAGS := \
 	-Wall \
-	-I$(LIBEBUR128_SRC_PATH) \
+	-I$(MINIBPM_SRC_PATH) \
 	-DNO_EXCEPTIONS \
 	$(LOCAL_CFLAGS_RELEASE)
 

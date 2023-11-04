@@ -13,14 +13,13 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.button.MaterialButtonToggleGroup.OnButtonCheckedListener
 import com.google.android.material.slider.Slider
 import com.google.android.material.slider.Slider.OnSliderTouchListener
 import com.theslarty.cadence.R
-import com.theslarty.cadence.media.BPMEstimator
+import com.theslarty.cadence.media.AudioDataExtractor
 import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.media.SessionPlayer
 import com.theslarty.cadence.types.Session
@@ -62,8 +61,7 @@ class SongEditActivity : AppCompatActivity() {
 
     private var _mediaNotifications: SessionPlayer.Notifications? = null
 
-
-    private var _bpm_estimator: BPMEstimator? = null
+    private var _data_extractor: AudioDataExtractor? = null
     private lateinit var _bpm_progress_bar: ProgressBar;
     private lateinit var _bpmText: TextView
     private lateinit var _bpmTimesTwo: Button
@@ -306,15 +304,15 @@ class SongEditActivity : AppCompatActivity() {
     }
 
     private fun estimateBPM() {
-        if (_bpm_estimator != null) {
+        if (_data_extractor != null) {
             return
         }
 
         _bpm_progress_bar.visibility = android.view.View.VISIBLE
-        _bpm_estimator = BPMEstimator(_song!!.filename, {
+        _data_extractor = AudioDataExtractor(_song!!.filename, {
             setBPM(it)
             _bpm_progress_bar.visibility = android.view.View.GONE
-            _bpm_estimator = null
+            _data_extractor = null
         })
     }
 
