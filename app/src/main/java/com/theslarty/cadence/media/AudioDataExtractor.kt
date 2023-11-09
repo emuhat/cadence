@@ -84,6 +84,7 @@ class AudioDataExtractor(filename: String) {
 
 
         var channelCount = extractor.channelCount
+        var stillDoingBPM = true
 
         val nSecondsToEval = 60
         var nSamplesToEval = extractor.sampleRate * nSecondsToEval
@@ -113,13 +114,19 @@ class AudioDataExtractor(filename: String) {
                     averagedFloats[i] = sum / channelCount.toFloat()
                 }
 
-                // schlep it into minibpm
-                minibpm.process(averagedFloats, framesRead)
                 ebur128Computer.process(shortArray, framesRead)
 
+                // schlep it into minibpm, if we're still computing stuff
+                if (stillDoingBPM) {
+                    minibpm.process(averagedFloats, framesRead)
+                }
+
                 nSamplesEvaluated += framesRead
-                if (nSamplesEvaluated > nSamplesToEval) {
-                    break
+                if (stillDoingBPM && nSamplesEvaluated > nSamplesToEval) {
+                    stillDoingBPM = false
+                    var res2 = minibpm.estimateTempo()
+                    minibpm.dispose()
+                    reportBPM(res2.toFloat())
                 }
             }
         }
@@ -127,12 +134,12 @@ class AudioDataExtractor(filename: String) {
         var loudness = ebur128Computer.trackLoudness;
         Log.d("LIZARD", "loudness " + loudness)
 
-        var res2 = minibpm.estimateTempo()
-        minibpm.dispose()
+
+
         ebur128Computer.dispose()
 
         reportTrackLoudness(loudness.toFloat())
-        reportBPM(res2.toFloat())
+
     }
 }
 
