@@ -33,13 +33,13 @@ class DBHelper(
         val COLUMN_SONG_DURATION = "duration"
         val COLUMN_SONG_BPM = "bpm"
         val COLUMN_SONG_STATUS = "status"
+        val COLUMN_SONG_FLAGS = "flags"
         val COLUMN_SONG_OFFSET_START = "offset_start"
         val COLUMN_SONG_OFFSET_END = "offset_end"
-        val COLUMN_SONG_CAN_FADE_IN = "can_fadein"
-        val COLUMN_SONG_CAN_FADE_OUT = "can_fadeout"
+        val COLUMN_SONG_TRACK_LOUDNESS = "track_loudness"
 
         val ALL_SONG_COLUMNS =
-            "$COLUMN_ID, $COLUMN_SONG_FILENAME, $COLUMN_SONG_TITLE, $COLUMN_SONG_ARTIST, $COLUMN_SONG_ALBUM, $COLUMN_SONG_DURATION, $COLUMN_SONG_BPM, $COLUMN_SONG_STATUS"
+            "$COLUMN_ID, $COLUMN_SONG_FILENAME, $COLUMN_SONG_TITLE, $COLUMN_SONG_ARTIST, $COLUMN_SONG_ALBUM, $COLUMN_SONG_DURATION, $COLUMN_SONG_BPM, $COLUMN_SONG_STATUS, $COLUMN_SONG_TRACK_LOUDNESS, $COLUMN_SONG_FLAGS"
 
         val INDEX_SONGS_FILENAME = "idx_songs_filename"
     }
@@ -60,8 +60,8 @@ class DBHelper(
                 + COLUMN_SONG_STATUS + " INTEGER, "
                 + COLUMN_SONG_OFFSET_START + " REAL, "
                 + COLUMN_SONG_OFFSET_END + " REAL, "
-                + COLUMN_SONG_CAN_FADE_IN + " INTEGER, "
-                + COLUMN_SONG_CAN_FADE_OUT + " INTEGER "
+                + COLUMN_SONG_TRACK_LOUDNESS + " REAL, "
+                + COLUMN_SONG_FLAGS + " INTEGER"
                 + ")")
         Log.d("LIZARD", CREATE_SONGS_TABLE)
         db.execSQL(CREATE_SONGS_TABLE)
@@ -170,7 +170,16 @@ class DBHelper(
 
     fun updateStatusForSong(song: Song, status: Status) {
         val values = ContentValues()
-        values.put("status", status.value)
+        values.put(COLUMN_SONG_STATUS, status.value)
+
+        val db = this.writableDatabase
+        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(song.id.toString()));
+        db.close()
+    }
+
+    fun updateTrackLoudnessForSong(song: Song, track_loudness: Float) {
+        val values = ContentValues()
+        values.put(COLUMN_SONG_TRACK_LOUDNESS, track_loudness)
 
         val db = this.writableDatabase
         db.update(TABLE_SONGS, values, "_id = ?", arrayOf(song.id.toString()));
@@ -201,7 +210,8 @@ class DBHelper(
         val duration = cursor.getFloat(5)
         val bpm = cursor.getFloat(6)
         val status = cursor.getInt(7)
-        return Song(id, filename, title, artist, album, duration, bpm, Status.fromInt(status))
+        val track_loudness = cursor.getFloat(8)
+        return Song(id, filename, title, artist, album, duration, bpm, track_loudness, Status.fromInt(status))
     }
 
     fun songById(id: Int): Song? {

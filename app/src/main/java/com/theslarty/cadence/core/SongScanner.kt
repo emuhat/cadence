@@ -87,6 +87,7 @@ class SongScanner {
                             album,
                             duration.toFloat() / 1000.0f,
                             null,
+                            null,
                             Status.NEW
                         )
                     )

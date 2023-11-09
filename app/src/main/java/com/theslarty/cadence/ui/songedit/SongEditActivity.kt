@@ -331,6 +331,8 @@ class SongEditActivity : AppCompatActivity() {
 //            _data_extractor = null
             val toast = Toast.makeText(this, "Got TrackLoudness! " + it, Toast.LENGTH_SHORT) // in Activity
             toast.show()
+//            updateTrackLoudnessForSong
+            DataManager.shared.db.updateTrackLoudnessForSong(_song!!, it)
         })
 
         _data_extractor!!.setOnTrackLoudnessError({

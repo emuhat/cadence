@@ -7,6 +7,14 @@ import android.util.Log
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.atomic.AtomicReference
 
+// https://www.silisoftware.com/tools/db.php
+//function Amplitude2dB(amplitude) {
+//    return 20 * Math.log(amplitude) / Math.LN10;
+//}
+//function dB2Amplitude(db) {
+//    return Math.pow(10, db / 20);
+//}
+
 class SongPlayer {
     private lateinit var _thread: Thread
     private var _audioTrack: AudioTrack? = null
