@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.util.Log
 import android.widget.Toast
+import androidx.core.database.getFloatOrNull
 import com.theslarty.cadence.types.Song
 import com.theslarty.cadence.types.SongFilter
 import com.theslarty.cadence.types.Status
@@ -217,8 +218,7 @@ class DBHelper(
         return isBitSet(getFlagsForSong(song), START_OFFSET_SHIFT)
     }
 
-    private fun isBitSet(starting: Int, whichBit: Int) : Boolean
-    {
+    private fun isBitSet(starting: Int, whichBit: Int): Boolean {
         val shifted = 1 shl whichBit
         return (starting and shifted) > 0
     }
@@ -241,6 +241,26 @@ class DBHelper(
             return cursor.getInt(0)
         }
         return 0
+    }
+
+    fun getBPMForSong(song: Song): Float? {
+        val query = "SELECT $COLUMN_SONG_BPM from $TABLE_SONGS WHERE $COLUMN_ID =" + song.id
+        val db = this.readableDatabase
+        val cursor = db.rawQuery(query, null)
+
+        if (cursor.moveToNext()) {
+            return cursor.getFloatOrNull(0)
+        }
+        return null
+    }
+
+    fun updateBPMForSong(song: Song, bpm: Float) {
+        val values = ContentValues()
+        values.put(COLUMN_SONG_BPM, bpm)
+
+        val db = this.writableDatabase
+        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(song.id.toString()));
+        db.close()
     }
 
     fun deleteSong(song: Song) {

@@ -7,6 +7,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.PorterDuff
 import android.os.Bundle
+import android.provider.ContactsContract.Data
 import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
@@ -40,7 +41,7 @@ class SongEditActivity : AppCompatActivity() {
         const val MAX_STEP_INC = 8.0f
     }
 
-    private var _song: Song? = null
+    private lateinit var _song: Song
     private lateinit var _posSlider: Slider
     private lateinit var _endAtSlider: Slider
     private lateinit var _songSpeedSlider: Slider
@@ -86,20 +87,24 @@ class SongEditActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_song_edit)
 
-        _song = DataManager.shared.db.songById(intent.getIntExtra("songid", -1))
-        if (_song == null) {
+        val db = DataManager.shared.db
+
+        var maybeSong = DataManager.shared.db.songById(intent.getIntExtra("songid", -1))
+        if (maybeSong == null) {
+            // throw or something here
             return
         }
 
-        val song = _song!!
-        supportActionBar!!.title = song.title
+        _song = maybeSong!!
+
+        supportActionBar!!.title = _song.title
 
         _playbackPosition = findViewById<TextView>(R.id.playback_position)
         _playbackPosition.text = "0:00"
 
         _playbackDuration = findViewById<TextView>(R.id.playback_duration)
         _playbackBPM = findViewById<TextView>(R.id.playback_bpm)
-        _playbackDuration.text = formatSongTime(song.duration)
+        _playbackDuration.text = formatSongTime(_song.duration)
 
         _playSpeedText = findViewById<TextView>(R.id.playback_speed)
 
@@ -111,30 +116,28 @@ class SongEditActivity : AppCompatActivity() {
 
                 when (checkedId) {
                     R.id.status_button_new -> DataManager.shared.db.updateStatusForSong(
-                        song,
+                        _song,
                         Status.NEW
                     )
 
                     R.id.status_button_active -> DataManager.shared.db.updateStatusForSong(
-                        song,
+                        _song,
                         Status.ACTIVE
                     )
 
                     R.id.status_button_ignored -> DataManager.shared.db.updateStatusForSong(
-                        song,
+                        _song,
                         Status.IGNORED
                     )
                 }
             }
         })
 
-        when (song.status) {
+        when (_song.status) {
             Status.NEW -> _statusButtonGroup.check(R.id.status_button_new)
             Status.ACTIVE -> _statusButtonGroup.check(R.id.status_button_active)
             Status.IGNORED -> _statusButtonGroup.check(R.id.status_button_ignored)
         }
-
-
 
 
 //        val foo = findViewById<TextView>(R.id.status_button_active)
@@ -143,17 +146,15 @@ class SongEditActivity : AppCompatActivity() {
 //        foo.setClickable(false)
 
 
-
-
         val artistView = findViewById<TextView>(R.id.text_artist)
-        artistView.text = song.artist
+        artistView.text = _song.artist
 
         val albumView = findViewById<TextView>(R.id.text_album)
-        albumView.text = song.album
+        albumView.text = _song.album
 
         _posSlider = findViewById<Slider>(R.id.pos_slider)
         _posSlider.valueFrom = 0.0f
-        _posSlider.valueTo = song.duration
+        _posSlider.valueTo = _song.duration
         _posSlider.addOnSliderTouchListener(object : OnSliderTouchListener {
             override fun onStartTrackingTouch(slider: Slider) {
             }
@@ -310,24 +311,23 @@ class SongEditActivity : AppCompatActivity() {
         _bpmHiddenPanel = findViewById<LinearLayout>(R.id.bpm_hidden_panel)
         _bpmLockButton = findViewById<Button>(R.id.bpm_lock_button)
         _bpmLockButton.setOnClickListener(View.OnClickListener {
-            setBPMLocked(!DataManager.shared.db.isBPMLockedForSong(_song!!))
+            setBPMLocked(!DataManager.shared.db.isBPMLockedForSong(_song))
         })
 
         _startOffsetHiddenPanel = findViewById<LinearLayout>(R.id.start_offset_hidden_panel)
         _startOffsetLockButton = findViewById<Button>(R.id.start_offset_lock_button)
         _startOffsetLockButton.setOnClickListener(View.OnClickListener {
-            setStartOffsetLocked(!DataManager.shared.db.isStartOffsetLockedForSong(_song!!))
+            setStartOffsetLocked(!DataManager.shared.db.isStartOffsetLockedForSong(_song))
         })
 
-        if (DataManager.shared.db.isBPMLockedForSong(_song!!)) {
-            setBPMLocked(true)
-        } else {
-            // Launch the BPM estimator
-            estimateBPM()
-            setBPMLocked(false)
-        }
+        val bpm = db.getBPMForSong(_song)
 
-        setStartOffsetLocked(DataManager.shared.db.isStartOffsetLockedForSong(_song!!))
+        // Maybe launch the BPM estimator
+        if (bpm == null) estimateBPM()
+        else setBPM(bpm, false)
+
+        setBPMLocked(db.isBPMLockedForSong(_song) && bpm != null)
+        setStartOffsetLocked(db.isStartOffsetLockedForSong(_song))
     }
 
     private fun setBPMLocked(isLocked: Boolean) {
@@ -338,7 +338,7 @@ class SongEditActivity : AppCompatActivity() {
             _bpmHiddenPanel.visibility = android.view.View.VISIBLE
             _bpmLockButton.text = "Lock"
         }
-        DataManager.shared.db.setIsBPMLockedForSong(_song!!, isLocked)
+        DataManager.shared.db.setIsBPMLockedForSong(_song, isLocked)
     }
 
     private fun setStartOffsetLocked(isLocked: Boolean) {
@@ -349,7 +349,7 @@ class SongEditActivity : AppCompatActivity() {
             _startOffsetHiddenPanel.visibility = android.view.View.VISIBLE
             _startOffsetLockButton.text = "Lock"
         }
-        DataManager.shared.db.setIsStartOffsetLockedForSong(_song!!, isLocked)
+        DataManager.shared.db.setIsStartOffsetLockedForSong(_song, isLocked)
     }
 
     private fun estimateBPM() {
@@ -358,7 +358,7 @@ class SongEditActivity : AppCompatActivity() {
         }
 
         _bpm_progress_bar.visibility = android.view.View.VISIBLE
-        _data_extractor = AudioDataExtractor(_song!!.filename)
+        _data_extractor = AudioDataExtractor(_song.filename)
 
         _data_extractor!!.setOnGotBPM({
             setBPM(it)
@@ -381,7 +381,7 @@ class SongEditActivity : AppCompatActivity() {
                 Toast.makeText(this, "Got TrackLoudness! " + it, Toast.LENGTH_SHORT) // in Activity
             toast.show()
 //            updateTrackLoudnessForSong
-            DataManager.shared.db.updateTrackLoudnessForSong(_song!!, it)
+            DataManager.shared.db.updateTrackLoudnessForSong(_song, it)
         })
 
         _data_extractor!!.setOnTrackLoudnessError({
@@ -403,7 +403,7 @@ class SongEditActivity : AppCompatActivity() {
             return
         }
 
-        var songCopy = _song!!.clone()
+        var songCopy = _song.clone()
         songCopy.startFrom = startOffset
 
         _mediaNotifications = SessionPlayer.Notifications()
@@ -462,7 +462,7 @@ class SongEditActivity : AppCompatActivity() {
     }
 
     private fun setStartOffset(newStartOffset: Float) {
-        _startFromSec = newStartOffset.coerceIn(0.0f, _song!!.duration)
+        _startFromSec = newStartOffset.coerceIn(0.0f, _song.duration)
         _startOffsetLabel.text = "Start offset: " + newStartOffset
     }
 
@@ -502,7 +502,7 @@ class SongEditActivity : AppCompatActivity() {
         }
     }
 
-    fun setBPM(bpm: Float?) {
+    fun setBPM(bpm: Float?, updateDB:Boolean = true) {
 
         if (bpm == null) {
             _bpm = null
@@ -513,6 +513,11 @@ class SongEditActivity : AppCompatActivity() {
             DataManager.shared.sessionPlayer._metronome.setBPM(fixedBPM)
             val df = DecimalFormat("#.00")
             _bpmText.text = "BPM " + df.format(fixedBPM)
+
+            if (updateDB)
+            {
+                DataManager.shared.db.updateBPMForSong(_song, bpm)
+            }
         }
 
         updatePlaybackBPM()
@@ -544,7 +549,7 @@ class SongEditActivity : AppCompatActivity() {
                     .setMessage("Are you sure you want to delete this song?")
                     .setPositiveButton("Delete",
                         DialogInterface.OnClickListener { dialog, which ->
-                            DataManager.shared.db.deleteSong(_song!!)
+                            DataManager.shared.db.deleteSong(_song)
                             finish()
                         })
                     .setNegativeButton("Cancel", null)
