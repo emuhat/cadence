@@ -51,6 +51,10 @@ public class RubberBandStretcher {
 
     public native int getLatency();
 
+    public native int getPreferredStartPad();
+
+    public native int getStartDelay();
+
     public native void setTransientsOption(int options);
 
     public native void setDetectorOption(int options);

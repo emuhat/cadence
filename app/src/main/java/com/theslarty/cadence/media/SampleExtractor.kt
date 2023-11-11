@@ -26,8 +26,7 @@ class SampleExtractor(filename: String) {
     var channelCount: Int = 0
     var finished: Boolean = false
 
-    class ByteBufferAndIndex(var byteBuffer: ByteBuffer, var index: Int)
-    {}
+    class ByteBufferAndIndex(var byteBuffer: ByteBuffer, var index: Int) {}
 
     private var _byteBuffer: ByteBufferAndIndex? = null
 
@@ -68,11 +67,10 @@ class SampleExtractor(filename: String) {
         _outputBuffers = _codec!!.outputBuffers
     }
 
-    fun decode() : ByteBuffer? {
+    fun decode(): ByteBuffer? {
         val kTimeOutUs: Long = 10000
 
-        if (_byteBuffer != null)
-        {
+        if (_byteBuffer != null) {
             _byteBuffer!!.byteBuffer.clear()      // release the decoded bytebuffer
             _codec!!.releaseOutputBuffer(_byteBuffer!!.index, false /* render */)
             _byteBuffer = null
@@ -152,15 +150,18 @@ class SampleExtractor(filename: String) {
         return null
     }
 
-    fun seekTo(seekToPos: Float)
-    {
-        _extractor!!.seekTo((seekToPos.toDouble() * 1000000.0).toLong(),
+    fun seekTo(seekToPos: Float) {
+        _extractor!!.seekTo(
+            (seekToPos.toDouble() * 1000000.0).toLong(),
             MediaExtractor.SEEK_TO_PREVIOUS_SYNC
         );
     }
 
-    fun release()
-    {
+    fun sampleTime(): Double {
+        return _extractor!!.sampleTime.toDouble() / 1000000.0
+    }
+
+    fun release() {
     }
 
 

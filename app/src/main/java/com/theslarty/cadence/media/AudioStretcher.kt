@@ -1,12 +1,11 @@
 package com.theslarty.cadence.media
 
-import android.util.Log
 import com.breakfastquay.rubberband.RubberBandStretcher
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 class AudioStretcher(sampleRate: Int, channelCount: Int, stretch: Double) {
-    private var _rubber: RubberBandStretcher? = null
+    private var _rubber: RubberBandStretcher
 
     private var _sampleRate = sampleRate
     private var _channelCount = channelCount
@@ -24,14 +23,12 @@ class AudioStretcher(sampleRate: Int, channelCount: Int, stretch: Double) {
     }
 
     fun setSpeed(speed: Float) {
-        if (_rubber != null) {
-            _rubber!!.setTimeRatio((1.0f / speed).toDouble())
-        }
+        _rubber.setTimeRatio((1.0f / speed).toDouble())
     }
 
     fun addSourceSamples(byteBuffer: ByteBuffer): Boolean {
 
-        val samplesRequired = _rubber!!.samplesRequired
+        val samplesRequired = _rubber.samplesRequired
 
         var shortBuffer = byteBuffer.asShortBuffer()
         val framesRead: Int = shortBuffer.remaining() / _channelCount
@@ -45,35 +42,49 @@ class AudioStretcher(sampleRate: Int, channelCount: Int, stretch: Double) {
         for (i in 0 until framesRead) for (c in 0 until _channelCount) {
             interFloat!![c][i] = (inputBuffer[i * _channelCount + c].toFloat() / 32767.0f)
         }
-        _rubber!!.process(interFloat, false)
+        _rubber.process(interFloat, false)
 
         return framesRead < samplesRequired
     }
 
-    fun release()
-    {
+    fun release() {
     }
 
     fun hasSamples(): Boolean {
-        return _rubber!!.available() > 0
+        return _rubber.available() > 0
     }
 
-    fun derp()
-    {
-        Log.d("LIZARD", "derp! " + _rubber!!.latency)
+    fun derp(): String {
+//        Log.d("LIZARD", "derp! " + _rubber.latency + " " + _rubber.getpre)
+        return _rubber.latency.toString() + " " + _rubber.preferredStartPad.toString() + " " + _rubber.startDelay.toString()
     }
 
-    fun getStretchedSamples(): Pair<Int, ByteBuffer> {
+    fun preferredStartPad(): Int {
+        return _rubber.preferredStartPad
+    }
 
-        var framesToWrite = _rubber!!.available()
+    fun startDelay(): Int {
+        return _rubber.startDelay
+    }
+
+    fun reset() {
+//        _rubber.samplesRequired
+//        _rubber.startD
+        _rubber.reset()
+    }
+
+    fun getStretchedFrames(): Pair<Int, ByteBuffer> {
+
+        var framesToWrite = _rubber.available()
 
         val outputFloatBuffer = Array<FloatArray>(_channelCount) {
             FloatArray(framesToWrite)
         }
 
-        _rubber!!.retrieve(outputFloatBuffer)
+        _rubber.retrieve(outputFloatBuffer)
 
-        var numBytesForOutputBuffer = framesToWrite * _channelCount * 2
+        var numSamplesForOutputBuffer = framesToWrite * _channelCount
+        var numBytesForOutputBuffer = numSamplesForOutputBuffer * 2     // 2 bytes per short sample
         var outputBuffer = ByteBuffer.allocateDirect(numBytesForOutputBuffer)
             .order(ByteOrder.nativeOrder())
 
@@ -84,7 +95,7 @@ class AudioStretcher(sampleRate: Int, channelCount: Int, stretch: Double) {
             }
         }
 
-        return Pair(numBytesForOutputBuffer, outputBuffer)
+        return Pair(framesToWrite, outputBuffer)
     }
 
     private fun normToShort(n: Float): Short {
