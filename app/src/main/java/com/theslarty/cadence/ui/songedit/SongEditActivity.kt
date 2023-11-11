@@ -4,6 +4,8 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.DialogInterface
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.PorterDuff
 import android.os.Bundle
 import android.util.Log
 import android.view.Menu
@@ -67,8 +69,13 @@ class SongEditActivity : AppCompatActivity() {
     private lateinit var _bpmText: TextView
     private lateinit var _bpmTimesTwo: Button
     private lateinit var _bpmDivTwo: Button
-    private lateinit var _bpmHiddenPanel: LinearLayout
     private var _bpm: Float? = null
+
+    private lateinit var _bpmLockButton: Button
+    private lateinit var _bpmHiddenPanel: LinearLayout
+
+    private lateinit var _startOffsetLockButton: Button
+    private lateinit var _startOffsetHiddenPanel: LinearLayout
 
     private fun isPlayingFromHere(): Boolean {
         var state = DataManager.shared.sessionPlayer.currentState
@@ -126,6 +133,16 @@ class SongEditActivity : AppCompatActivity() {
             Status.ACTIVE -> _statusButtonGroup.check(R.id.status_button_active)
             Status.IGNORED -> _statusButtonGroup.check(R.id.status_button_ignored)
         }
+
+
+
+
+//        val foo = findViewById<TextView>(R.id.status_button_active)
+//        foo.getBackground().setColorFilter(Color.BLUE, PorterDuff.Mode.MULTIPLY)
+//        foo.setAlpha(.5f)
+//        foo.setClickable(false)
+
+
 
 
         val artistView = findViewById<TextView>(R.id.text_artist)
@@ -291,17 +308,48 @@ class SongEditActivity : AppCompatActivity() {
         })
 
         _bpmHiddenPanel = findViewById<LinearLayout>(R.id.bpm_hidden_panel)
-        var bpmLockButton = findViewById<Button>(R.id.bpm_lock_button)
-        bpmLockButton.setOnClickListener(View.OnClickListener {
-            if (_bpmHiddenPanel.visibility == android.view.View.GONE) {
-                _bpmHiddenPanel.visibility = android.view.View.VISIBLE
-            } else {
-                _bpmHiddenPanel.visibility = android.view.View.GONE
-            }
+        _bpmLockButton = findViewById<Button>(R.id.bpm_lock_button)
+        _bpmLockButton.setOnClickListener(View.OnClickListener {
+            setBPMLocked(!DataManager.shared.db.isBPMLockedForSong(_song!!))
         })
 
-        // Launch the BPM estimator
-        estimateBPM()
+        _startOffsetHiddenPanel = findViewById<LinearLayout>(R.id.start_offset_hidden_panel)
+        _startOffsetLockButton = findViewById<Button>(R.id.start_offset_lock_button)
+        _startOffsetLockButton.setOnClickListener(View.OnClickListener {
+            setStartOffsetLocked(!DataManager.shared.db.isStartOffsetLockedForSong(_song!!))
+        })
+
+        if (DataManager.shared.db.isBPMLockedForSong(_song!!)) {
+            setBPMLocked(true)
+        } else {
+            // Launch the BPM estimator
+            estimateBPM()
+            setBPMLocked(false)
+        }
+
+        setStartOffsetLocked(DataManager.shared.db.isStartOffsetLockedForSong(_song!!))
+    }
+
+    private fun setBPMLocked(isLocked: Boolean) {
+        if (isLocked) {
+            _bpmHiddenPanel.visibility = android.view.View.GONE
+            _bpmLockButton.text = "Unlock"
+        } else {
+            _bpmHiddenPanel.visibility = android.view.View.VISIBLE
+            _bpmLockButton.text = "Lock"
+        }
+        DataManager.shared.db.setIsBPMLockedForSong(_song!!, isLocked)
+    }
+
+    private fun setStartOffsetLocked(isLocked: Boolean) {
+        if (isLocked) {
+            _startOffsetHiddenPanel.visibility = android.view.View.GONE
+            _startOffsetLockButton.text = "Unlock"
+        } else {
+            _startOffsetHiddenPanel.visibility = android.view.View.VISIBLE
+            _startOffsetLockButton.text = "Lock"
+        }
+        DataManager.shared.db.setIsStartOffsetLockedForSong(_song!!, isLocked)
     }
 
     private fun estimateBPM() {
@@ -329,7 +377,8 @@ class SongEditActivity : AppCompatActivity() {
 //            setBPM(it)
 //            _bpm_progress_bar.visibility = android.view.View.GONE
 //            _data_extractor = null
-            val toast = Toast.makeText(this, "Got TrackLoudness! " + it, Toast.LENGTH_SHORT) // in Activity
+            val toast =
+                Toast.makeText(this, "Got TrackLoudness! " + it, Toast.LENGTH_SHORT) // in Activity
             toast.show()
 //            updateTrackLoudnessForSong
             DataManager.shared.db.updateTrackLoudnessForSong(_song!!, it)

@@ -42,6 +42,9 @@ class DBHelper(
             "$COLUMN_ID, $COLUMN_SONG_FILENAME, $COLUMN_SONG_TITLE, $COLUMN_SONG_ARTIST, $COLUMN_SONG_ALBUM, $COLUMN_SONG_DURATION, $COLUMN_SONG_BPM, $COLUMN_SONG_STATUS, $COLUMN_SONG_TRACK_LOUDNESS, $COLUMN_SONG_FLAGS"
 
         val INDEX_SONGS_FILENAME = "idx_songs_filename"
+
+        val BPM_LOCKED_SHIFT = 0
+        val START_OFFSET_SHIFT = 1
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -186,6 +189,60 @@ class DBHelper(
         db.close()
     }
 
+    fun setIsBPMLockedForSong(song: Song, isLocked: Boolean) {
+        val newFlags = setBit(getFlagsForSong(song), BPM_LOCKED_SHIFT, isLocked)
+        val values = ContentValues()
+        values.put(COLUMN_SONG_FLAGS, newFlags)
+
+        val db = this.writableDatabase
+        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(song.id.toString()));
+        db.close()
+    }
+
+    fun isBPMLockedForSong(song: Song): Boolean {
+        return isBitSet(getFlagsForSong(song), BPM_LOCKED_SHIFT)
+    }
+
+    fun setIsStartOffsetLockedForSong(song: Song, isLocked: Boolean) {
+        val newFlags = setBit(getFlagsForSong(song), START_OFFSET_SHIFT, isLocked)
+        val values = ContentValues()
+        values.put(COLUMN_SONG_FLAGS, newFlags)
+
+        val db = this.writableDatabase
+        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(song.id.toString()));
+        db.close()
+    }
+
+    fun isStartOffsetLockedForSong(song: Song): Boolean {
+        return isBitSet(getFlagsForSong(song), START_OFFSET_SHIFT)
+    }
+
+    private fun isBitSet(starting: Int, whichBit: Int) : Boolean
+    {
+        val shifted = 1 shl whichBit
+        return (starting and shifted) > 0
+    }
+
+    private fun setBit(starting: Int, whichBit: Int, value: Boolean): Int {
+        val shifted = 1 shl whichBit
+        if (value) {
+            return starting or shifted
+        } else {
+            return starting and shifted.inv()
+        }
+    }
+
+    private fun getFlagsForSong(song: Song): Int {
+        val query = "SELECT $COLUMN_SONG_FLAGS from $TABLE_SONGS WHERE $COLUMN_ID =" + song.id
+        val db = this.readableDatabase
+        val cursor = db.rawQuery(query, null)
+
+        if (cursor.moveToNext()) {
+            return cursor.getInt(0)
+        }
+        return 0
+    }
+
     fun deleteSong(song: Song) {
         val db = this.writableDatabase
         db.delete(TABLE_SONGS, "_id=?", arrayOf<String>(song.id.toString()))
@@ -211,7 +268,17 @@ class DBHelper(
         val bpm = cursor.getFloat(6)
         val status = cursor.getInt(7)
         val track_loudness = cursor.getFloat(8)
-        return Song(id, filename, title, artist, album, duration, bpm, track_loudness, Status.fromInt(status))
+        return Song(
+            id,
+            filename,
+            title,
+            artist,
+            album,
+            duration,
+            bpm,
+            track_loudness,
+            Status.fromInt(status)
+        )
     }
 
     fun songById(id: Int): Song? {

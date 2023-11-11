@@ -3,6 +3,6 @@
 
     <item
         android:id="@+id/navigation_playlists"
-        android:title="Delete Selected" />
+        android:title="Smart Delete Dupes..." />
 
 </menu>
