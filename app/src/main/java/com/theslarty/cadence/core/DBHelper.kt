@@ -45,7 +45,8 @@ class DBHelper(
         val INDEX_SONGS_FILENAME = "idx_songs_filename"
 
         val BPM_LOCKED_SHIFT = 0
-        val START_OFFSET_SHIFT = 1
+        val START_OFFSET_LOCKED_SHIFT = 1
+        val END_OFFSET_LOCKED_SHIFT = 2
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -190,14 +191,18 @@ class DBHelper(
         db.close()
     }
 
-    fun setIsBPMLockedForSong(song: Song, isLocked: Boolean) {
-        val newFlags = setBit(getFlagsForSong(song), BPM_LOCKED_SHIFT, isLocked)
+    private fun setFlagInDB(song: Song, whichBit: Int, value: Boolean) {
+        val newFlags = setBit(getFlagsForSong(song), whichBit, value)
         val values = ContentValues()
         values.put(COLUMN_SONG_FLAGS, newFlags)
 
         val db = this.writableDatabase
         db.update(TABLE_SONGS, values, "_id = ?", arrayOf(song.id.toString()));
         db.close()
+    }
+
+    fun setIsBPMLockedForSong(song: Song, isLocked: Boolean) {
+        setFlagInDB(song, BPM_LOCKED_SHIFT, isLocked)
     }
 
     fun isBPMLockedForSong(song: Song): Boolean {
@@ -205,18 +210,21 @@ class DBHelper(
     }
 
     fun setIsStartOffsetLockedForSong(song: Song, isLocked: Boolean) {
-        val newFlags = setBit(getFlagsForSong(song), START_OFFSET_SHIFT, isLocked)
-        val values = ContentValues()
-        values.put(COLUMN_SONG_FLAGS, newFlags)
+        setFlagInDB(song, START_OFFSET_LOCKED_SHIFT, isLocked)
+    }
 
-        val db = this.writableDatabase
-        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(song.id.toString()));
-        db.close()
+    fun isEndOffsetLockedForSong(song: Song): Boolean {
+        return isBitSet(getFlagsForSong(song), END_OFFSET_LOCKED_SHIFT)
+    }
+
+    fun setIsEndOffsetLockedForSong(song: Song, isLocked: Boolean) {
+        setFlagInDB(song, END_OFFSET_LOCKED_SHIFT, isLocked)
     }
 
     fun isStartOffsetLockedForSong(song: Song): Boolean {
-        return isBitSet(getFlagsForSong(song), START_OFFSET_SHIFT)
+        return isBitSet(getFlagsForSong(song), START_OFFSET_LOCKED_SHIFT)
     }
+
 
     private fun isBitSet(starting: Int, whichBit: Int): Boolean {
         val shifted = 1 shl whichBit

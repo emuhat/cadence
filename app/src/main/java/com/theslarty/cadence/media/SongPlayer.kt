@@ -197,9 +197,6 @@ class SongPlayer {
             Log.d("LIZARD", "SETTING isa ${_inputSecondsAnchor} oia ${_outputIndexAnchor}")
 
 
-            _audioTrack!!.setNotificationMarkerPosition(
-                sourceTimestampToAudioTrackPosition(11.555)
-            )
 
 //            Log.d(
 //                "LIZARD",

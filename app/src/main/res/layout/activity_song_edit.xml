@@ -173,6 +173,8 @@
             android:layout_height="wrap_content"
             android:background="@drawable/group_box_bg"
             android:padding="5dp"
+            android:layout_marginTop="5dp"
+            android:layout_marginBottom="5dp"
             android:orientation="vertical">
 
             <!-- Lock row-->
@@ -283,17 +285,14 @@
 
 
 
-
-
-
-
-
-        <!-- BPM Group box-->
+        <!-- Start Offset box-->
         <LinearLayout
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/group_box_bg"
             android:padding="5dp"
+            android:layout_marginTop="5dp"
+            android:layout_marginBottom="5dp"
             android:orientation="vertical">
 
             <!-- Lock row-->
@@ -329,14 +328,87 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
+
                 <TextView
+                    android:id="@+id/step_inc_amount_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginEnd="8dp"
+                    android:text="Increment" />
+
+                <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+                    xmlns:tools="http://schemas.android.com/tools"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/step_inc_minus"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.0"
+                        android:text="-" />
+
+                    <Button
+                        android:id="@+id/step_inc_plus"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.0"
+                        android:text="+" />
+
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/start_offset_label"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:layout_marginTop="8dp"
                     android:layout_marginEnd="8dp"
-                    android:text="cool cool cool"
-                    android:textAlignment="center" />
+                    android:text="Start Offset" />
+
+                <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+                    xmlns:tools="http://schemas.android.com/tools"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/start_offset_minus"
+                        android:layout_width="50dp"
+                        android:layout_height="wrap_content"
+                        android:text="-" />
+
+                    <Button
+                        android:id="@+id/start_offset_set"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.0"
+                        android:text="Set" />
+
+                    <Button
+                        android:id="@+id/start_offset_play"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.0"
+                        android:text="Play" />
+
+                    <Button
+                        android:id="@+id/start_offset_tick_play"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.0"
+                        android:text="Tick" />
+
+                    <Button
+                        android:id="@+id/start_offset_plus"
+                        android:layout_width="50dp"
+                        android:layout_height="wrap_content"
+                        android:text="+" />
+
+                </LinearLayout>
 
             </LinearLayout>
 
@@ -346,143 +418,162 @@
 
 
 
-
-
-
-
-
-
-
-
-
-
-        <TextView
-            android:id="@+id/step_inc_amount_text"
-            android:layout_width="wrap_content"
+        <!-- End Offset box-->
+        <LinearLayout
+            android:layout_width="fill_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="8dp"
-            android:text="Increment" />
+            android:background="@drawable/group_box_bg"
+            android:padding="5dp"
+            android:layout_marginTop="5dp"
+            android:layout_marginBottom="5dp"
+            android:orientation="vertical">
 
-        <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-            xmlns:tools="http://schemas.android.com/tools"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/step_inc_minus"
-                android:layout_width="0dp"
+            <!-- Lock row-->
+            <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+                xmlns:tools="http://schemas.android.com/tools"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1.0"
-                android:text="-" />
+                android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/step_inc_plus"
-                android:layout_width="0dp"
+                <TextView
+                    android:id="@+id/end_offset_text_id"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1.0"
+                    android:gravity="bottom"
+                    android:text="End Offset" />
+
+                <Button
+                    android:id="@+id/end_offset_lock_button"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Lock" />
+
+            </LinearLayout>
+
+            <!-- Hidden panel -->
+            <LinearLayout
+                android:id="@+id/end_offset_hidden_panel"
+                android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1.0"
-                android:text="+" />
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginEnd="8dp"
+                    android:text="End Offset" />
+
+                <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+                    xmlns:tools="http://schemas.android.com/tools"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/minus_button"
+                        android:layout_width="40dp"
+                        android:layout_height="wrap_content"
+                        android:text="-" />
+
+                    <com.google.android.material.slider.Slider
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.0"
+                        android:valueFrom="0.0"
+                        android:valueTo="100.0" />
+
+                    <Button
+                        android:id="@+id/plus_button"
+                        android:layout_width="40dp"
+                        android:layout_height="wrap_content"
+                        android:text="+" />
+
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/start_button"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Start" />
+
+                <Button
+                    android:id="@+id/end_button"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="End" />
+
+            </LinearLayout>
 
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/start_offset_label"
-            android:layout_width="match_parent"
+
+
+
+
+        <!-- Info box -->
+        <LinearLayout
+            android:layout_width="fill_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="8dp"
-            android:text="Start Offset" />
+            android:background="@drawable/group_box_bg"
+            android:padding="5dp"
+            android:layout_marginTop="5dp"
+            android:layout_marginBottom="5dp"
+            android:orientation="vertical">
 
-        <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-            xmlns:tools="http://schemas.android.com/tools"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/start_offset_minus"
-                android:layout_width="50dp"
+            <!-- Lock row-->
+            <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+                xmlns:tools="http://schemas.android.com/tools"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="-" />
+                android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/start_offset_set"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1.0"
-                android:text="Set" />
+                <TextView
+                    android:id="@+id/info_text_id"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1.0"
+                    android:gravity="bottom"
+                    android:text="Info" />
 
-            <Button
-                android:id="@+id/start_offset_play"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1.0"
-                android:text="Play" />
+                <Button
+                    android:id="@+id/info_lock_button"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Lock" />
 
-            <Button
-                android:id="@+id/start_offset_tick_play"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1.0"
-                android:text="Tick" />
+            </LinearLayout>
 
-            <Button
-                android:id="@+id/start_offset_plus"
-                android:layout_width="50dp"
+            <!-- Hidden panel -->
+            <LinearLayout
+                android:id="@+id/info_hidden_panel"
+                android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
-                android:text="+" />
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginEnd="8dp"
+                    android:text="info info info"
+                    android:textAlignment="center" />
+
+            </LinearLayout>
 
         </LinearLayout>
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="8dp"
-            android:text="End Offset" />
 
-        <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-            xmlns:tools="http://schemas.android.com/tools"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/minus_button"
-                android:layout_width="40dp"
-                android:layout_height="wrap_content"
-                android:text="-" />
-
-            <com.google.android.material.slider.Slider
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1.0"
-                android:valueFrom="0.0"
-                android:valueTo="100.0" />
-
-            <Button
-                android:id="@+id/plus_button"
-                android:layout_width="40dp"
-                android:layout_height="wrap_content"
-                android:text="+" />
-
-        </LinearLayout>
-
-        <Button
-            android:id="@+id/start_button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Start" />
-
-        <Button
-            android:id="@+id/end_button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="End" />
 
     </LinearLayout>
 

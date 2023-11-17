@@ -4,10 +4,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.DialogInterface
 import android.content.Intent
-import android.graphics.Color
-import android.graphics.PorterDuff
 import android.os.Bundle
-import android.provider.ContactsContract.Data
 import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
@@ -20,6 +17,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.button.MaterialButtonToggleGroup.OnButtonCheckedListener
+import com.google.android.material.floatingactionbutton.FloatingActionButton.OnVisibilityChangedListener
 import com.google.android.material.slider.Slider
 import com.google.android.material.slider.Slider.OnSliderTouchListener
 import com.theslarty.cadence.R
@@ -33,6 +31,8 @@ import java.text.DecimalFormat
 
 
 class SongEditActivity : AppCompatActivity() {
+
+    data class GroupBox(val button: Button, val layout: LinearLayout)
 
     companion object {
         const val MIN_BPM = 50.0f
@@ -72,11 +72,10 @@ class SongEditActivity : AppCompatActivity() {
     private lateinit var _bpmDivTwo: Button
     private var _bpm: Float? = null
 
-    private lateinit var _bpmLockButton: Button
-    private lateinit var _bpmHiddenPanel: LinearLayout
-
-    private lateinit var _startOffsetLockButton: Button
-    private lateinit var _startOffsetHiddenPanel: LinearLayout
+    private lateinit var _bpmGroup: GroupBox
+    private lateinit var _startOffsetGroup: GroupBox
+    private lateinit var _endOffsetGroup: GroupBox
+    private lateinit var _infoGroup: GroupBox
 
     private fun isPlayingFromHere(): Boolean {
         var state = DataManager.shared.sessionPlayer.currentState
@@ -308,48 +307,56 @@ class SongEditActivity : AppCompatActivity() {
             }
         })
 
-        _bpmHiddenPanel = findViewById<LinearLayout>(R.id.bpm_hidden_panel)
-        _bpmLockButton = findViewById<Button>(R.id.bpm_lock_button)
-        _bpmLockButton.setOnClickListener(View.OnClickListener {
-            setBPMLocked(!DataManager.shared.db.isBPMLockedForSong(_song))
-        })
-
-        _startOffsetHiddenPanel = findViewById<LinearLayout>(R.id.start_offset_hidden_panel)
-        _startOffsetLockButton = findViewById<Button>(R.id.start_offset_lock_button)
-        _startOffsetLockButton.setOnClickListener(View.OnClickListener {
-            setStartOffsetLocked(!DataManager.shared.db.isStartOffsetLockedForSong(_song))
-        })
-
         val bpm = db.getBPMForSong(_song)
+        _bpmGroup = setupGroupBox(R.id.bpm_lock_button,
+            R.id.bpm_hidden_panel,
+            !(db.isBPMLockedForSong(_song) && bpm != null),
+            { curVis: Boolean ->
+                DataManager.shared.db.setIsBPMLockedForSong(_song, curVis)
+            })
+
+        _startOffsetGroup = setupGroupBox(R.id.start_offset_lock_button,
+            R.id.start_offset_hidden_panel,
+            !db.isStartOffsetLockedForSong(_song),
+            { curVis: Boolean ->
+                DataManager.shared.db.setIsStartOffsetLockedForSong(_song, curVis)
+            })
+
+        _endOffsetGroup = setupGroupBox(R.id.end_offset_lock_button,
+            R.id.end_offset_hidden_panel,
+            !db.isEndOffsetLockedForSong(_song),
+            { curVis: Boolean ->
+                DataManager.shared.db.setIsEndOffsetLockedForSong(_song, curVis)
+            })
+
+        _infoGroup = setupGroupBox(R.id.info_lock_button,
+            R.id.info_hidden_panel,
+            false,  // never initially visible
+            {})
 
         // Maybe launch the BPM estimator
         if (bpm == null) estimateBPM()
         else setBPM(bpm, false)
-
-        setBPMLocked(db.isBPMLockedForSong(_song) && bpm != null)
-        setStartOffsetLocked(db.isStartOffsetLockedForSong(_song))
     }
 
-    private fun setBPMLocked(isLocked: Boolean) {
-        if (isLocked) {
-            _bpmHiddenPanel.visibility = android.view.View.GONE
-            _bpmLockButton.text = "Unlock"
-        } else {
-            _bpmHiddenPanel.visibility = android.view.View.VISIBLE
-            _bpmLockButton.text = "Lock"
-        }
-        DataManager.shared.db.setIsBPMLockedForSong(_song, isLocked)
-    }
+    private fun setupGroupBox(
+        buttonID: Int,
+        layoutID: Int,
+        initialState: Boolean,
+        onVisibilityChange: (currentVisibility: Boolean) -> Unit,
+    ): GroupBox {
+        val button = findViewById<Button>(buttonID)
+        val layout = findViewById<LinearLayout>(layoutID)
 
-    private fun setStartOffsetLocked(isLocked: Boolean) {
-        if (isLocked) {
-            _startOffsetHiddenPanel.visibility = android.view.View.GONE
-            _startOffsetLockButton.text = "Unlock"
-        } else {
-            _startOffsetHiddenPanel.visibility = android.view.View.VISIBLE
-            _startOffsetLockButton.text = "Lock"
-        }
-        DataManager.shared.db.setIsStartOffsetLockedForSong(_song, isLocked)
+        layout.visibility = if (initialState) android.view.View.VISIBLE else android.view.View.GONE
+
+        button.setOnClickListener(View.OnClickListener {
+            var currentVisibility = (layout.visibility == android.view.View.VISIBLE)
+            onVisibilityChange(currentVisibility)
+            layout.visibility =
+                if (currentVisibility) android.view.View.GONE else android.view.View.VISIBLE
+        })
+        return GroupBox(button, layout)
     }
 
     private fun estimateBPM() {
@@ -502,7 +509,7 @@ class SongEditActivity : AppCompatActivity() {
         }
     }
 
-    fun setBPM(bpm: Float?, updateDB:Boolean = true) {
+    fun setBPM(bpm: Float?, updateDB: Boolean = true) {
 
         if (bpm == null) {
             _bpm = null
@@ -514,8 +521,7 @@ class SongEditActivity : AppCompatActivity() {
             val df = DecimalFormat("#.00")
             _bpmText.text = "BPM " + df.format(fixedBPM)
 
-            if (updateDB)
-            {
+            if (updateDB) {
                 DataManager.shared.db.updateBPMForSong(_song, bpm)
             }
         }
