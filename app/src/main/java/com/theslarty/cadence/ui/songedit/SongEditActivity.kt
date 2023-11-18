@@ -17,7 +17,6 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.button.MaterialButtonToggleGroup.OnButtonCheckedListener
-import com.google.android.material.floatingactionbutton.FloatingActionButton.OnVisibilityChangedListener
 import com.google.android.material.slider.Slider
 import com.google.android.material.slider.Slider.OnSliderTouchListener
 import com.theslarty.cadence.R
@@ -50,12 +49,12 @@ class SongEditActivity : AppCompatActivity() {
     private lateinit var _playbackBPM: TextView
     private lateinit var _playPauseButton: Button
     private lateinit var _playSpeedText: TextView
+    private lateinit var _trackLoudnessText: TextView
 
     private lateinit var _startOffsetSetButton: Button
     private lateinit var _startOffsetPlayButton: Button
     private lateinit var _startOffsetTickButton: Button
     private lateinit var _statusButtonGroup: MaterialButtonToggleGroup
-
 
     private lateinit var _stepIncrementLabel: TextView
     private var _startFromSec = 0.0f
@@ -66,7 +65,7 @@ class SongEditActivity : AppCompatActivity() {
     private var _mediaNotifications: SessionPlayer.Notifications? = null
 
     private var _data_extractor: AudioDataExtractor? = null
-    private lateinit var _bpm_progress_bar: ProgressBar;
+    private lateinit var _data_extractor_spinner: ProgressBar
     private lateinit var _bpmText: TextView
     private lateinit var _bpmTimesTwo: Button
     private lateinit var _bpmDivTwo: Button
@@ -105,7 +104,9 @@ class SongEditActivity : AppCompatActivity() {
         _playbackBPM = findViewById<TextView>(R.id.playback_bpm)
         _playbackDuration.text = formatSongTime(_song.duration)
 
+        _trackLoudnessText = findViewById<TextView>(R.id.track_loudness_text)
         _playSpeedText = findViewById<TextView>(R.id.playback_speed)
+        _data_extractor_spinner = findViewById<ProgressBar>(R.id.data_extractor_spinner)
 
         _statusButtonGroup = findViewById<MaterialButtonToggleGroup>(R.id.status_button_group)
         _statusButtonGroup.setSingleSelection(true)
@@ -148,9 +149,6 @@ class SongEditActivity : AppCompatActivity() {
         val artistView = findViewById<TextView>(R.id.text_artist)
         artistView.text = _song.artist
 
-        val albumView = findViewById<TextView>(R.id.text_album)
-        albumView.text = _song.album
-
         _posSlider = findViewById<Slider>(R.id.pos_slider)
         _posSlider.valueFrom = 0.0f
         _posSlider.valueTo = _song.duration
@@ -174,8 +172,6 @@ class SongEditActivity : AppCompatActivity() {
         stepMinusButton.setOnClickListener(View.OnClickListener {
             setStepIncrement(_stepIncrement * 0.5f)
         })
-
-        _bpm_progress_bar = findViewById<ProgressBar>(R.id.bpm_spinner)
 
         _songSpeedSlider = findViewById<Slider>(R.id.speed_slider)
         _songSpeedSlider.addOnChangeListener { slider, value, fromUser ->
@@ -243,8 +239,8 @@ class SongEditActivity : AppCompatActivity() {
 
         val bpmRescanButton = findViewById<Button>(R.id.bpm_rescan_button)
         bpmRescanButton.setOnClickListener(View.OnClickListener {
-            setBPM(null)
-            estimateBPM()
+//            setBPM(null)
+//            startDataExtraction()
         })
 
         _stepIncrementLabel = findViewById<Button>(R.id.step_inc_amount_text)
@@ -308,6 +304,8 @@ class SongEditActivity : AppCompatActivity() {
         })
 
         val bpm = db.getBPMForSong(_song)
+        val track_loudness = db.getTrackLoudnessForSong(_song)
+
         _bpmGroup = setupGroupBox(R.id.bpm_lock_button,
             R.id.bpm_hidden_panel,
             !(db.isBPMLockedForSong(_song) && bpm != null),
@@ -334,9 +332,14 @@ class SongEditActivity : AppCompatActivity() {
             false,  // never initially visible
             {})
 
+        var needBPM = (bpm == null)
+        var needTrackGain = (track_loudness == null)
+
+        setBPM(bpm, false)
+        setTrackLoudness(track_loudness, false)
+
         // Maybe launch the BPM estimator
-        if (bpm == null) estimateBPM()
-        else setBPM(bpm, false)
+        startDataExtraction(needBPM, needTrackGain)
     }
 
     private fun setupGroupBox(
@@ -359,43 +362,35 @@ class SongEditActivity : AppCompatActivity() {
         return GroupBox(button, layout)
     }
 
-    private fun estimateBPM() {
-        if (_data_extractor != null) {
+    private fun startDataExtraction(needBPM: Boolean, needTrackGain: Boolean) {
+        if ((!needBPM && !needTrackGain) || _data_extractor != null) {
             return
         }
 
-        _bpm_progress_bar.visibility = android.view.View.VISIBLE
-        _data_extractor = AudioDataExtractor(_song.filename)
+        _data_extractor_spinner.visibility = android.view.View.VISIBLE
+        _data_extractor = AudioDataExtractor(_song.filename, needBPM, needTrackGain)
 
         _data_extractor!!.setOnGotBPM({
             setBPM(it)
-            _bpm_progress_bar.visibility = android.view.View.GONE
-//            _data_extractor = null
         })
 
         _data_extractor!!.setOnBPMError({
             setBPM(null)
-            _bpm_progress_bar.visibility = android.view.View.GONE
             val toast = Toast.makeText(this, "No BPM!", Toast.LENGTH_SHORT) // in Activity
             toast.show()
         })
 
         _data_extractor!!.setOnGotTrackLoudness({
-//            setBPM(it)
-//            _bpm_progress_bar.visibility = android.view.View.GONE
-//            _data_extractor = null
-            val toast =
-                Toast.makeText(this, "Got TrackLoudness! " + it, Toast.LENGTH_SHORT) // in Activity
-            toast.show()
-//            updateTrackLoudnessForSong
-            DataManager.shared.db.updateTrackLoudnessForSong(_song, it)
+            setTrackLoudness(it)
         })
 
         _data_extractor!!.setOnTrackLoudnessError({
-//            setBPM(null)
-//            _bpm_progress_bar.visibility = android.view.View.GONE
             val toast = Toast.makeText(this, "No TrackLoudness!", Toast.LENGTH_SHORT) // in Activity
             toast.show()
+        })
+
+        _data_extractor!!.setOnAllDone({
+            _data_extractor_spinner.visibility = android.view.View.GONE
         })
     }
 
@@ -513,13 +508,13 @@ class SongEditActivity : AppCompatActivity() {
 
         if (bpm == null) {
             _bpm = null
-            _bpmText.text = "BPM"
+            _bpmText.text = "BPM: ???"
         } else {
             var fixedBPM = bpm.coerceIn(MIN_BPM, MAX_BPM)
             _bpm = fixedBPM
             DataManager.shared.sessionPlayer._metronome.setBPM(fixedBPM)
             val df = DecimalFormat("#.00")
-            _bpmText.text = "BPM " + df.format(fixedBPM)
+            _bpmText.text = "BPM: " + df.format(fixedBPM)
 
             if (updateDB) {
                 DataManager.shared.db.updateBPMForSong(_song, bpm)
@@ -527,6 +522,20 @@ class SongEditActivity : AppCompatActivity() {
         }
 
         updatePlaybackBPM()
+    }
+
+    fun setTrackLoudness(track_loudness: Float?, updateDB: Boolean = true) {
+        if (track_loudness == null) {
+            _bpm = null
+            _trackLoudnessText.text = "Track Loudness: ???"
+        } else {
+            val df = DecimalFormat("#.0000")
+            _trackLoudnessText.text = "Track Loudness: " + df.format(track_loudness)
+
+            if (updateDB) {
+                DataManager.shared.db.updateTrackLoudnessForSong(_song, track_loudness)
+            }
+        }
     }
 
     fun setSpeed(speedScalar: Float) {

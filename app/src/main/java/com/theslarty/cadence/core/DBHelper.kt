@@ -191,6 +191,17 @@ class DBHelper(
         db.close()
     }
 
+    fun getTrackLoudnessForSong(song: Song): Float? {
+        val query = "SELECT $COLUMN_SONG_TRACK_LOUDNESS from $TABLE_SONGS WHERE $COLUMN_ID =" + song.id
+        val db = this.readableDatabase
+        val cursor = db.rawQuery(query, null)
+
+        if (cursor.moveToNext()) {
+            return cursor.getFloatOrNull(0)
+        }
+        return null
+    }
+
     private fun setFlagInDB(song: Song, whichBit: Int, value: Boolean) {
         val newFlags = setBit(getFlagsForSong(song), whichBit, value)
         val values = ContentValues()

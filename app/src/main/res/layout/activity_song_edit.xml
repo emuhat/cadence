@@ -12,23 +12,29 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/text_artist"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="8dp"
-            android:textAlignment="center" />
 
-        <TextView
-            android:id="@+id/text_album"
+        <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+            xmlns:tools="http://schemas.android.com/tools"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="8dp"
-            android:textAlignment="center" />
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/text_artist"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1.0" />
+
+            <ProgressBar
+                android:id="@+id/data_extractor_spinner"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:visibility="gone" />
+
+        </LinearLayout>
 
 
         <com.google.android.material.button.MaterialButtonToggleGroup xmlns:android="http://schemas.android.com/apk/res/android"
@@ -171,11 +177,11 @@
         <LinearLayout
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/group_box_bg"
-            android:padding="5dp"
             android:layout_marginTop="5dp"
             android:layout_marginBottom="5dp"
-            android:orientation="vertical">
+            android:background="@drawable/group_box_bg"
+            android:orientation="vertical"
+            android:padding="5dp">
 
             <!-- Lock row-->
             <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -194,12 +200,6 @@
                     android:layout_weight="1.0"
                     android:gravity="bottom"
                     android:text="BPM" />
-
-                <ProgressBar
-                    android:id="@+id/bpm_spinner"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:visibility="gone"/>
 
                 <Button
                     android:id="@+id/bpm_lock_button"
@@ -226,29 +226,29 @@
                     <Button
                         android:id="@+id/bpm_rescan_button"
                         android:layout_width="0dp"
-                        android:layout_weight="1.0"
                         android:layout_height="wrap_content"
+                        android:layout_weight="1.0"
                         android:text="Rescan" />
 
                     <Button
                         android:id="@+id/bpm_tap_button"
                         android:layout_width="0dp"
-                        android:layout_weight="1.0"
                         android:layout_height="wrap_content"
+                        android:layout_weight="1.0"
                         android:text="Tap" />
 
                     <Button
                         android:id="@+id/bpm_times_two"
                         android:layout_width="0dp"
-                        android:layout_weight="1.0"
                         android:layout_height="wrap_content"
+                        android:layout_weight="1.0"
                         android:text="x2" />
 
                     <Button
                         android:id="@+id/bpm_div_two"
                         android:layout_width="0dp"
-                        android:layout_weight="1.0"
                         android:layout_height="wrap_content"
+                        android:layout_weight="1.0"
                         android:text="/2" />
 
                 </LinearLayout>
@@ -263,15 +263,15 @@
                     <Button
                         android:id="@+id/bpm_minus_button"
                         android:layout_width="0dp"
-                        android:layout_weight="1.0"
                         android:layout_height="wrap_content"
+                        android:layout_weight="1.0"
                         android:text="-" />
 
                     <Button
                         android:id="@+id/bpm_plus_button"
                         android:layout_width="0dp"
-                        android:layout_weight="1.0"
                         android:layout_height="wrap_content"
+                        android:layout_weight="1.0"
                         android:text="+" />
 
                 </LinearLayout>
@@ -282,18 +282,15 @@
         </LinearLayout>
 
 
-
-
-
         <!-- Start Offset box-->
         <LinearLayout
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/group_box_bg"
-            android:padding="5dp"
             android:layout_marginTop="5dp"
             android:layout_marginBottom="5dp"
-            android:orientation="vertical">
+            android:background="@drawable/group_box_bg"
+            android:orientation="vertical"
+            android:padding="5dp">
 
             <!-- Lock row-->
             <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -415,18 +412,15 @@
         </LinearLayout>
 
 
-
-
-
         <!-- End Offset box-->
         <LinearLayout
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/group_box_bg"
-            android:padding="5dp"
             android:layout_marginTop="5dp"
             android:layout_marginBottom="5dp"
-            android:orientation="vertical">
+            android:background="@drawable/group_box_bg"
+            android:orientation="vertical"
+            android:padding="5dp">
 
             <!-- Lock row-->
             <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -513,18 +507,15 @@
         </LinearLayout>
 
 
-
-
-
         <!-- Info box -->
         <LinearLayout
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/group_box_bg"
-            android:padding="5dp"
             android:layout_marginTop="5dp"
             android:layout_marginBottom="5dp"
-            android:orientation="vertical">
+            android:background="@drawable/group_box_bg"
+            android:orientation="vertical"
+            android:padding="5dp">
 
             <!-- Lock row-->
             <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -560,19 +551,17 @@
                 android:orientation="vertical">
 
                 <TextView
+                    android:id="@+id/track_loudness_text"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:layout_marginTop="8dp"
                     android:layout_marginEnd="8dp"
-                    android:text="info info info"
-                    android:textAlignment="center" />
+                    android:text="info info info" />
 
             </LinearLayout>
 
         </LinearLayout>
-
-
 
 
     </LinearLayout>

@@ -5,7 +5,7 @@ import android.os.HandlerThread
 import android.util.Log
 import com.breakfastquay.minibpm.MiniBpm
 
-class AudioDataExtractor(filename: String) {
+class AudioDataExtractor(filename: String, val _needBPM: Boolean, val _needTrackGain: Boolean) {
     private lateinit var _customHandler: Handler
     private lateinit var _handlerThread: HandlerThread
     private lateinit var _mainThreadHandler: Handler
@@ -14,7 +14,11 @@ class AudioDataExtractor(filename: String) {
     private var _onBPMError: (() -> Unit)? = null
     private var _onGotTrackLoudness: ((Float) -> Unit)? = null
     private var _onTrackLoudnessError: (() -> Unit)? = null
+    private var _onAllDone: (() -> Unit)? = null
     private var _filename = filename
+
+    private var _minibpm: MiniBpm? = null
+    private var _ebur128Computer: EBUR128Computer? = null
 
     init {
 
@@ -54,11 +58,21 @@ class AudioDataExtractor(filename: String) {
         _onTrackLoudnessError = onTrackLoudnessError
     }
 
-    private fun reportBPM(bpm: Float?) {
+    public fun setOnAllDone(onAllDone: () -> Unit) {
+        _onAllDone = onAllDone
+    }
+
+    private fun reportBPM() {
+        if (_minibpm == null) return
+
+        var bpm = _minibpm!!.estimateTempo()
+        _minibpm!!.dispose()
+        _minibpm = null
+
         _mainThreadHandler.post(object : Runnable {
             override fun run() {
                 if (bpm != null) {
-                    _onGotBPM?.let { it(bpm) }
+                    _onGotBPM?.let { it(bpm.toFloat()) }
                 } else {
                     _onBPMError?.let { it() }
                 }
@@ -66,14 +80,28 @@ class AudioDataExtractor(filename: String) {
         })
     }
 
-    private fun reportTrackLoudness(loudness: Float?) {
+    private fun reportTrackLoudness() {
+        if (_ebur128Computer == null) return
+
+        var loudness = _ebur128Computer!!.trackLoudness
+        _ebur128Computer!!.dispose()
+        _ebur128Computer = null
+
         _mainThreadHandler.post(object : Runnable {
             override fun run() {
                 if (loudness != null) {
-                    _onGotTrackLoudness?.let { it(loudness) }
+                    _onGotTrackLoudness?.let { it(loudness.toFloat()) }
                 } else {
                     _onTrackLoudnessError?.let { it() }
                 }
+            }
+        })
+    }
+
+    private fun reportAllDone() {
+        _mainThreadHandler.post(object : Runnable {
+            override fun run() {
+                _onAllDone?.let { it() }
             }
         })
     }
@@ -82,16 +110,15 @@ class AudioDataExtractor(filename: String) {
         var extractor = SampleExtractor(_filename)
         Log.d("LIZARD", "... sample = " + extractor.sampleRate + " " + extractor.channelCount)
 
-
         var channelCount = extractor.channelCount
-        var stillDoingBPM = true
+        var stillDoingBPM = _needBPM
 
-        val nSecondsToEval = 60
-        var nSamplesToEval = extractor.sampleRate * nSecondsToEval
-        var nSamplesEvaluated = 0
+        val nSecondsToEvalForBPM = 60
+        var nFramesToEvalForBPM = extractor.sampleRate * nSecondsToEvalForBPM
+        var nFramesEvaluated = 0
 
-        var minibpm = MiniBpm(extractor.sampleRate)
-        var ebur128Computer = EBUR128Computer(
+        if (_needBPM) _minibpm = MiniBpm(extractor.sampleRate)
+        if (_needTrackGain) _ebur128Computer = EBUR128Computer(
             extractor.channelCount,
             extractor.sampleRate
         )
@@ -114,32 +141,31 @@ class AudioDataExtractor(filename: String) {
                     averagedFloats[i] = sum / channelCount.toFloat()
                 }
 
-                ebur128Computer.process(shortArray, framesRead)
+                if (_ebur128Computer != null) {
+                    _ebur128Computer!!.process(shortArray, framesRead)
+                }
 
                 // schlep it into minibpm, if we're still computing stuff
                 if (stillDoingBPM) {
-                    minibpm.process(averagedFloats, framesRead)
+                    _minibpm!!.process(averagedFloats, framesRead)
                 }
 
-                nSamplesEvaluated += framesRead
-                if (stillDoingBPM && nSamplesEvaluated > nSamplesToEval) {
+                nFramesEvaluated += framesRead
+                if (stillDoingBPM && nFramesEvaluated > nFramesToEvalForBPM) {
                     stillDoingBPM = false
-                    var res2 = minibpm.estimateTempo()
-                    minibpm.dispose()
-                    reportBPM(res2.toFloat())
+                    reportBPM()
                 }
+
+
+                if (!stillDoingBPM && !_needTrackGain) break
             }
         }
 
-        var loudness = ebur128Computer.trackLoudness;
-        Log.d("LIZARD", "loudness " + loudness)
+        reportBPM() // we might not have done this yet, if the track was really short
 
+        reportTrackLoudness()
 
-
-        ebur128Computer.dispose()
-
-        reportTrackLoudness(loudness.toFloat())
-
+        reportAllDone()
     }
 }
 
