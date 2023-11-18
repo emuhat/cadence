@@ -470,7 +470,7 @@ class SongEditActivity : AppCompatActivity() {
 
     private fun setStartOffset(newStartOffset: Float, updateDB: Boolean = true) {
         _startFromSec = newStartOffset.coerceIn(0.0f, _song.duration)
-        _startOffsetLabel.text = "Start offset: " + newStartOffset
+        _startOffsetLabel.text = "Start Offset: " + newStartOffset
         if (updateDB) DataManager.shared.db.updateStartOffsetForSong(_song, newStartOffset)
     }
 
