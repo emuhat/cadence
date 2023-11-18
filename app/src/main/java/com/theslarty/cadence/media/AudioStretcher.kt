@@ -10,6 +10,8 @@ class AudioStretcher(sampleRate: Int, channelCount: Int, stretch: Double) {
     private var _sampleRate = sampleRate
     private var _channelCount = channelCount
     private var _stretch = stretch
+    private var _needsFrontPadding = true
+    private var _ignoreSamples = 0
 
     init {
         _rubber =
@@ -20,13 +22,34 @@ class AudioStretcher(sampleRate: Int, channelCount: Int, stretch: Double) {
                 _stretch,
                 1.0
             )
+
+        _ignoreSamples = _rubber.startDelay
     }
 
     fun setSpeed(speed: Float) {
         _rubber.setTimeRatio((1.0f / speed).toDouble())
     }
 
+    private fun addStartPaddingSamples() {
+        val framesRequired = _rubber.preferredStartPad
+        val interFloat = Array<FloatArray>(_channelCount) {
+            FloatArray(framesRequired)
+        }
+
+        // Fill out the floats with zeros
+        for (i in 0 until framesRequired) for (c in 0 until _channelCount) {
+            interFloat!![c][i] = 0.0f
+        }
+        _rubber.process(interFloat, false)
+        _needsFrontPadding = false
+    }
+
     fun addSourceSamples(byteBuffer: ByteBuffer): Boolean {
+
+        // we might need to pre-pad the input with some samples
+        if (_needsFrontPadding) {
+            addStartPaddingSamples()
+        }
 
         val samplesRequired = _rubber.samplesRequired
 
@@ -71,6 +94,8 @@ class AudioStretcher(sampleRate: Int, channelCount: Int, stretch: Double) {
 //        _rubber.samplesRequired
 //        _rubber.startD
         _rubber.reset()
+        _needsFrontPadding = true
+        _ignoreSamples = _rubber.startDelay
     }
 
     fun getStretchedFrames(): Pair<Int, ByteBuffer> {

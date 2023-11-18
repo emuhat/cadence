@@ -147,21 +147,16 @@ class SongPlayer {
 
         // Grab the stretched output and write it to the audiotrack
         val (numOutputFrames, outputBuffer) = _stretchy!!.getStretchedFrames()
+
+
+        // if numOutputFrames > ignoreFrames
+        //     ignoreFrames goes to zero
+        //     we write the LAST (numOutputFrames - ignoreFrames)
+        // if numOutputFrames <= ignoreFrames
+        //     ignoreFrames -= numOutputFrames
+        //     skip the write call
+
         writeAudioFrames(outputBuffer, numOutputFrames)
-    }
-
-    private fun queueSilentPaddingFrames(numSilenceFrames: Int) {
-        var numSilenceSamples = numSilenceFrames * _sampleExtractor!!.channelCount
-        var numBytes = numSilenceSamples * 2  // 2 bytes per short sample
-
-        val byteBuffer = ByteBuffer.allocate(numBytes)
-        byteBuffer.order(ByteOrder.nativeOrder())
-        repeat(numSilenceSamples) {
-            byteBuffer.putShort(0)
-        }
-
-        byteBuffer.flip() // Prepare the buffer for reading
-        writeAudioFrames(byteBuffer, numSilenceFrames)
     }
 
     private fun writeAudioFrames(buffer: ByteBuffer, numFrames: Int) {
@@ -240,14 +235,14 @@ class SongPlayer {
                     // Get the first chunks of audio ready
                     _outputIndexAnchor =
                         _stretchy!!.preferredStartPad() * _sampleExtractor!!.channelCount
-                    queueSilentPaddingFrames(_outputIndexAnchor)
+//                    queueSilentPaddingFrames(_outputIndexAnchor)
 
                     // Apply any speed changes that have happened before we start playing
                     handlePossibleSpeedChange()
 
                     decodeAndQueueSomeAudio()
 
-                    _stretchy!!.derp()
+//                    _stretchy!!.derp()
 
                     barrier.await()
                     audioTrack.play()
