@@ -202,6 +202,26 @@ class DBHelper(
         return null
     }
 
+    fun getStartOffsetForSong(song: Song): Float {
+        val query = "SELECT $COLUMN_SONG_OFFSET_START from $TABLE_SONGS WHERE $COLUMN_ID =" + song.id
+        val db = this.readableDatabase
+        val cursor = db.rawQuery(query, null)
+
+        if (cursor.moveToNext()) {
+            return cursor.getFloat(0)
+        }
+        return 0.0f
+    }
+
+    fun updateStartOffsetForSong(song: Song, startOffset: Float) {
+        val values = ContentValues()
+        values.put(COLUMN_SONG_OFFSET_START, startOffset)
+
+        val db = this.writableDatabase
+        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(song.id.toString()));
+        db.close()
+    }
+
     private fun setFlagInDB(song: Song, whichBit: Int, value: Boolean) {
         val newFlags = setBit(getFlagsForSong(song), whichBit, value)
         val values = ContentValues()

@@ -167,14 +167,14 @@ class SessionPlayer {
         if (session.song != null && session.bpm != null) {
             var song = session.song!!
             var barrier = CyclicBarrier(3)
-            _decoder.play(song.filename, barrier)
+            _decoder.play(song.filename, song.startFrom, barrier)
             _metronome.play(barrier)
             barrier.await()
             updateCurStateInThread(State.PLAYING)
         } else if (session.song != null) {
             var song = session.song!!
             var barrier = CyclicBarrier(2)  // really don't need this but whatever for now
-            _decoder.play(song.filename, barrier)
+            _decoder.play(song.filename, song.startFrom, barrier)
             barrier.await()
             updateCurStateInThread(State.PLAYING)
         } else if (session.bpm != null) {

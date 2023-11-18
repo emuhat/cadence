@@ -197,12 +197,17 @@ class SongEditActivity : AppCompatActivity() {
 //                stopPlaying()
 //                DataManager.shared.sessionPlayer._metronome.stop()
 //            } else {
+            stopPlaying()
             startPlaying(_startFromSec, _bpm)
 //            }
         })
 
         _startOffsetPlayButton = findViewById<Button>(R.id.start_offset_play)
         _startOffsetPlayButton.setOnClickListener(View.OnClickListener {
+
+            stopPlaying()
+            startPlaying(_startFromSec, null)
+
 //            if (isPlayingFromHere()) {
 //                stopPlaying()
 //            } else {
@@ -247,7 +252,7 @@ class SongEditActivity : AppCompatActivity() {
         setStepIncrement(0.5f)
 
         _startOffsetLabel = findViewById<Button>(R.id.start_offset_label)
-        setStartOffset(0.0f)
+        setStartOffset(DataManager.shared.db.getStartOffsetForSong(_song), false)
 
         var startOffsetMinusButton = findViewById<Button>(R.id.start_offset_minus)
         startOffsetMinusButton.setOnClickListener(View.OnClickListener {
@@ -463,9 +468,10 @@ class SongEditActivity : AppCompatActivity() {
         _stepIncrementLabel.text = "Step Increment: " + _stepIncrement
     }
 
-    private fun setStartOffset(newStartOffset: Float) {
+    private fun setStartOffset(newStartOffset: Float, updateDB: Boolean = true) {
         _startFromSec = newStartOffset.coerceIn(0.0f, _song.duration)
         _startOffsetLabel.text = "Start offset: " + newStartOffset
+        if (updateDB) DataManager.shared.db.updateStartOffsetForSong(_song, newStartOffset)
     }
 
     private fun formatSongTime(value: Float): String {

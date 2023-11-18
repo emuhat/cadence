@@ -55,7 +55,7 @@ class SongPlayer {
         return ret
     }
 
-    fun play(source: String?, barrier: CyclicBarrier) {
+    fun play(source: String?, startFrom: Float, barrier: CyclicBarrier) {
 
         _sampleExtractor = SampleExtractor(source!!)
         _stretchy = AudioStretcher(
@@ -104,7 +104,7 @@ class SongPlayer {
             stop()
 
             _source = source
-            playback(barrier)
+            playback(barrier, startFrom)
         } catch (e: Exception) {
             Log.d("LIZARD", "whoops")
         }
@@ -219,7 +219,7 @@ class SongPlayer {
     }
 
     @OptIn(ExperimentalStdlibApi::class)
-    private fun playback(barrier: CyclicBarrier) {
+    private fun playback(barrier: CyclicBarrier, startFrom: Float) {
 
         _thread = Thread(object : Runnable {
             var startMs: Long = 0
@@ -232,7 +232,10 @@ class SongPlayer {
                 try {
 
                     // do some seeking as a demo
-//                    _extractor!!.seekTo(5000000, SEEK_TO_PREVIOUS_SYNC);
+                    if (startFrom > 0.0f)
+                    {
+                        _sampleExtractor!!.seekTo(startFrom)
+                    }
 
                     // Get the first chunks of audio ready
                     _outputIndexAnchor =
