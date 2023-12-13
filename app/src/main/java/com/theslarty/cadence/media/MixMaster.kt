@@ -9,71 +9,39 @@ import java.nio.ByteOrder
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.atomic.AtomicReference
 
-// https://www.silisoftware.com/tools/db.php
-//function Amplitude2dB(amplitude) {
-//    return 20 * Math.log(amplitude) / Math.LN10;
-//}
-//function dB2Amplitude(db) {
-//    return Math.pow(10, db / 20);
-//}
-
-class SongPlayer {
+class MixMaster {
     private lateinit var _thread: Thread
     private var _audioTrack: AudioTrack? = null
+    private var _lizard: SongMixable? = null
     private var _numOutputFramesQueued = 0
     private var _source: String? = null
 
     private var _speedScalarUpdate = AtomicReference<Float?>(null)
     private var _speedScalar = 1.0f
 
-    private var _seekToPosUpdate = AtomicReference<Float?>(null)
-
-    private var _stretchy: AudioStretcher? = null
-
-    private var _outputIndexAnchor = 0
-    private var _inputSecondsAnchor = 0.0
+    private var _bufferSize = 0
 
     protected var _doStop = false
-    var _sawInputEOS = false
-    var _sawOutputEOS = false
 
-    private var _sampleExtractor: SampleExtractor? = null
+    private var _seekToPosUpdate = AtomicReference<Float?>(null)
 
-    // mapping FROM position in the original, unstretched source... TO a sample index in the AudioTrack
-    // we want to map between:
-    //   the position in the INPUT where the time-changed data started, and (seconds, float value)
-    //   the position in the OUTPUT where the time-changed data started playing  (a sample-index integer)
-
-    private fun sourceTimestampToAudioTrackPosition(timestamp: Double): Int {
-        val markerPoint =
-            (timestamp - _inputSecondsAnchor) * _sampleExtractor!!.sampleRate.toDouble() / _speedScalar.toDouble()
-        val ret = _outputIndexAnchor + markerPoint.toInt()
-        Log.d(
-            "LIZARD",
-            "SOURCE!! ts {$timestamp} speed ${_speedScalar.toDouble()} isa ${_inputSecondsAnchor}, oia ${_outputIndexAnchor} -> ${ret}"
-        )
-        return ret
-    }
 
     fun play(source: String?, startFrom: Float, barrier: CyclicBarrier) {
 
-        _sampleExtractor = SampleExtractor(source!!)
-        _stretchy = AudioStretcher(
-            _sampleExtractor!!.sampleRate,
-            _sampleExtractor!!.channelCount,
-            1.0 / _speedScalar.toDouble()
+        _lizard = SongMixable(source!!)
+
+        _bufferSize = AudioTrack.getMinBufferSize(
+            _lizard!!.sampleRate(),
+            AudioFormat.CHANNEL_OUT_STEREO,
+            AudioFormat.ENCODING_PCM_16BIT
         )
 
         _audioTrack = AudioTrack(
             AudioManager.STREAM_MUSIC,
-            _sampleExtractor!!.sampleRate,
+            _lizard!!.sampleRate(),
             AudioFormat.CHANNEL_OUT_STEREO,
             AudioFormat.ENCODING_PCM_16BIT,
-            AudioTrack.getMinBufferSize(
-                _sampleExtractor!!.sampleRate,
-                AudioFormat.CHANNEL_OUT_STEREO,
-                AudioFormat.ENCODING_PCM_16BIT
-            ),
+            _bufferSize,
             AudioTrack.MODE_STREAM
         )
 
@@ -134,69 +102,48 @@ class SongPlayer {
     }
 
     private fun decodeAndQueueSomeAudio() {
+        val nChannels = _lizard!!.channelCount()
+        val nRequiredFrames = _bufferSize / nChannels / 2
+        var nSamplesForOutputBuffer = nRequiredFrames * nChannels
+        var flatFloatBuffer = FloatArray(nSamplesForOutputBuffer)
 
-        var needMoreSamples = true
-        while (needMoreSamples && !_sampleExtractor!!.finished) {
-            var byteBuffer = _sampleExtractor!!.decode()
-            if (byteBuffer == null) {
-                break
-            }
+        _lizard!!.getFrames(nRequiredFrames, flatFloatBuffer)
 
-            needMoreSamples = _stretchy!!.addSourceSamples(byteBuffer)
+        var numSamplesForOutputBuffer = nRequiredFrames * _lizard!!.channelCount()
+        var numBytesForOutputBuffer = numSamplesForOutputBuffer * 2     // 2 bytes per short sample
+        var outputByteBuffer =
+            ByteBuffer.allocateDirect(numBytesForOutputBuffer).order(ByteOrder.nativeOrder())
+
+        var outputShortBuffer = outputByteBuffer.asShortBuffer()
+        for (i in 0 until numSamplesForOutputBuffer) {
+            outputShortBuffer.put(normToShort(flatFloatBuffer[i]))
         }
 
-        // Grab the stretched output and write it to the audiotrack
-        val (numOutputFrames, outputBuffer) = _stretchy!!.getStretchedFrames()
-
-
-        // if numOutputFrames > ignoreFrames
-        //     ignoreFrames goes to zero
-        //     we write the LAST (numOutputFrames - ignoreFrames)
-        // if numOutputFrames <= ignoreFrames
-        //     ignoreFrames -= numOutputFrames
-        //     skip the write call
-
-        writeAudioFrames(outputBuffer, numOutputFrames)
+        writeAudioFrames(outputByteBuffer, nRequiredFrames)
     }
 
     private fun writeAudioFrames(buffer: ByteBuffer, numFrames: Int) {
         if (numFrames > 0) {
             _numOutputFramesQueued += numFrames
-            var numBytes =
-                numFrames * _sampleExtractor!!.channelCount * 2     // 2 bytes per short sample
+            val numSamples = numFrames * _lizard!!.channelCount()
+            var numBytes = numSamples * 2     // 2 bytes per short sample
             _audioTrack!!.write(buffer, numBytes, AudioTrack.WRITE_BLOCKING)
         }
+    }
+
+    private fun normToShort(n: Float): Short {
+        var n = n
+        if (n < -1) n = -1f else if (n > 1) n = 1f
+        var f = (n * 32767.0f).toInt()
+        return f.coerceIn(-32768, 32767).toShort()
     }
 
     private fun handlePossibleSpeedChange() {
         var speedScalar = _speedScalarUpdate.getAndSet(null)
         if (speedScalar != null) {
-            _stretchy!!.setSpeed(speedScalar)
+
             _speedScalar = speedScalar
-
-            //                            var framesQueuedButNotPresented =
-//                                _numOutputFramesQueued - _audioTrack!!.playbackHeadPosition
-//                            framesQueuedButNotPresented.toDouble() / _sampleExtractor!!.sampleRate.toDouble()
-//                            private var _outputIndexAnchor = 0
-//                            private var _inputSecondsAnchor = 0.0
-
-            // the position in the OUTPUT where the time-changed data started playing  (a sample-index integer)
-            // so we want the total number of samples we've already queued, plus the latency
-            _outputIndexAnchor = _numOutputFramesQueued// + _stretchy!!.startDelay()
-
-
-            //   the position in the INPUT where the time-changed data started, and (seconds, float value)
-            _inputSecondsAnchor = _sampleExtractor!!.sampleTime()
-
-
-            Log.d("LIZARD", "SETTING isa ${_inputSecondsAnchor} oia ${_outputIndexAnchor}")
-
-
-
-//            Log.d(
-//                "LIZARD",
-//                "Setting speed to " + speedScalar + ", latency=" + _stretchy!!.derp()
-//            )
+            _lizard!!.handleSpeedChange(speedScalar)
 
 
         }
@@ -208,8 +155,7 @@ class SongPlayer {
             _audioTrack!!.flush()
             _numOutputFramesQueued = 0      // the head position is reset by flush()
 
-            _stretchy!!.reset()
-            _sampleExtractor!!.seekTo(seekToPos)
+            _lizard!!.seekTo(seekToPos)
         }
     }
 
@@ -219,30 +165,24 @@ class SongPlayer {
         _thread = Thread(object : Runnable {
             var startMs: Long = 0
             override fun run() {
-                _sawInputEOS = false
-                _sawOutputEOS = false
                 _numOutputFramesQueued = 0
 
                 var audioTrack = _audioTrack!!
                 try {
 
                     // do some seeking as a demo
-                    if (startFrom > 0.0f)
-                    {
-                        _sampleExtractor!!.seekTo(startFrom)
-                    }
+//                    if (startFrom > 0.0f) {
+//                        _lizard!!.seekTo(startFrom)
+//                    }
 
-                    // Get the first chunks of audio ready
-                    _outputIndexAnchor =
-                        _stretchy!!.preferredStartPad() * _sampleExtractor!!.channelCount
 //                    queueSilentPaddingFrames(_outputIndexAnchor)
 
                     // Apply any speed changes that have happened before we start playing
                     handlePossibleSpeedChange()
 
-                    decodeAndQueueSomeAudio()
-                    decodeAndQueueSomeAudio()
-                    decodeAndQueueSomeAudio()
+//                    decodeAndQueueSomeAudio()
+//                    decodeAndQueueSomeAudio()
+//                    decodeAndQueueSomeAudio()
 
 //                    _stretchy!!.derp()
 
@@ -252,10 +192,10 @@ class SongPlayer {
                     audioTrack.play()
 
 //                    while (!sawOutputEOS && noOutputCounter < noOutputCounterLimit && !_doStop) {
-                    while (!_sawOutputEOS && !_doStop) {
+                    while (!_lizard!!.sawOutputEOS() && !_doStop) {
 
                         // Handle if a seek was requested
-                        handlePossibleSeek()
+//                        handlePossibleSeek()
 
                         // Apply any speed changes that are happening during playback
                         handlePossibleSpeedChange()
@@ -269,14 +209,13 @@ class SongPlayer {
                 audioTrack.pause()
                 audioTrack.flush()
 
-                _stretchy!!.release()
-                _stretchy = null
+                _lizard!!.release()
+                _lizard = null
 
                 _audioTrack!!.release()
                 _audioTrack = null
 
-                _sampleExtractor!!.release()
-                _sampleExtractor = null
+
             }
         })
 

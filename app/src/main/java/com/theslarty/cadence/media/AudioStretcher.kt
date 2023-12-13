@@ -97,7 +97,7 @@ class AudioStretcher(sampleRate: Int, channelCount: Int, stretch: Double) {
         _ignoreSamples = _rubber.startDelay
     }
 
-    fun getStretchedFrames(): Pair<Int, ByteBuffer> {
+    fun getStretchedFrames(): Pair<Int, Array<FloatArray>> {
 
         var framesToWrite = _rubber.available()
 
@@ -107,26 +107,10 @@ class AudioStretcher(sampleRate: Int, channelCount: Int, stretch: Double) {
 
         _rubber.retrieve(outputFloatBuffer)
 
-        var numSamplesForOutputBuffer = framesToWrite * _channelCount
-        var numBytesForOutputBuffer = numSamplesForOutputBuffer * 2     // 2 bytes per short sample
-        var outputBuffer =
-            ByteBuffer.allocateDirect(numBytesForOutputBuffer).order(ByteOrder.nativeOrder())
 
-        var outputShortBuffer = outputBuffer.asShortBuffer()
-        for (i in 0 until framesToWrite) {
-            for (c in 0 until _channelCount) {
-                outputShortBuffer.put(normToShort(outputFloatBuffer[c][i]))
-            }
-        }
 
-        return Pair(framesToWrite, outputBuffer)
+        return Pair(framesToWrite, outputFloatBuffer)
     }
 
-    private fun normToShort(n: Float): Short {
-        var n = n
-        if (n < -1) n = -1f else if (n > 1) n = 1f
-        var f = (n * 32767.0f).toInt()
-        return f.coerceIn(-32768, 32767).toShort()
-    }
 
 }
