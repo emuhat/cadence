@@ -10,14 +10,13 @@ import java.util.concurrent.CyclicBarrier
 
 
 class Metronome {
-    var _sampleRate = 8000
+    var _sampleRate = 44100
     var _generatedTickSnd: ByteArray? = null
     var _ifreq = 800
-    var _playThread: Thread? = null
     var _bStop = false
     var _audioTrack: AudioTrack? = null
-    val _nTickSamples = 600
-    val _nSilenceSamples = 600
+    val _nTickSamples = 3000
+    val _nSilenceSamples = 3000
     var _generatedSilenceSnd: ByteArray? = null
     var _bpm = 150.0f
 
