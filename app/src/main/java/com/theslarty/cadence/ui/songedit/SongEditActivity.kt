@@ -10,6 +10,7 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -55,6 +56,9 @@ class SongEditActivity : AppCompatActivity() {
     private lateinit var _startOffsetPlayButton: Button
     private lateinit var _startOffsetTickButton: Button
     private lateinit var _statusButtonGroup: MaterialButtonToggleGroup
+
+    private lateinit var _playLogThing: EditText
+    private var _playLog = ""
 
     private lateinit var _stepIncrementLabel: TextView
     private var _startFromSec = 0.0f
@@ -107,6 +111,11 @@ class SongEditActivity : AppCompatActivity() {
         _trackLoudnessText = findViewById<TextView>(R.id.track_loudness_text)
         _playSpeedText = findViewById<TextView>(R.id.playback_speed)
         _data_extractor_spinner = findViewById<ProgressBar>(R.id.data_extractor_spinner)
+
+        _playLogThing = findViewById<EditText>(R.id.play_log_thing)
+        addLogLine("one")
+        addLogLine("two")
+        addLogLine("three")
 
         _statusButtonGroup = findViewById<MaterialButtonToggleGroup>(R.id.status_button_group)
         _statusButtonGroup.setSingleSelection(true)
@@ -365,6 +374,11 @@ class SongEditActivity : AppCompatActivity() {
                 if (currentVisibility) android.view.View.GONE else android.view.View.VISIBLE
         })
         return GroupBox(button, layout)
+    }
+
+    private fun addLogLine(line: String){
+        _playLog = _playLog + line + "\n"
+        _playLogThing.setText(_playLog)
     }
 
     private fun startDataExtraction(needBPM: Boolean, needTrackGain: Boolean) {

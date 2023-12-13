@@ -14,14 +14,13 @@ class AudioStretcher(sampleRate: Int, channelCount: Int, stretch: Double) {
     private var _ignoreSamples = 0
 
     init {
-        _rubber =
-            RubberBandStretcher(
-                _sampleRate,
-                _channelCount,
-                RubberBandStretcher.OptionProcessRealTime or RubberBandStretcher.OptionTransientsCrisp,
-                _stretch,
-                1.0
-            )
+        _rubber = RubberBandStretcher(
+            _sampleRate,
+            _channelCount,
+            RubberBandStretcher.OptionProcessRealTime or RubberBandStretcher.OptionTransientsCrisp or RubberBandStretcher.OptionThreadingNever,
+            _stretch,
+            1.0
+        )
 
         _ignoreSamples = _rubber.startDelay
     }
@@ -110,8 +109,8 @@ class AudioStretcher(sampleRate: Int, channelCount: Int, stretch: Double) {
 
         var numSamplesForOutputBuffer = framesToWrite * _channelCount
         var numBytesForOutputBuffer = numSamplesForOutputBuffer * 2     // 2 bytes per short sample
-        var outputBuffer = ByteBuffer.allocateDirect(numBytesForOutputBuffer)
-            .order(ByteOrder.nativeOrder())
+        var outputBuffer =
+            ByteBuffer.allocateDirect(numBytesForOutputBuffer).order(ByteOrder.nativeOrder())
 
         var outputShortBuffer = outputBuffer.asShortBuffer()
         for (i in 0 until framesToWrite) {

@@ -192,7 +192,8 @@ class DBHelper(
     }
 
     fun getTrackLoudnessForSong(song: Song): Float? {
-        val query = "SELECT $COLUMN_SONG_TRACK_LOUDNESS from $TABLE_SONGS WHERE $COLUMN_ID =" + song.id
+        val query =
+            "SELECT $COLUMN_SONG_TRACK_LOUDNESS from $TABLE_SONGS WHERE $COLUMN_ID =" + song.id
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)
 
@@ -203,7 +204,8 @@ class DBHelper(
     }
 
     fun getStartOffsetForSong(song: Song): Float {
-        val query = "SELECT $COLUMN_SONG_OFFSET_START from $TABLE_SONGS WHERE $COLUMN_ID =" + song.id
+        val query =
+            "SELECT $COLUMN_SONG_OFFSET_START from $TABLE_SONGS WHERE $COLUMN_ID =" + song.id
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)
 

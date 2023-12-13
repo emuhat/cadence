@@ -241,8 +241,12 @@ class SongPlayer {
                     handlePossibleSpeedChange()
 
                     decodeAndQueueSomeAudio()
+                    decodeAndQueueSomeAudio()
+                    decodeAndQueueSomeAudio()
 
 //                    _stretchy!!.derp()
+
+//                    Thread.sleep(2000)
 
                     barrier.await()
                     audioTrack.play()

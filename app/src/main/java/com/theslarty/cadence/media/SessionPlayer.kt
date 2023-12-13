@@ -136,15 +136,18 @@ class SessionPlayer {
             return
         }
 
-        var session = _session!!
-        if (session.song != null) {
-            Log.d("LIZARD", " STOP song == " + session.song!!.title)
-            _decoder.stop()
-        }
-        if (session.bpm != null) {
-            Log.d("LIZARD", " STOP bpm == " + session.bpm!!)
-            _metronome.stop()
-        }
+        _decoder.stop()
+        _metronome.stop()
+
+//        var session = _session!!
+//        if (session.song != null) {
+//            Log.d("LIZARD", " STOP song == " + session.song!!.title)
+//            _decoder.stop()
+//        }
+//        if (session.bpm != null) {
+//            Log.d("LIZARD", " STOP bpm == " + session.bpm!!)
+//            _metronome.stop()
+//        }
 
         _session = null
     }
