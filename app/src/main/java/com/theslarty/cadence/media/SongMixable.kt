@@ -12,14 +12,12 @@ import android.util.Log
 //}
 
 
-class SongMixable(source: String) {
+class SongMixable(source: String) : Mixable {
 
     private var _stretchy: AudioStretcher? = null
 
     private var _outputIndexAnchor = 0
     private var _inputSecondsAnchor = 0.0
-
-    var _sawOutputEOS = false
 
     private var _sampleExtractor: SampleExtractor? = null
 
@@ -42,16 +40,12 @@ class SongMixable(source: String) {
             _stretchy!!.preferredStartPad() * _sampleExtractor!!.channelCount
     }
 
-    fun sampleRate(): Int {
+    override fun sampleRate(): Int {
         return _sampleExtractor!!.sampleRate
     }
 
-    fun channelCount(): Int {
+    override fun channelCount(): Int {
         return _sampleExtractor!!.channelCount
-    }
-
-    fun sawOutputEOS(): Boolean {
-        return _sawOutputEOS
     }
 
     private fun sourceTimestampToAudioTrackPosition(timestamp: Double): Int {
@@ -71,12 +65,12 @@ class SongMixable(source: String) {
         return ret
     }
 
-    fun seekTo(seekToPos: Float) {
+    override fun seekTo(seekToPos: Float) {
         _stretchy!!.reset()
         _sampleExtractor!!.seekTo(seekToPos)
     }
 
-    fun handleSpeedChange(speedScalar: Float) {
+    override fun handleSpeedChange(speedScalar: Float) {
         _stretchy!!.setSpeed(speedScalar)
 
         _speedScalar = speedScalar
@@ -129,7 +123,7 @@ class SongMixable(source: String) {
     }
 
 
-    fun getFrames(nRequiredFrames: Int, flatFloatBuffer: FloatArray): Boolean {
+    override fun getFrames(nRequiredFrames: Int, flatFloatBuffer: FloatArray): Boolean {
 
         // TODO deal with ignored frames here too
 
@@ -176,7 +170,7 @@ class SongMixable(source: String) {
     }
 
 
-    fun release() {
+    override fun release() {
         _stretchy!!.release()
         _stretchy = null
 

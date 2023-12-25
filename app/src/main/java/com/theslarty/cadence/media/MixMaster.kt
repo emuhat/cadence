@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicReference
 class MixMaster {
     private lateinit var _thread: Thread
     private var _audioTrack: AudioTrack? = null
-    private var _lizard: SongMixable? = null
+    private var _lizard: Mixable? = null
     private var _numOutputFramesQueued = 0
     private var _source: String? = null
 
@@ -101,13 +101,13 @@ class MixMaster {
         _speedScalarUpdate.set(speedScalar)
     }
 
-    private fun decodeAndQueueSomeAudio() {
+    private fun decodeAndQueueSomeAudio(): Boolean {
         val nChannels = _lizard!!.channelCount()
         val nRequiredFrames = _bufferSize / nChannels / 2
         var nSamplesForOutputBuffer = nRequiredFrames * nChannels
         var flatFloatBuffer = FloatArray(nSamplesForOutputBuffer)
 
-        _lizard!!.getFrames(nRequiredFrames, flatFloatBuffer)
+        val finished = _lizard!!.getFrames(nRequiredFrames, flatFloatBuffer)
 
         var numSamplesForOutputBuffer = nRequiredFrames * _lizard!!.channelCount()
         var numBytesForOutputBuffer = numSamplesForOutputBuffer * 2     // 2 bytes per short sample
@@ -120,6 +120,8 @@ class MixMaster {
         }
 
         writeAudioFrames(outputByteBuffer, nRequiredFrames)
+
+        return finished
     }
 
     private fun writeAudioFrames(buffer: ByteBuffer, numFrames: Int) {
@@ -144,8 +146,6 @@ class MixMaster {
 
             _speedScalar = speedScalar
             _lizard!!.handleSpeedChange(speedScalar)
-
-
         }
     }
 
@@ -192,7 +192,8 @@ class MixMaster {
                     audioTrack.play()
 
 //                    while (!sawOutputEOS && noOutputCounter < noOutputCounterLimit && !_doStop) {
-                    while (!_lizard!!.sawOutputEOS() && !_doStop) {
+                    var finished = false
+                    while (!_doStop) {
 
                         // Handle if a seek was requested
 //                        handlePossibleSeek()
@@ -200,10 +201,17 @@ class MixMaster {
                         // Apply any speed changes that are happening during playback
                         handlePossibleSpeedChange()
 
-                        decodeAndQueueSomeAudio()
+                        finished = decodeAndQueueSomeAudio()
+                        if (finished) {
+                            break
+                        }
                     }
+
+                    Log.d("LIZARD", "Out of loop -- finished:$finished _doStop:$_doStop")
                 } catch (e: InterruptedException) {
                     // fall through to below, which just stops
+
+                    Log.d("LIZARD", "Exception!!!!")
                 }
 
                 audioTrack.pause()
@@ -214,8 +222,6 @@ class MixMaster {
 
                 _audioTrack!!.release()
                 _audioTrack = null
-
-
             }
         })
 
