@@ -6,6 +6,7 @@ import android.media.AudioTrack
 import android.util.Log
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.FloatBuffer
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.atomic.AtomicReference
 
@@ -15,6 +16,9 @@ class MixMaster {
     private var _lizard: Mixable? = null
     private var _numOutputFramesQueued = 0
     private var _source: String? = null
+
+    private val _nFramesRequired = 2048
+    private var _flatFloatArray: FloatArray? = null
 
     private var _speedScalarUpdate = AtomicReference<Float?>(null)
     private var _speedScalar = 1.0f
@@ -44,6 +48,11 @@ class MixMaster {
             _bufferSize,
             AudioTrack.MODE_STREAM
         )
+
+        val nChannels = _lizard!!.channelCount()
+        val nRequiredFrames = 2048 //_bufferSize / nChannels / 2
+        var nSamplesForOutputBuffer = nRequiredFrames * nChannels
+        _flatFloatArray = FloatArray(nSamplesForOutputBuffer)
 
         Log.d("LIZARD", "Calling setPlaybackPositionUpdateListener")
 
@@ -102,24 +111,22 @@ class MixMaster {
     }
 
     private fun decodeAndQueueSomeAudio(): Boolean {
-        val nChannels = _lizard!!.channelCount()
-        val nRequiredFrames = _bufferSize / nChannels / 2
-        var nSamplesForOutputBuffer = nRequiredFrames * nChannels
-        var flatFloatBuffer = FloatArray(nSamplesForOutputBuffer)
+        var floaties = _flatFloatArray!!
+        floaties.fill(0.0f)
 
-        val finished = _lizard!!.getFrames(nRequiredFrames, flatFloatBuffer)
+        val finished = _lizard!!.getFrames(floaties, _nFramesRequired)
 
-        var numSamplesForOutputBuffer = nRequiredFrames * _lizard!!.channelCount()
+        var numSamplesForOutputBuffer = _nFramesRequired * _lizard!!.channelCount()
         var numBytesForOutputBuffer = numSamplesForOutputBuffer * 2     // 2 bytes per short sample
         var outputByteBuffer =
             ByteBuffer.allocateDirect(numBytesForOutputBuffer).order(ByteOrder.nativeOrder())
 
         var outputShortBuffer = outputByteBuffer.asShortBuffer()
         for (i in 0 until numSamplesForOutputBuffer) {
-            outputShortBuffer.put(normToShort(flatFloatBuffer[i]))
+            outputShortBuffer.put(normToShort(floaties[i]))
         }
 
-        writeAudioFrames(outputByteBuffer, nRequiredFrames)
+        writeAudioFrames(outputByteBuffer, _nFramesRequired)
 
         return finished
     }

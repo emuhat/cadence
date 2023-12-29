@@ -4,7 +4,8 @@ import com.theslarty.cadence.types.Settings
 
 interface Mixable {
 
-    fun getFrames(nRequiredFrames: Int, flatFloatBuffer: FloatArray): Boolean
+    //fun getFrames(nRequiredFrames: Int, flatFloatBuffer: FloatArray): Boolean
+    fun getFrames(flatFloatBuffer: FloatArray, nRequiredFrames: Int) : Boolean
 
     fun channelCount(): Int
 

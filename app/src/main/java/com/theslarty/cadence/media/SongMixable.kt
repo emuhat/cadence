@@ -123,14 +123,11 @@ class SongMixable(source: String) : Mixable {
     }
 
 
-    override fun getFrames(nRequiredFrames: Int, flatFloatBuffer: FloatArray): Boolean {
+    //    override fun getFrames(nRequiredFrames: Int, flatFloatBuffer: FloatArray): Boolean {
+    override fun getFrames(flatFloatBuffer: FloatArray, nRequiredFrames: Int): Boolean {
+        val nChannels = _sampleExtractor!!.channelCount
 
         // TODO deal with ignored frames here too
-
-//        val nRequiredFrames = 153
-        val nChannels = _sampleExtractor!!.channelCount
-//        var nSamplesForOutputBuffer = nRequiredFrames * nChannels
-//        var flatFloatBuffer = FloatArray(nSamplesForOutputBuffer)
 
         var nDumpedFramesSoFar = 0
         var finished = false
@@ -158,7 +155,7 @@ class SongMixable(source: String) : Mixable {
                 for (c in 0 until nChannels) {
                     val sample = _stretchedFrames[c][readFrameIndex]
                     // this is also where we apply gain/fade...
-                    flatFloatBuffer[writeIndex++] = sample
+                    flatFloatBuffer[writeIndex++] += sample
                 }
             }
 
@@ -167,6 +164,7 @@ class SongMixable(source: String) : Mixable {
         }
 
         return finished
+//        return Pair(nRequiredFrames, flatFloatBuffer)
     }
 
 
