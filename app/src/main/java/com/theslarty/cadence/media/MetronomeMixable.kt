@@ -1,5 +1,7 @@
 package com.theslarty.cadence.media
 
+import android.util.Log
+
 class MetronomeMixable : Mixable {
 
     private var _sampleRate = 44100
@@ -28,6 +30,8 @@ class MetronomeMixable : Mixable {
         _writingWhat = What.TICK
         _nSourceFramesLeftToWrite = _generatedTickMonoSamples.size
         _tickReadSampleIndex = 0
+
+        Log.d("LIZARD", "Starting with TICK, with $_nSourceFramesLeftToWrite frames")
     }
 
     override fun channelCount(): Int {
@@ -49,14 +53,14 @@ class MetronomeMixable : Mixable {
     override fun seekTo(pos: Float) {}
 
     fun genTick() {
-        val nTickFrames = 6400
+        val nTickFrames = 3603
 
         // We're generating a single sample for ALL channels, so here, samples == frames
         _generatedTickMonoSamples = FloatArray(nTickFrames)
 
         // gen sine wave
         for (i in 0 until _generatedTickMonoSamples.size) {
-            val sample = Math.sin(2 * Math.PI * i / (_sampleRate / _ifreq)).toFloat()
+            val sample = (Math.sin(2 * Math.PI * i / (_sampleRate / _ifreq)) * 0.8f).toFloat()
             _generatedTickMonoSamples[i] = sample
         }
     }
@@ -67,6 +71,10 @@ class MetronomeMixable : Mixable {
         var nDestFramesStillNeeded = nRequiredFrames
         var writeSampleIndex = 0
 
+        // 1:  2048+1952
+        // 2:  480+1952
+
+        Log.d("LIZARD", "   --> GETFRAMES $nRequiredFrames")
         while (nDestFramesStillNeeded > 0) {
 
             // We're writing ticks!!!
@@ -77,6 +85,7 @@ class MetronomeMixable : Mixable {
                     Math.min(nDestFramesStillNeeded, _nSourceFramesLeftToWrite)
                 val switchModesAfterWrite = (_nSourceFramesLeftToWrite <= nDestFramesStillNeeded)
 
+//                Log.d("LIZARD", "     [Tick] _nSourceFramesLeftToWrite=$_nSourceFramesLeftToWrite, nDestFramesStillNeeded=$nDestFramesStillNeeded, nFramesToWriteThisIteration=$nFramesToWriteThisIteration")
                 for (i in 0 until nFramesToWriteThisIteration) {
 
                     // Using the same tick sample for ALL channels
@@ -88,14 +97,17 @@ class MetronomeMixable : Mixable {
                     _tickReadSampleIndex++  // move to the next tick sample
                 }
 
+                nDestFramesStillNeeded -= nFramesToWriteThisIteration
+                _nSourceFramesLeftToWrite -= nFramesToWriteThisIteration
+
                 // If we exhausted the tick frames on this pass, then switch modes
                 if (switchModesAfterWrite) {
                     _writingWhat = What.SILENCE
                     _nSourceFramesLeftToWrite = _nSilenceFrames
+
+//                    Log.d("LIZARD", "Switching to SILENCE, with $_nSourceFramesLeftToWrite source frames left to write")
                 }
 
-                nDestFramesStillNeeded -= nFramesToWriteThisIteration
-                _nSourceFramesLeftToWrite -= nFramesToWriteThisIteration
                 continue
             }
 
@@ -111,15 +123,20 @@ class MetronomeMixable : Mixable {
                 val nSamplesToWrite = nFramesToWriteThisIteration * nChannels
                 writeSampleIndex += nSamplesToWrite
 
+//                Log.d("LIZARD", "     [Slnc] _nSourceFramesLeftToWrite=$_nSourceFramesLeftToWrite, nDestFramesStillNeeded=$nDestFramesStillNeeded, nFramesToWriteThisIteration=$nFramesToWriteThisIteration")
+
+                nDestFramesStillNeeded -= nFramesToWriteThisIteration
+                _nSourceFramesLeftToWrite -= nFramesToWriteThisIteration
+
                 // If we exhausted the silence frames on this pass, then switch modes
                 if (switchModesAfterWrite) {
                     _writingWhat = What.TICK
                     _nSourceFramesLeftToWrite = _generatedTickMonoSamples.size
                     _tickReadSampleIndex = 0
+
+//                    Log.d("LIZARD", "Switching to TICK, with $_nSourceFramesLeftToWrite source frames left to write")
                 }
 
-                nDestFramesStillNeeded -= nFramesToWriteThisIteration
-                _nSourceFramesLeftToWrite -= nFramesToWriteThisIteration
                 continue
             }
         }

@@ -125,6 +125,7 @@ class SongMixable(source: String) : Mixable {
 
     //    override fun getFrames(nRequiredFrames: Int, flatFloatBuffer: FloatArray): Boolean {
     override fun getFrames(flatFloatBuffer: FloatArray, nRequiredFrames: Int): Boolean {
+
         val nChannels = _sampleExtractor!!.channelCount
 
         // TODO deal with ignored frames here too
