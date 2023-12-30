@@ -6,14 +6,14 @@ import android.media.AudioTrack
 import android.util.Log
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.nio.FloatBuffer
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.atomic.AtomicReference
 
 class MixMaster {
     private lateinit var _thread: Thread
     private var _audioTrack: AudioTrack? = null
-    private var _lizard: Mixable? = null
+    private var _trackLizard: Mixable? = null
+    private var _metroLizard: Mixable? = null
     private var _numOutputFramesQueued = 0
     private var _source: String? = null
 
@@ -32,25 +32,25 @@ class MixMaster {
 
     fun play(source: String?, startFrom: Float, barrier: CyclicBarrier) {
 
-//        _lizard = SongMixable(source!!)
-        _lizard = MetronomeMixable()
+        _trackLizard = SongMixable(source!!)
+        _metroLizard = MetronomeMixable()
 
         _bufferSize = AudioTrack.getMinBufferSize(
-            _lizard!!.sampleRate(),
+            _trackLizard!!.sampleRate(),
             AudioFormat.CHANNEL_OUT_STEREO,
             AudioFormat.ENCODING_PCM_16BIT
         )
 
         _audioTrack = AudioTrack(
             AudioManager.STREAM_MUSIC,
-            _lizard!!.sampleRate(),
+            _trackLizard!!.sampleRate(),
             AudioFormat.CHANNEL_OUT_STEREO,
             AudioFormat.ENCODING_PCM_16BIT,
             _bufferSize,
             AudioTrack.MODE_STREAM
         )
 
-        val nChannels = _lizard!!.channelCount()
+        val nChannels = _trackLizard!!.channelCount()
         val nRequiredFrames = 2048 //_bufferSize / nChannels / 2
         var nSamplesForOutputBuffer = nRequiredFrames * nChannels
         _flatFloatArray = FloatArray(nSamplesForOutputBuffer)
@@ -115,9 +115,10 @@ class MixMaster {
         var floaties = _flatFloatArray!!
         floaties.fill(0.0f)
 
-        val finished = _lizard!!.getFrames(floaties, _nFramesRequired)
+        val finished = _trackLizard!!.getFrames(floaties, _nFramesRequired)
+        _metroLizard!!.getFrames(floaties, _nFramesRequired)
 
-        var numSamplesForOutputBuffer = _nFramesRequired * _lizard!!.channelCount()
+        var numSamplesForOutputBuffer = _nFramesRequired * _trackLizard!!.channelCount()
         var numBytesForOutputBuffer = numSamplesForOutputBuffer * 2     // 2 bytes per short sample
         var outputByteBuffer =
             ByteBuffer.allocateDirect(numBytesForOutputBuffer).order(ByteOrder.nativeOrder())
@@ -137,7 +138,7 @@ class MixMaster {
     private fun writeAudioFrames(buffer: ByteBuffer, numFrames: Int) {
         if (numFrames > 0) {
             _numOutputFramesQueued += numFrames
-            val numSamples = numFrames * _lizard!!.channelCount()
+            val numSamples = numFrames * _trackLizard!!.channelCount()
             var numBytes = numSamples * 2     // 2 bytes per short sample
             _audioTrack!!.write(buffer, numBytes, AudioTrack.WRITE_BLOCKING)
         }
@@ -155,7 +156,7 @@ class MixMaster {
         if (speedScalar != null) {
 
             _speedScalar = speedScalar
-            _lizard!!.handleSpeedChange(speedScalar)
+            _trackLizard!!.handleSpeedChange(speedScalar)
         }
     }
 
@@ -165,7 +166,7 @@ class MixMaster {
             _audioTrack!!.flush()
             _numOutputFramesQueued = 0      // the head position is reset by flush()
 
-            _lizard!!.seekTo(seekToPos)
+            _trackLizard!!.seekTo(seekToPos)
         }
     }
 
@@ -227,8 +228,11 @@ class MixMaster {
                 audioTrack.pause()
                 audioTrack.flush()
 
-                _lizard!!.release()
-                _lizard = null
+                _trackLizard!!.release()
+                _trackLizard = null
+                
+                _metroLizard!!.release()
+                _metroLizard = null
 
                 _audioTrack!!.release()
                 _audioTrack = null

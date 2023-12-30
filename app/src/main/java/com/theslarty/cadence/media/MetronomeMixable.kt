@@ -83,7 +83,7 @@ class MetronomeMixable : Mixable {
                     val tickSample = _generatedTickMonoSamples[_tickReadSampleIndex]
 
                     for (c in 0 until nChannels) {
-                        flatFloatBuffer[writeSampleIndex++] = tickSample
+                        flatFloatBuffer[writeSampleIndex++] += tickSample
                     }
                     _tickReadSampleIndex++  // move to the next tick sample
                 }
