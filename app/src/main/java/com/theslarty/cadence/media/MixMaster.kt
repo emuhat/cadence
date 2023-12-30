@@ -32,7 +32,8 @@ class MixMaster {
 
     fun play(source: String?, startFrom: Float, barrier: CyclicBarrier) {
 
-        _lizard = SongMixable(source!!)
+//        _lizard = SongMixable(source!!)
+        _lizard = MetronomeMixable()
 
         _bufferSize = AudioTrack.getMinBufferSize(
             _lizard!!.sampleRate(),
@@ -122,6 +123,8 @@ class MixMaster {
             ByteBuffer.allocateDirect(numBytesForOutputBuffer).order(ByteOrder.nativeOrder())
 
         var outputShortBuffer = outputByteBuffer.asShortBuffer()
+
+        // TODO Do overall gain control here
         for (i in 0 until numSamplesForOutputBuffer) {
             outputShortBuffer.put(normToShort(floaties[i]))
         }
