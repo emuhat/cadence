@@ -9,6 +9,7 @@ class MetronomeMixable : Mixable {
     private var _ifreq = 800
     private lateinit var _generatedTickMonoSamples: FloatArray
 
+    private val _nTickFrames = 3603
     private var _nSilenceFrames = 0
     private var _bpm = 150.0f
 
@@ -49,14 +50,22 @@ class MetronomeMixable : Mixable {
         computeNumSilenceFramesForBPM()
     }
 
+    private fun computeNumSilenceFramesForBPM() {
+
+        val nFramesInMinute = _sampleRate * 60
+
+        val nFramesInBeat = (nFramesInMinute.toFloat() / _bpm).toInt()
+
+        _nSilenceFrames = nFramesInBeat - _nTickFrames
+    }
+
     // noop
     override fun seekTo(pos: Float) {}
 
     fun genTick() {
-        val nTickFrames = 3603
 
         // We're generating a single sample for ALL channels, so here, samples == frames
-        _generatedTickMonoSamples = FloatArray(nTickFrames)
+        _generatedTickMonoSamples = FloatArray(_nTickFrames)
 
         // gen sine wave
         for (i in 0 until _generatedTickMonoSamples.size) {
@@ -142,9 +151,5 @@ class MetronomeMixable : Mixable {
         }
 
         return false    // never finished
-    }
-
-    private fun computeNumSilenceFramesForBPM() {
-        _nSilenceFrames = 20000
     }
 }
