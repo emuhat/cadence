@@ -22,7 +22,6 @@ class SessionPlayer {
         var onStateChanged: ((State) -> Unit)? = null
     }
 
-    var _metronome: Metronome
     var _decoder = MixMaster()
 
     private var _playerThreadHandler: PlayerThreadHandler
@@ -137,7 +136,6 @@ class SessionPlayer {
         }
 
         _decoder.stop()
-        _metronome.stop()
 
 //        var session = _session!!
 //        if (session.song != null) {
@@ -171,7 +169,6 @@ class SessionPlayer {
             var song = session.song!!
             var barrier = CyclicBarrier(3)
             _decoder.play(song.filename, song.startFrom, barrier)
-            _metronome.play(barrier)
             barrier.await()
             updateCurStateInThread(State.PLAYING)
         } else if (session.song != null) {
@@ -182,7 +179,6 @@ class SessionPlayer {
             updateCurStateInThread(State.PLAYING)
         } else if (session.bpm != null) {
             var barrier = CyclicBarrier(2)  // really don't need this but whatever for now
-            _metronome.play(barrier)
             barrier.await()
         }
 
@@ -241,8 +237,6 @@ class SessionPlayer {
     constructor(context: Context) {
         Log.d("LIZARD", "primary constructor")
         _context = context
-
-        _metronome = Metronome()
 
         _mainThreadHandler = Handler()
 

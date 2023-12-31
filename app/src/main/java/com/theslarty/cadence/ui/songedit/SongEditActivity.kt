@@ -532,7 +532,6 @@ class SongEditActivity : AppCompatActivity() {
         } else {
             var fixedBPM = bpm.coerceIn(MIN_BPM, MAX_BPM)
             _bpm = fixedBPM
-            DataManager.shared.sessionPlayer._metronome.setBPM(fixedBPM)
             val df = DecimalFormat("#.00")
             _bpmText.text = "BPM: " + df.format(fixedBPM)
 
