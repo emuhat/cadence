@@ -185,10 +185,8 @@ class MixMaster {
         _speedScalarUpdate.set(speedScalar)
     }
 
-    fun setMetronomeBPM(bpm: Float)
-    {
-        if (_metroLizard != null)
-        {
+    fun setMetronomeBPM(bpm: Float) {
+        if (_metroLizard != null) {
             _metroLizard!!.setBPM(bpm)
         }
     }

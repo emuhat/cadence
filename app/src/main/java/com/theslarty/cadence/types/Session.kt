@@ -6,15 +6,13 @@ class Session {
 
     companion object {
 
-        fun fromSong(song: Song) : Session
-        {
+        fun fromSong(song: Song): Session {
             var res = Session()
             res.song = song
             return res
         }
 
-        fun fromSongAndBPM(song: Song, bpm: Float) : Session
-        {
+        fun fromSongAndBPM(song: Song, bpm: Float): Session {
             var res = Session()
             res.song = song
             res.bpm = bpm
