@@ -10,7 +10,6 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.widget.Button
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -52,19 +51,24 @@ class SongEditActivity : AppCompatActivity() {
     private lateinit var _playSpeedText: TextView
     private lateinit var _trackLoudnessText: TextView
 
+    private lateinit var _startOffsetLabel: TextView
     private lateinit var _startOffsetSetButton: Button
     private lateinit var _startOffsetPlayButton: Button
     private lateinit var _startOffsetTickButton: Button
+    private lateinit var _startOffsetStepIncrementLabel: TextView
+    private var _startOffsetValue = 0.0f
+    private var _startOffsetStepIncrement = 0.5f
+
+    private lateinit var _endOffsetLabel: TextView
+    private lateinit var _endOffsetSetButton: Button
+    private lateinit var _endOffsetPlayButton: Button
+    private lateinit var _endOffsetTickButton: Button
+    private lateinit var _endOffsetStepIncrementLabel: TextView
+    private var _endOffsetValue = 0.0f
+    private var _endOffsetStepIncrement = 0.5f
+
     private lateinit var _statusButtonGroup: MaterialButtonToggleGroup
 
-    private lateinit var _playLogThing: EditText
-    private var _playLog = ""
-
-    private lateinit var _stepIncrementLabel: TextView
-    private var _startFromSec = 0.0f
-    private var _stepIncrement = 0.5f
-
-    private lateinit var _startOffsetLabel: TextView
 
     private var _mediaNotifications: SessionPlayer.Notifications? = null
 
@@ -111,11 +115,6 @@ class SongEditActivity : AppCompatActivity() {
         _trackLoudnessText = findViewById<TextView>(R.id.track_loudness_text)
         _playSpeedText = findViewById<TextView>(R.id.playback_speed)
         _data_extractor_spinner = findViewById<ProgressBar>(R.id.data_extractor_spinner)
-
-        _playLogThing = findViewById<EditText>(R.id.play_log_thing)
-        addLogLine("one")
-        addLogLine("two")
-        addLogLine("three")
 
         _statusButtonGroup = findViewById<MaterialButtonToggleGroup>(R.id.status_button_group)
         _statusButtonGroup.setSingleSelection(true)
@@ -172,14 +171,24 @@ class SongEditActivity : AppCompatActivity() {
             }
         })
 
-        var stepPlusButton = findViewById<Button>(R.id.step_inc_plus)
-        stepPlusButton.setOnClickListener(View.OnClickListener {
-            setStepIncrement(_stepIncrement * 2.0f)
+        var startOffsetStepPlusButton = findViewById<Button>(R.id.start_offset_step_inc_plus)
+        startOffsetStepPlusButton.setOnClickListener(View.OnClickListener {
+            setStartOffsetStepIncrement(_startOffsetStepIncrement * 2.0f)
         })
 
-        var stepMinusButton = findViewById<Button>(R.id.step_inc_minus)
-        stepMinusButton.setOnClickListener(View.OnClickListener {
-            setStepIncrement(_stepIncrement * 0.5f)
+        var startOffsetStepMinusButton = findViewById<Button>(R.id.start_offset_step_inc_minus)
+        startOffsetStepMinusButton.setOnClickListener(View.OnClickListener {
+            setStartOffsetStepIncrement(_startOffsetStepIncrement * 0.5f)
+        })
+
+        var endOffsetStepPlusButton = findViewById<Button>(R.id.end_offset_step_inc_plus)
+        endOffsetStepPlusButton.setOnClickListener(View.OnClickListener {
+            setEndOffsetStepIncrement(_endOffsetStepIncrement * 2.0f)
+        })
+
+        var endOffsetStepMinusButton = findViewById<Button>(R.id.end_offset_step_inc_minus)
+        endOffsetStepMinusButton.setOnClickListener(View.OnClickListener {
+            setEndOffsetStepIncrement(_endOffsetStepIncrement * 0.5f)
         })
 
         _songSpeedSlider = findViewById<Slider>(R.id.speed_slider)
@@ -202,47 +211,14 @@ class SongEditActivity : AppCompatActivity() {
 
         _startOffsetTickButton = findViewById<Button>(R.id.start_offset_tick_play)
         _startOffsetTickButton.setOnClickListener(View.OnClickListener {
-//            if (isPlayingFromHere()) {
-//                stopPlaying()
-//                DataManager.shared.sessionPlayer._metronome.stop()
-//            } else {
             stopPlaying()
-            startPlaying(_startFromSec, _bpm)
-//            }
+            startPlaying(_startOffsetValue, _bpm)
         })
 
         _startOffsetPlayButton = findViewById<Button>(R.id.start_offset_play)
         _startOffsetPlayButton.setOnClickListener(View.OnClickListener {
-
             stopPlaying()
-            startPlaying(_startFromSec, null)
-
-//            if (isPlayingFromHere()) {
-//                stopPlaying()
-//            } else {
-//                startPlaying(_startFromSec, null)
-//            }
-
-//            val data = Intent()
-//            data.putExtra("streetkey", "streetname")
-//            data.putExtra("citykey", "cityname")
-//            data.putExtra("homekey", "homename")
-//            setResult(Activity.RESULT_OK, data)
-//            finish()
-
-        })
-
-        val startButton = findViewById<Button>(R.id.start_button)
-        startButton.setOnClickListener(View.OnClickListener {
-//            stopPlaying()
-//            startPlaying(_startFromSlider.value)
-//            DataManager.shared.sessionPlayer._metronome.play()
-        })
-
-        val endButton = findViewById<Button>(R.id.end_button)
-        endButton.setOnClickListener(View.OnClickListener {
-//            DataManager.shared.sessionPlayer._metronome.stop()
-//            stopPlaying()
+            startPlaying(_startOffsetValue, null)
         })
 
         val bpmTapButton = findViewById<Button>(R.id.bpm_tap_button)
@@ -257,21 +233,41 @@ class SongEditActivity : AppCompatActivity() {
 //            startDataExtraction()
         })
 
-        _stepIncrementLabel = findViewById<Button>(R.id.step_inc_amount_text)
-        setStepIncrement(0.5f)
+        _startOffsetStepIncrementLabel =
+            findViewById<Button>(R.id.start_offset_step_inc_amount_text)
+        setStartOffsetStepIncrement(0.5f)
 
         _startOffsetLabel = findViewById<Button>(R.id.start_offset_label)
         setStartOffset(DataManager.shared.db.getStartOffsetForSong(_song), false)
 
         var startOffsetMinusButton = findViewById<Button>(R.id.start_offset_minus)
         startOffsetMinusButton.setOnClickListener(View.OnClickListener {
-            setStartOffset(_startFromSec - _stepIncrement)
+            setStartOffset(_startOffsetValue - _startOffsetStepIncrement)
         })
 
         var startOffsetPlusButton = findViewById<Button>(R.id.start_offset_plus)
         startOffsetPlusButton.setOnClickListener(View.OnClickListener {
-            setStartOffset(_startFromSec + _stepIncrement)
+            setStartOffset(_startOffsetValue + _startOffsetStepIncrement)
         })
+
+        _endOffsetStepIncrementLabel = findViewById<Button>(R.id.end_offset_step_inc_amount_text)
+        setEndOffsetStepIncrement(0.5f)
+
+        _endOffsetLabel = findViewById<Button>(R.id.end_offset_label)
+        setEndOffset(DataManager.shared.db.getEndOffsetForSong(_song), false)
+
+        var endOffsetMinusButton = findViewById<Button>(R.id.end_offset_minus)
+        endOffsetMinusButton.setOnClickListener(View.OnClickListener {
+            setEndOffset(_endOffsetValue - _endOffsetStepIncrement)
+        })
+
+        var endOffsetPlusButton = findViewById<Button>(R.id.end_offset_plus)
+        endOffsetPlusButton.setOnClickListener(View.OnClickListener {
+            setEndOffset(_endOffsetValue + _endOffsetStepIncrement)
+        })
+
+
+
 
         findViewById<Button>(R.id.bpm_minus_button).setOnClickListener(View.OnClickListener {
             if (_bpm != null) {
@@ -376,11 +372,6 @@ class SongEditActivity : AppCompatActivity() {
         return GroupBox(button, layout)
     }
 
-    private fun addLogLine(line: String){
-        _playLog = _playLog + line + "\n"
-        _playLogThing.setText(_playLog)
-    }
-
     private fun startDataExtraction(needBPM: Boolean, needTrackGain: Boolean) {
         if ((!needBPM && !needTrackGain) || _data_extractor != null) {
             return
@@ -477,15 +468,26 @@ class SongEditActivity : AppCompatActivity() {
 //        }
     }
 
-    private fun setStepIncrement(inc: Float) {
-        _stepIncrement = inc.coerceIn(MIN_STEP_INC, MAX_STEP_INC)
-        _stepIncrementLabel.text = "Step Increment: " + _stepIncrement
+    private fun setStartOffsetStepIncrement(inc: Float) {
+        _startOffsetStepIncrement = inc.coerceIn(MIN_STEP_INC, MAX_STEP_INC)
+        _startOffsetStepIncrementLabel.text = "Step Increment: " + _startOffsetStepIncrement
     }
 
     private fun setStartOffset(newStartOffset: Float, updateDB: Boolean = true) {
-        _startFromSec = newStartOffset.coerceIn(0.0f, _song.duration)
-        _startOffsetLabel.text = "Start Offset: " + newStartOffset
-        if (updateDB) DataManager.shared.db.updateStartOffsetForSong(_song, newStartOffset)
+        _startOffsetValue = newStartOffset.coerceIn(0.0f, _song.duration)
+        _startOffsetLabel.text = "Start Offset: " + _startOffsetValue
+        if (updateDB) DataManager.shared.db.updateStartOffsetForSong(_song, _startOffsetValue)
+    }
+
+    private fun setEndOffsetStepIncrement(inc: Float) {
+        _endOffsetStepIncrement = inc.coerceIn(MIN_STEP_INC, MAX_STEP_INC)
+        _endOffsetStepIncrementLabel.text = "Step Increment: " + _endOffsetStepIncrement
+    }
+
+    private fun setEndOffset(newEndOffset: Float, updateDB: Boolean = true) {
+        _endOffsetValue = newEndOffset.coerceIn(0.0f, _song.duration)
+        _endOffsetLabel.text = "End Offset: " + _endOffsetValue
+        if (updateDB) DataManager.shared.db.updateEndOffsetForSong(_song, _endOffsetValue)
     }
 
     private fun formatSongTime(value: Float): String {

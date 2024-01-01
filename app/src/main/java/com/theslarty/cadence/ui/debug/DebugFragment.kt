@@ -187,7 +187,7 @@ class HomeFragment : Fragment() {
         _playLogTextView.text = DataManager.shared.sessionPlayer.playLog.toString()
         _playLogTextView.setMovementMethod(ScrollingMovementMethod())
         _playLogTextView.setHorizontallyScrolling(true)
-        
+
         DataManager.shared.sessionPlayer.playLog.setMessageAddedNotification {
             _playLogTextView.text = DataManager.shared.sessionPlayer.playLog.toString()
         }
