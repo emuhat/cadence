@@ -2,7 +2,7 @@ package com.theslarty.cadence.media
 
 import android.util.Log
 
-class MetronomeMixable : Mixable {
+class MetronomeMixable(bpm: Float?) {
 
     private var _sampleRate = 44100
 
@@ -22,6 +22,11 @@ class MetronomeMixable : Mixable {
     private var _tickReadSampleIndex = 0
 
     init {
+
+        if (bpm != null) {
+            _bpm = bpm
+        }
+
         computeNumSilenceFramesForBPM()
 
         // Can do this up front, because it never changes
@@ -33,19 +38,15 @@ class MetronomeMixable : Mixable {
         _tickReadSampleIndex = 0
     }
 
-    override fun channelCount(): Int {
+    fun channelCount(): Int {
         return 2
     }
 
-    override fun sampleRate(): Int {
+    fun sampleRate(): Int {
         return 44100
     }
 
-    override fun release() {
-    }
-
-    override fun handleSpeedChange(speedScalar: Float) {
-        computeNumSilenceFramesForBPM()
+    fun release() {
     }
 
     private fun computeNumSilenceFramesForBPM() {
@@ -56,9 +57,6 @@ class MetronomeMixable : Mixable {
 
         _nSilenceFrames = nFramesInBeat - _nTickFrames
     }
-
-    // noop
-    override fun seekTo(pos: Float) {}
 
     fun genTick() {
 
@@ -72,7 +70,12 @@ class MetronomeMixable : Mixable {
         }
     }
 
-    override fun getFrames(flatFloatBuffer: FloatArray, nRequiredFrames: Int): Boolean {
+    fun setBPM(newBPM: Float) {
+        _bpm = newBPM
+        computeNumSilenceFramesForBPM()
+    }
+
+    fun getFrames(flatFloatBuffer: FloatArray, nRequiredFrames: Int): Boolean {
 
         val nChannels = channelCount()
         var nDestFramesStillNeeded = nRequiredFrames

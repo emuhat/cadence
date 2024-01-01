@@ -19,10 +19,11 @@ import java.util.concurrent.atomic.AtomicReference
 // ~/Android/Sdk/platform-tools/adb pull /storage/emulated/0/Documents/derp.wav
 
 class MixMaster {
+    private var _dumpWav = false
     private lateinit var _thread: Thread
     private var _audioTrack: AudioTrack? = null
-    private var _trackLizard: Mixable? = null
-    private var _metroLizard: Mixable? = null
+    private var _trackLizard: SongMixable? = null
+    private var _metroLizard: MetronomeMixable? = null
     private var _numOutputFramesQueued = 0
     private var _source: String? = null
 
@@ -43,10 +44,13 @@ class MixMaster {
     private var _numDebugBytes = 0
 
 
-    fun play(source: String?, startFrom: Float, barrier: CyclicBarrier) {
+    fun play(source: String?, startFrom: Float, metronomeBPM: Float?, barrier: CyclicBarrier) {
 
         _trackLizard = SongMixable(source!!)
-        _metroLizard = MetronomeMixable()
+
+        if (metronomeBPM != null) {
+            _metroLizard = MetronomeMixable(metronomeBPM)
+        }
 
         _bufferSize = AudioTrack.getMinBufferSize(
             _trackLizard!!.sampleRate(),
@@ -94,7 +98,9 @@ class MixMaster {
             // First try to stop
             stop()
 
-            openDebugWAVFile()
+            if (_dumpWav) {
+                openDebugWAVFile()
+            }
 
             _source = source
             playback(barrier, startFrom)
@@ -179,12 +185,23 @@ class MixMaster {
         _speedScalarUpdate.set(speedScalar)
     }
 
+    fun setMetronomeBPM(bpm: Float)
+    {
+        if (_metroLizard != null)
+        {
+            _metroLizard!!.setBPM(bpm)
+        }
+    }
+
     private fun decodeAndQueueSomeAudio(): Boolean {
         var floaties = _flatFloatArray!!
         floaties.fill(0.0f)
 
         val finished = _trackLizard!!.getFrames(floaties, _nFramesRequired)
-        _metroLizard!!.getFrames(floaties, _nFramesRequired)
+
+        if (_metroLizard != null) {
+            _metroLizard!!.getFrames(floaties, _nFramesRequired)
+        }
 
         var numSamplesForOutputBuffer = _nFramesRequired * _trackLizard!!.channelCount()
         var numBytesForOutputBuffer = numSamplesForOutputBuffer * 2     // 2 bytes per short sample
@@ -257,9 +274,9 @@ class MixMaster {
                 try {
 
                     // do some seeking as a demo
-//                    if (startFrom > 0.0f) {
-//                        _lizard!!.seekTo(startFrom)
-//                    }
+                    if (startFrom > 0.0f) {
+                        _trackLizard!!.seekTo(startFrom)
+                    }
 
 //                    queueSilentPaddingFrames(_outputIndexAnchor)
 
@@ -306,8 +323,10 @@ class MixMaster {
                 _trackLizard!!.release()
                 _trackLizard = null
 
-                _metroLizard!!.release()
-                _metroLizard = null
+                if (_metroLizard != null) {
+                    _metroLizard!!.release()
+                    _metroLizard = null
+                }
 
                 _audioTrack!!.release()
                 _audioTrack = null

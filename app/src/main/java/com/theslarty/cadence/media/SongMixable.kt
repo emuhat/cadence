@@ -12,7 +12,7 @@ import android.util.Log
 //}
 
 
-class SongMixable(source: String) : Mixable {
+class SongMixable(source: String) {
 
     private var _stretchy: AudioStretcher? = null
 
@@ -40,11 +40,11 @@ class SongMixable(source: String) : Mixable {
             _stretchy!!.preferredStartPad() * _sampleExtractor!!.channelCount
     }
 
-    override fun sampleRate(): Int {
+    fun sampleRate(): Int {
         return _sampleExtractor!!.sampleRate
     }
 
-    override fun channelCount(): Int {
+    fun channelCount(): Int {
         return _sampleExtractor!!.channelCount
     }
 
@@ -65,12 +65,12 @@ class SongMixable(source: String) : Mixable {
         return ret
     }
 
-    override fun seekTo(seekToPos: Float) {
+    fun seekTo(seekToPos: Float) {
         _stretchy!!.reset()
         _sampleExtractor!!.seekTo(seekToPos)
     }
 
-    override fun handleSpeedChange(speedScalar: Float) {
+    fun handleSpeedChange(speedScalar: Float) {
         _stretchy!!.setSpeed(speedScalar)
 
         _speedScalar = speedScalar
@@ -122,9 +122,7 @@ class SongMixable(source: String) : Mixable {
         return _sampleExtractor!!.finished
     }
 
-
-    //    override fun getFrames(nRequiredFrames: Int, flatFloatBuffer: FloatArray): Boolean {
-    override fun getFrames(flatFloatBuffer: FloatArray, nRequiredFrames: Int): Boolean {
+    fun getFrames(flatFloatBuffer: FloatArray, nRequiredFrames: Int): Boolean {
 
         val nChannels = _sampleExtractor!!.channelCount
 
@@ -169,7 +167,7 @@ class SongMixable(source: String) : Mixable {
     }
 
 
-    override fun release() {
+    fun release() {
         _stretchy!!.release()
         _stretchy = null
 

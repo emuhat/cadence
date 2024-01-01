@@ -22,7 +22,7 @@ class SessionPlayer {
         var onStateChanged: ((State) -> Unit)? = null
     }
 
-    var _decoder = MixMaster()
+    var _mixMaster = MixMaster()
 
     private var _playerThreadHandler: PlayerThreadHandler
     private var _playerThread: HandlerThread
@@ -82,9 +82,13 @@ class SessionPlayer {
         }
     }
 
-    fun setSpeed(speedScalar: Float)
+    fun setSpeedScalar(speedScalar: Float) {
+        _mixMaster.setSpeed(speedScalar)
+    }
+
+    fun setMetronomeBPM(bpm: Float)
     {
-        _decoder.setSpeed(speedScalar)
+        _mixMaster.setMetronomeBPM(bpm)
     }
 
     private fun pauseOrResumeInThread() {
@@ -137,7 +141,7 @@ class SessionPlayer {
             return
         }
 
-        _decoder.stop()
+        _mixMaster.stop()
 
 //        var session = _session!!
 //        if (session.song != null) {
@@ -167,22 +171,16 @@ class SessionPlayer {
             Log.d("LIZARD", "   song " + _session!!.song!!.title)
         }
 
-        if (session.song != null && session.bpm != null) {
-            var song = session.song!!
-            var barrier = CyclicBarrier(3)
-            _decoder.play(song.filename, song.startFrom, barrier)
-            barrier.await()
-            updateCurStateInThread(State.PLAYING)
-        } else if (session.song != null) {
-            var song = session.song!!
-            var barrier = CyclicBarrier(2)  // really don't need this but whatever for now
-            _decoder.play(song.filename, song.startFrom, barrier)
-            barrier.await()
-            updateCurStateInThread(State.PLAYING)
-        } else if (session.bpm != null) {
-            var barrier = CyclicBarrier(2)  // really don't need this but whatever for now
-            barrier.await()
-        }
+        var song = session.song!!
+        var barrier = CyclicBarrier(2)
+        _mixMaster.play(song.filename, song.startFrom, session.bpm, barrier)
+        barrier.await()
+        updateCurStateInThread(State.PLAYING)
+
+//        else if (session.bpm != null) {
+//            var barrier = CyclicBarrier(2)  // really don't need this but whatever for now
+//            barrier.await()
+//        }
 
 
         return
@@ -316,7 +314,7 @@ class SessionPlayer {
 //            msg.arg1 = (pos * 1000.0f).toInt()
 //            _playerThreadHandler.sendMessage(msg)
 //        }
-        _decoder.seekTo(pos)
+        _mixMaster.seekTo(pos)
     }
 
     fun pauseOrResume() {

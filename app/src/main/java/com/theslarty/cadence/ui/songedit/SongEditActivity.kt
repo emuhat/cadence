@@ -558,7 +558,7 @@ class SongEditActivity : AppCompatActivity() {
     }
 
     fun setSpeed(speedScalar: Float) {
-        DataManager.shared.sessionPlayer.setSpeed(speedScalar)
+        DataManager.shared.sessionPlayer.setSpeedScalar(speedScalar)
 
         val df = DecimalFormat("#.00")
         _playSpeedText.text = df.format(speedScalar)
