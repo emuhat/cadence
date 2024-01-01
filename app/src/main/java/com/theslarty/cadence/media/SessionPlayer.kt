@@ -38,6 +38,8 @@ class SessionPlayer {
 
     val currentState get() = _curState
 
+    var playLog = PlayLog()
+
     companion object {
         private const val PLAY_SESSION_COMMAND = 0
         private const val STOP_COMMAND = 1
@@ -250,6 +252,12 @@ class SessionPlayer {
     fun playSession(session: Session) {
         Log.d("LIZARD", "PlaySession!!!")
 
+        if (session.song != null) {
+            playLog.addPlayLogMessage("*** playSessionInThread: " + session.song!!.title)
+        } else {
+            playLog.addPlayLogMessage("*** playSessionInThread (no song)")
+        }
+
         _playerThreadHandler.obtainMessage().also { msg ->
             msg.what = PLAY_SESSION_COMMAND
             msg.obj = session
@@ -281,6 +289,8 @@ class SessionPlayer {
 //    }
 
     fun stopPlaying() {
+
+        playLog.addPlayLogMessage("stopPlaying")
         _playerThreadHandler.obtainMessage().also { msg ->
             msg.what = STOP_COMMAND
             _playerThreadHandler.sendMessage(msg)

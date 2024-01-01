@@ -25,6 +25,7 @@ import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.ui.MainActivity
 import com.theslarty.cadence.core.SongScanner
 import com.theslarty.cadence.databinding.FragmentDebugBinding
+import kotlin.text.StringBuilder
 
 
 class MyForegroundService : Service() {
@@ -85,6 +86,7 @@ class HomeFragment : Fragment() {
     // This property is only valid between onCreateView and
     // onDestroyView.
     private val binding get() = _binding!!
+    private lateinit var _play_log_thing: TextView
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -104,6 +106,7 @@ class HomeFragment : Fragment() {
         val stopScanButton: Button = binding.stopScanButton
         val nukeButton: Button = binding.nukeButton
         val awesomeButton: Button = binding.awesomeButton
+        _play_log_thing = binding.playLogThing
 
         val context = context as MainActivity
 
@@ -174,15 +177,19 @@ class HomeFragment : Fragment() {
             _scanner.startScan()
 
             return@OnClickListener
-
         })
-
 
         debugViewModel.text.observe(viewLifecycleOwner) {
             textView.text = "debug"
             textView2.text = "debuggy"
         }
 
+        _play_log_thing.text = DataManager.shared.sessionPlayer.playLog.toString()
+
+//        DataManager.shared.sessionPlayer.playLog.setPlayLogSubscriber {
+//            _play_log_builder.append(it)
+//            _play_log_thing.text = _play_log_builder.toString()
+//        }
 
         return root
     }

@@ -50,4 +50,10 @@
         android:layout_width="wrap_content"
         android:text="Awesome" />
 
+    <EditText
+        android:id="@+id/play_log_thing"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:editable="false" />
+
 </LinearLayout>

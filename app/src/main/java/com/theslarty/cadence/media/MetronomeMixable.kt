@@ -31,8 +31,6 @@ class MetronomeMixable : Mixable {
         _writingWhat = What.TICK
         _nSourceFramesLeftToWrite = _generatedTickMonoSamples.size
         _tickReadSampleIndex = 0
-
-        Log.d("LIZARD", "Starting with TICK, with $_nSourceFramesLeftToWrite frames")
     }
 
     override fun channelCount(): Int {
@@ -83,7 +81,7 @@ class MetronomeMixable : Mixable {
         // 1:  2048+1952
         // 2:  480+1952
 
-        Log.d("LIZARD", "   --> GETFRAMES $nRequiredFrames")
+
         while (nDestFramesStillNeeded > 0) {
 
             // We're writing ticks!!!
