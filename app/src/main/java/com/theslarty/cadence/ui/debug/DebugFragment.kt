@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
+import android.text.method.ScrollingMovementMethod
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
@@ -22,10 +23,9 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
-import com.theslarty.cadence.ui.MainActivity
 import com.theslarty.cadence.core.SongScanner
 import com.theslarty.cadence.databinding.FragmentDebugBinding
-import kotlin.text.StringBuilder
+import com.theslarty.cadence.ui.MainActivity
 
 
 class MyForegroundService : Service() {
@@ -86,7 +86,7 @@ class HomeFragment : Fragment() {
     // This property is only valid between onCreateView and
     // onDestroyView.
     private val binding get() = _binding!!
-    private lateinit var _play_log_thing: TextView
+    private lateinit var _playLogTextView: TextView
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -106,7 +106,7 @@ class HomeFragment : Fragment() {
         val stopScanButton: Button = binding.stopScanButton
         val nukeButton: Button = binding.nukeButton
         val awesomeButton: Button = binding.awesomeButton
-        _play_log_thing = binding.playLogThing
+        _playLogTextView = binding.playLogThing
 
         val context = context as MainActivity
 
@@ -184,15 +184,17 @@ class HomeFragment : Fragment() {
             textView2.text = "debuggy"
         }
 
-        _play_log_thing.text = DataManager.shared.sessionPlayer.playLog.toString()
-
-//        DataManager.shared.sessionPlayer.playLog.setPlayLogSubscriber {
-//            _play_log_builder.append(it)
-//            _play_log_thing.text = _play_log_builder.toString()
-//        }
+        _playLogTextView.text = DataManager.shared.sessionPlayer.playLog.toString()
+        _playLogTextView.setMovementMethod(ScrollingMovementMethod())
+        _playLogTextView.setHorizontallyScrolling(true)
+        
+        DataManager.shared.sessionPlayer.playLog.setMessageAddedNotification {
+            _playLogTextView.text = DataManager.shared.sessionPlayer.playLog.toString()
+        }
 
         return root
     }
+
 
     override fun onDestroyView() {
         super.onDestroyView()

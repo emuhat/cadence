@@ -251,9 +251,9 @@ class SessionPlayer {
         Log.d("LIZARD", "PlaySession!!!")
 
         if (session.song != null) {
-            playLog.addPlayLogMessage("*** playSessionInThread: " + session.song!!.title)
+            playLog.addPlayLogMessage("*** playSession: " + session.song!!.title)
         } else {
-            playLog.addPlayLogMessage("*** playSessionInThread (no song)")
+            playLog.addPlayLogMessage("*** playSession (no song)")
         }
 
         _playerThreadHandler.obtainMessage().also { msg ->

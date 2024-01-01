@@ -5,11 +5,9 @@ import android.util.Log
 class PlayLog {
 
     fun addPlayLogMessage(msg: String) {
-//        Log.d("LIZARD", "addPlayLogMessage")
-        _builder.append(":" + msg + "\n")
-        if (_onPlayLogMessage != null) {
-//            Log.d("LIZARD", "   addPlayLogMessage...2")
-            _onPlayLogMessage?.let { it(msg) }
+        _builder.append(msg + "\n")
+        if (_onMessageAddedNotification != null) {
+            _onMessageAddedNotification?.let { it() }
         }
     }
 
@@ -17,11 +15,10 @@ class PlayLog {
         return _builder.toString()
     }
 
-    fun setPlayLogSubscriber(func: ((String) -> Unit)) {
-//        Log.d("LIZARD", "setPlayLogSubscriber")
-        _onPlayLogMessage = func
+    fun setMessageAddedNotification(func: (() -> Unit)) {
+        _onMessageAddedNotification = func
     }
 
-    private var _onPlayLogMessage: ((String) -> Unit)? = null
+    private var _onMessageAddedNotification: (() -> Unit)? = null
     private var _builder = StringBuilder()
 }
