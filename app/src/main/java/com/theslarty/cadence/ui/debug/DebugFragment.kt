@@ -1,10 +1,8 @@
-package com.theslarty.cadence.ui.home
+package com.theslarty.cadence.ui.debug
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.Service
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -26,7 +24,7 @@ import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.ui.MainActivity
 import com.theslarty.cadence.core.SongScanner
-import com.theslarty.cadence.databinding.FragmentHomeBinding
+import com.theslarty.cadence.databinding.FragmentDebugBinding
 
 
 class MyForegroundService : Service() {
@@ -80,7 +78,7 @@ class MyForegroundService : Service() {
 
 class HomeFragment : Fragment() {
 
-    private var _binding: FragmentHomeBinding? = null
+    private var _binding: FragmentDebugBinding? = null
     private var _scanner = SongScanner()
 //    private var _service = MyForegroundService(requireContext())
 
@@ -94,10 +92,10 @@ class HomeFragment : Fragment() {
         savedInstanceState: Bundle?,
     ): View {
 
-        val homeViewModel =
-            ViewModelProvider(this).get(HomeViewModel::class.java)
+        val debugViewModel =
+            ViewModelProvider(this).get(DebugViewModel::class.java)
 
-        _binding = FragmentHomeBinding.inflate(inflater, container, false)
+        _binding = FragmentDebugBinding.inflate(inflater, container, false)
         val root: View = binding.root
 
         val textView: TextView = binding.textHome
@@ -180,9 +178,9 @@ class HomeFragment : Fragment() {
         })
 
 
-        homeViewModel.text.observe(viewLifecycleOwner) {
-            textView.text = "suckit"
-            textView2.text = "suckit2"
+        debugViewModel.text.observe(viewLifecycleOwner) {
+            textView.text = "debug"
+            textView2.text = "debuggy"
         }
 
 

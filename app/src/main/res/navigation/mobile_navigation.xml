@@ -3,13 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/mobile_navigation"
-    app:startDestination="@+id/navigation_playlists">
-
-    <fragment
-        android:id="@+id/navigation_playlists"
-        android:name="com.theslarty.cadence.ui.home.HomeFragment"
-        android:label="@string/title_home"
-        tools:layout="@layout/fragment_home" />
+    app:startDestination="@+id/navigation_songs">
 
     <fragment
         android:id="@+id/navigation_songs"
@@ -22,4 +16,11 @@
         android:name="com.theslarty.cadence.ui.session_player.SessionPlayerFragment"
         android:label="@string/title_session_player"
         tools:layout="@layout/fragment_session_player" />
+
+    <fragment
+        android:id="@+id/navigation_debug"
+        android:name="com.theslarty.cadence.ui.debug.HomeFragment"
+        android:label="@string/title_debug"
+        tools:layout="@layout/fragment_debug" />
+
 </navigation>
