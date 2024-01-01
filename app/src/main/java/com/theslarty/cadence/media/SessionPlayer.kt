@@ -22,7 +22,7 @@ class SessionPlayer {
         var onStateChanged: ((State) -> Unit)? = null
     }
 
-    var _mixMaster = MixMaster()
+    var _mixer = Mixer()
 
     private var _playerThreadHandler: PlayerThreadHandler
     private var _playerThread: HandlerThread
@@ -83,12 +83,7 @@ class SessionPlayer {
     }
 
     fun setSpeedScalar(speedScalar: Float) {
-        _mixMaster.setSpeed(speedScalar)
-    }
-
-    fun setMetronomeBPM(bpm: Float)
-    {
-        _mixMaster.setMetronomeBPM(bpm)
+        _mixer.setSpeed(speedScalar)
     }
 
     private fun pauseOrResumeInThread() {
@@ -141,7 +136,7 @@ class SessionPlayer {
             return
         }
 
-        _mixMaster.stop()
+        _mixer.stop()
 
 //        var session = _session!!
 //        if (session.song != null) {
@@ -173,7 +168,7 @@ class SessionPlayer {
 
         var song = session.song!!
         var barrier = CyclicBarrier(2)
-        _mixMaster.play(song.filename, song.startFrom, session.bpm, barrier)
+        _mixer.play(song.filename, song.startFrom, session.bpm, barrier)
         barrier.await()
         updateCurStateInThread(State.PLAYING)
 
@@ -314,7 +309,7 @@ class SessionPlayer {
 //            msg.arg1 = (pos * 1000.0f).toInt()
 //            _playerThreadHandler.sendMessage(msg)
 //        }
-        _mixMaster.seekTo(pos)
+        _mixer.seekTo(pos)
     }
 
     fun pauseOrResume() {

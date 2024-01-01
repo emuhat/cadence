@@ -12,7 +12,7 @@ import android.util.Log
 //}
 
 
-class SongMixable(source: String) {
+class SongStretcher(source: String) {
 
     private var _stretchy: AudioStretcher? = null
 

@@ -1,8 +1,6 @@
 package com.theslarty.cadence.media
 
-import android.util.Log
-
-class MetronomeMixable(bpm: Float?) {
+class Clicker(bpm: Float?) {
 
     private var _sampleRate = 44100
 

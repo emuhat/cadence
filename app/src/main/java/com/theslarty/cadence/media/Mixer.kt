@@ -10,20 +10,18 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.nio.channels.Channels
 import java.nio.channels.FileChannel
-import java.nio.channels.WritableByteChannel
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.atomic.AtomicReference
 
 // ~/Android/Sdk/platform-tools/adb pull /storage/emulated/0/Documents/derp.wav
 
-class MixMaster {
+class Mixer {
     private var _dumpWav = false
     private lateinit var _thread: Thread
     private var _audioTrack: AudioTrack? = null
-    private var _trackLizard: SongMixable? = null
-    private var _metroLizard: MetronomeMixable? = null
+    private var _songStretcher: SongStretcher? = null
+    private var _clicker: Clicker? = null
     private var _numOutputFramesQueued = 0
     private var _source: String? = null
 
@@ -44,30 +42,30 @@ class MixMaster {
     private var _numDebugBytes = 0
 
 
-    fun play(source: String?, startFrom: Float, metronomeBPM: Float?, barrier: CyclicBarrier) {
+    fun play(source: String?, startFrom: Float, clickerBPM: Float?, barrier: CyclicBarrier) {
 
-        _trackLizard = SongMixable(source!!)
+        _songStretcher = SongStretcher(source!!)
 
-        if (metronomeBPM != null) {
-            _metroLizard = MetronomeMixable(metronomeBPM)
+        if (clickerBPM != null) {
+            _clicker = Clicker(clickerBPM)
         }
 
         _bufferSize = AudioTrack.getMinBufferSize(
-            _trackLizard!!.sampleRate(),
+            _songStretcher!!.sampleRate(),
             AudioFormat.CHANNEL_OUT_STEREO,
             AudioFormat.ENCODING_PCM_16BIT
         )
 
         _audioTrack = AudioTrack(
             AudioManager.STREAM_MUSIC,
-            _trackLizard!!.sampleRate(),
+            _songStretcher!!.sampleRate(),
             AudioFormat.CHANNEL_OUT_STEREO,
             AudioFormat.ENCODING_PCM_16BIT,
             _bufferSize,
             AudioTrack.MODE_STREAM
         )
 
-        val nChannels = _trackLizard!!.channelCount()
+        val nChannels = _songStretcher!!.channelCount()
         val nRequiredFrames = 2048 //_bufferSize / nChannels / 2
         var nSamplesForOutputBuffer = nRequiredFrames * nChannels
         _flatFloatArray = FloatArray(nSamplesForOutputBuffer)
@@ -186,8 +184,8 @@ class MixMaster {
     }
 
     fun setMetronomeBPM(bpm: Float) {
-        if (_metroLizard != null) {
-            _metroLizard!!.setBPM(bpm)
+        if (_clicker != null) {
+            _clicker!!.setBPM(bpm)
         }
     }
 
@@ -195,13 +193,13 @@ class MixMaster {
         var floaties = _flatFloatArray!!
         floaties.fill(0.0f)
 
-        val finished = _trackLizard!!.getFrames(floaties, _nFramesRequired)
+        val finished = _songStretcher!!.getFrames(floaties, _nFramesRequired)
 
-        if (_metroLizard != null) {
-            _metroLizard!!.getFrames(floaties, _nFramesRequired)
+        if (_clicker != null) {
+            _clicker!!.getFrames(floaties, _nFramesRequired)
         }
 
-        var numSamplesForOutputBuffer = _nFramesRequired * _trackLizard!!.channelCount()
+        var numSamplesForOutputBuffer = _nFramesRequired * _songStretcher!!.channelCount()
         var numBytesForOutputBuffer = numSamplesForOutputBuffer * 2     // 2 bytes per short sample
         var outputByteBuffer =
             ByteBuffer.allocateDirect(numBytesForOutputBuffer).order(ByteOrder.nativeOrder())
@@ -222,7 +220,7 @@ class MixMaster {
         if (numFrames > 0) {
 
             _numOutputFramesQueued += numFrames
-            val numSamples = numFrames * _trackLizard!!.channelCount()
+            val numSamples = numFrames * _songStretcher!!.channelCount()
             var numBytes = numSamples * 2     // 2 bytes per short sample
 
             if (_debugWriter != null && _debugChannel != null) {
@@ -246,7 +244,7 @@ class MixMaster {
         if (speedScalar != null) {
 
             _speedScalar = speedScalar
-            _trackLizard!!.handleSpeedChange(speedScalar)
+            _songStretcher!!.handleSpeedChange(speedScalar)
         }
     }
 
@@ -256,7 +254,7 @@ class MixMaster {
             _audioTrack!!.flush()
             _numOutputFramesQueued = 0      // the head position is reset by flush()
 
-            _trackLizard!!.seekTo(seekToPos)
+            _songStretcher!!.seekTo(seekToPos)
         }
     }
 
@@ -273,7 +271,7 @@ class MixMaster {
 
                     // do some seeking as a demo
                     if (startFrom > 0.0f) {
-                        _trackLizard!!.seekTo(startFrom)
+                        _songStretcher!!.seekTo(startFrom)
                     }
 
 //                    queueSilentPaddingFrames(_outputIndexAnchor)
@@ -318,12 +316,12 @@ class MixMaster {
                 audioTrack.pause()
                 audioTrack.flush()
 
-                _trackLizard!!.release()
-                _trackLizard = null
+                _songStretcher!!.release()
+                _songStretcher = null
 
-                if (_metroLizard != null) {
-                    _metroLizard!!.release()
-                    _metroLizard = null
+                if (_clicker != null) {
+                    _clicker!!.release()
+                    _clicker = null
                 }
 
                 _audioTrack!!.release()
