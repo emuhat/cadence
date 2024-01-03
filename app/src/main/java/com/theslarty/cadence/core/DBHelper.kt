@@ -6,12 +6,10 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.os.Environment
-import android.util.Log
 import android.widget.Toast
 import androidx.core.database.getFloatOrNull
 import androidx.core.database.getStringOrNull
-import com.theslarty.cadence.types.SongImEx
-import com.theslarty.cadence.types.Song
+import com.theslarty.cadence.types.SongData
 import com.theslarty.cadence.types.SongFilter
 import com.theslarty.cadence.types.SongID
 import com.theslarty.cadence.types.SongPlaySpec
@@ -28,7 +26,7 @@ class DBHelper(
     factory: SQLiteDatabase.CursorFactory?, version: Int,
 ) : SQLiteOpenHelper(context, DATABASE_NAME, factory, DATABASE_VERSION) {
 
-    private var _context = context;
+    private var _context = context
 
     companion object {
         private val DATABASE_VERSION = 1
@@ -60,20 +58,20 @@ class DBHelper(
 
     override fun onCreate(db: SQLiteDatabase) {
 
-        Log.d("LIZARD", "DBHelper onCreate A")
+//        Log.d("LIZARD", "DBHelper onCreate A")
 
         val CREATE_SONGS_TABLE =
             ("CREATE TABLE " + TABLE_SONGS + "(" + COLUMN_ID + " INTEGER PRIMARY KEY," + COLUMN_SONG_FILENAME + " TEXT, " + COLUMN_SONG_TITLE + " TEXT, " + COLUMN_SONG_ARTIST + " TEXT, " + COLUMN_SONG_ALBUM + " TEXT, " + COLUMN_SONG_DURATION + " REAL, " + COLUMN_SONG_BPM + " REAL, " + COLUMN_SONG_STATUS + " INTEGER, " + COLUMN_SONG_OFFSET_START + " REAL, " + COLUMN_SONG_OFFSET_END + " REAL, " + COLUMN_SONG_TRACK_LOUDNESS + " REAL, " + COLUMN_SONG_FLAGS + " INTEGER" + ")")
-        Log.d("LIZARD", CREATE_SONGS_TABLE)
+//        Log.d("LIZARD", CREATE_SONGS_TABLE)
         db.execSQL(CREATE_SONGS_TABLE)
 
 
         val CREATE_SONGS_FILENAME_INDEX =
             ("CREATE UNIQUE INDEX " + INDEX_SONGS_FILENAME + " ON " + TABLE_SONGS + "(" + COLUMN_SONG_FILENAME + ")")
-        Log.d("LIZARD", CREATE_SONGS_FILENAME_INDEX)
+//        Log.d("LIZARD", CREATE_SONGS_FILENAME_INDEX)
         db.execSQL(CREATE_SONGS_FILENAME_INDEX)
 
-        Log.d("LIZARD", "DBHelper onCreate B")
+//        Log.d("LIZARD", "DBHelper onCreate B")
     }
 
     override fun onUpgrade(
@@ -81,7 +79,7 @@ class DBHelper(
         newVersion: Int,
     ) {
 
-        Log.d("LIZARD", "DBHelper onUpgrade")
+//        Log.d("LIZARD", "DBHelper onUpgrade")
 
 //        db.execSQL("DROP INDEX IF EXISTS " + INDEX_SONGS_FILENAME)
 //        db.execSQL("DROP TABLE IF EXISTS " + TABLE_SONGS)
@@ -89,30 +87,25 @@ class DBHelper(
         nuke()      // long term this is a very bad idea
     }
 
-    fun addSong(song: Song) {
-
+    private fun insertBlankSong(): SongID {
         val values = ContentValues()
-        values.put(COLUMN_SONG_FILENAME, song.filename)
-        if (song.title != null) {
-            values.put(COLUMN_SONG_TITLE, song.title)
-        }
-        if (song.artist != null) {
-            values.put(COLUMN_SONG_ARTIST, song.artist)
-        }
-        if (song.album != null) {
-            values.put(COLUMN_SONG_ALBUM, song.album)
-        }
-        values.put(COLUMN_SONG_DURATION, song.duration)
-        if (song.bpm != null) {
-            values.put(COLUMN_SONG_BPM, song.bpm)
-        }
-        values.put(COLUMN_SONG_STATUS, song.status.value)
-
+        values.putNull(COLUMN_SONG_FILENAME)
         val db = this.writableDatabase
-        val ret = db.insertWithOnConflict(TABLE_SONGS, null, values, SQLiteDatabase.CONFLICT_IGNORE)
+        val newlyInsertedRow =
+            db.insertWithOnConflict(TABLE_SONGS, null, values, SQLiteDatabase.CONFLICT_IGNORE)
         db.close()
 
-        Log.d("LIZARD", "DBHelper addSong " + song.filename + " " + song.duration)
+        return SongID(newlyInsertedRow.toInt())
+    }
+
+    fun addSong(sdat: SongData) {
+        val newlyInsertedSongID = insertBlankSong()
+        updateDataForSongID(newlyInsertedSongID, sdat)
+
+//        Log.d(
+//            "LIZARD",
+//            "DBHelper addSong " + sdat.filename + " " + sdat.duration + " " + newlyInsertedSongID.value
+//        )
     }
 
     fun doesSongExistAtPath(path: String): Boolean {
@@ -130,8 +123,8 @@ class DBHelper(
     }
 
 
-    fun getSongs(songFilter: SongFilter): MutableList<Song> {
-        val ret = arrayListOf<Song>()
+    fun getSongs(songFilter: SongFilter): MutableList<SongID> {
+        val ret = arrayListOf<SongID>()
 
         val query = when (songFilter) {
             SongFilter.ALL -> getBasicSongSelectQuery("order by title")
@@ -143,13 +136,13 @@ class DBHelper(
             SongFilter.NEW_DUPES -> getDuplicateSongsQuery("where a.status = ${Status.NEW.value} order by title")
         }
 
-        Log.d("LIZARD", query)
+//        Log.d("LIZARD", query)
 
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)
 
         while (cursor.moveToNext()) {
-            ret.add(getSongFromCursor(cursor))
+            ret.add(getSongIDFromCursor(cursor))
         }
         cursor.close()
         db.close()
@@ -177,18 +170,65 @@ class DBHelper(
         db.close()
     }
 
-    fun updateTrackLoudnessForSong(song: Song, track_loudness: Float) {
+    fun updateTrackLoudnessForSongID(id: SongID, track_loudness: Float?) {
         val values = ContentValues()
-        values.put(COLUMN_SONG_TRACK_LOUDNESS, track_loudness)
+
+        if (track_loudness != null) {
+            values.put(COLUMN_SONG_TRACK_LOUDNESS, track_loudness)
+        } else {
+            values.putNull(COLUMN_SONG_TRACK_LOUDNESS)
+        }
 
         val db = this.writableDatabase
-        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(song.id.value.toString()));
+        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(id.value.toString()));
         db.close()
     }
 
-    fun getTrackLoudnessForSong(song: Song): Float? {
+    fun updateBasicsForSongID(
+        id: SongID,
+        filename: String,
+        title: String?,
+        artist: String?,
+        album: String?,
+        duration: Float,
+    ) {
+        val values = ContentValues()
+
+        // filename
+        values.put(COLUMN_SONG_FILENAME, filename)
+
+        // title
+        if (title != null) {
+            values.put(COLUMN_SONG_TITLE, title)
+        } else {
+            values.putNull(COLUMN_SONG_TITLE)
+        }
+
+        // artist
+        if (artist != null) {
+            values.put(COLUMN_SONG_ARTIST, artist)
+        } else {
+            values.putNull(COLUMN_SONG_ARTIST)
+        }
+
+        // album
+        if (album != null) {
+            values.put(COLUMN_SONG_ALBUM, album)
+        } else {
+            values.putNull(COLUMN_SONG_ALBUM)
+        }
+
+        // duration
+        values.put(COLUMN_SONG_DURATION, duration)
+
+        val db = this.writableDatabase
+        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(id.value.toString()));
+        db.close()
+    }
+
+    fun getTrackLoudnessForSongID(id: SongID): Float? {
         val query =
-            "SELECT $COLUMN_SONG_TRACK_LOUDNESS from $TABLE_SONGS WHERE $COLUMN_ID =" + song.id.value
+            "SELECT $COLUMN_SONG_TRACK_LOUDNESS from $TABLE_SONGS WHERE $COLUMN_ID =" + id.value
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)
 
@@ -222,29 +262,30 @@ class DBHelper(
         return null
     }
 
-    fun getArtistForSong(s: Song): String? {
-        return s.artist
+    fun getArtistForSongID(id: SongID): String? {
+        val query = "SELECT $COLUMN_SONG_ARTIST from $TABLE_SONGS WHERE $COLUMN_ID =" + id.value
+        val db = this.readableDatabase
+        val cursor = db.rawQuery(query, null)
+
+        if (cursor.moveToNext()) {
+            return cursor.getStringOrNull(0)
+        }
+        return null
     }
 
-    fun getAlbumForSong(s: Song): String? {
-        return s.album
+    fun getAlbumForSongID(id: SongID): String? {
+        val query = "SELECT $COLUMN_SONG_ALBUM from $TABLE_SONGS WHERE $COLUMN_ID =" + id.value
+        val db = this.readableDatabase
+        val cursor = db.rawQuery(query, null)
+
+        if (cursor.moveToNext()) {
+            return cursor.getStringOrNull(0)
+        }
+        return null
     }
 
-    fun getDurationForSong(s: Song): Float {
-        return s.duration
-    }
-
-    fun getFilenameForSong(s: Song): String {
-        return s.filename
-    }
-
-    fun getStatusForSong(s: Song): Status {
-        return s.status
-    }
-
-    fun getStartOffsetForSong(song: Song): Float {
-        val query =
-            "SELECT $COLUMN_SONG_OFFSET_START from $TABLE_SONGS WHERE $COLUMN_ID =" + song.id.value
+    fun getDurationForSongID(id: SongID): Float {
+        val query = "SELECT $COLUMN_SONG_DURATION from $TABLE_SONGS WHERE $COLUMN_ID =" + id.value
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)
 
@@ -254,18 +295,51 @@ class DBHelper(
         return 0.0f
     }
 
-    fun updateStartOffsetForSong(song: Song, startOffset: Float) {
+    fun getFilenameForSongID(id: SongID): String {
+        val query = "SELECT $COLUMN_SONG_FILENAME from $TABLE_SONGS WHERE $COLUMN_ID =" + id.value
+        val db = this.readableDatabase
+        val cursor = db.rawQuery(query, null)
+
+        if (cursor.moveToNext()) {
+            return cursor.getString(0)
+        }
+        return ""
+    }
+
+    fun getStatusForSongID(id: SongID): Status {
+        val query = "SELECT $COLUMN_SONG_STATUS from $TABLE_SONGS WHERE $COLUMN_ID =" + id.value
+        val db = this.readableDatabase
+        val cursor = db.rawQuery(query, null)
+
+        if (cursor.moveToNext()) {
+            return Status.fromInt(cursor.getInt(0))
+        }
+        return Status.NEW
+    }
+
+    fun getStartOffsetForSongID(id: SongID): Float {
+        val query =
+            "SELECT $COLUMN_SONG_OFFSET_START from $TABLE_SONGS WHERE $COLUMN_ID =" + id.value
+        val db = this.readableDatabase
+        val cursor = db.rawQuery(query, null)
+
+        if (cursor.moveToNext()) {
+            return cursor.getFloat(0)
+        }
+        return 0.0f
+    }
+
+    fun updateStartOffsetForSongID(id: SongID, startOffset: Float) {
         val values = ContentValues()
         values.put(COLUMN_SONG_OFFSET_START, startOffset)
 
         val db = this.writableDatabase
-        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(song.id.value.toString()));
+        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(id.value.toString()));
         db.close()
     }
 
-    fun getEndOffsetForSong(song: Song): Float {
-        val query =
-            "SELECT $COLUMN_SONG_OFFSET_END from $TABLE_SONGS WHERE $COLUMN_ID =" + song.id.value
+    fun getEndOffsetForSongID(id: SongID): Float {
+        val query = "SELECT $COLUMN_SONG_OFFSET_END from $TABLE_SONGS WHERE $COLUMN_ID =" + id.value
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)
 
@@ -275,53 +349,57 @@ class DBHelper(
         return 0.0f
     }
 
-    fun playSpecForSong(song: Song): SongPlaySpec {
+    fun playSpecForSongID(id: SongID): SongPlaySpec {
         return SongPlaySpec(
-            song.id, getFilenameForSong(song), getStartOffsetForSong(song)
+            id, getFilenameForSongID(id), getStartOffsetForSongID(id)
         )
     }
 
-    fun updateEndOffsetForSong(song: Song, endOffset: Float) {
+    fun updateEndOffsetForSongID(id: SongID, endOffset: Float) {
         val values = ContentValues()
         values.put(COLUMN_SONG_OFFSET_END, endOffset)
 
         val db = this.writableDatabase
-        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(song.id.value.toString()));
+        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(id.value.toString()));
         db.close()
     }
 
-    private fun setFlagInDB(song: Song, whichBit: Int, value: Boolean) {
-        val newFlags = setBit(getFlagsForSong(song), whichBit, value)
+    private fun setFlagInDB(id: SongID, whichBit: Int, value: Boolean) {
+        val newFlags = setBit(getFlagsForSongID(id), whichBit, value)
+        updateFlagsForSongID(id, newFlags)
+    }
+
+    private fun updateFlagsForSongID(id: SongID, flags: Int) {
         val values = ContentValues()
-        values.put(COLUMN_SONG_FLAGS, newFlags)
+        values.put(COLUMN_SONG_FLAGS, flags)
 
         val db = this.writableDatabase
-        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(song.id.value.toString()));
+        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(id.value.toString()));
         db.close()
     }
 
-    fun setIsBPMLockedForSong(song: Song, isLocked: Boolean) {
-        setFlagInDB(song, BPM_LOCKED_SHIFT, isLocked)
+    fun setIsBPMLockedForSongID(id: SongID, isLocked: Boolean) {
+        setFlagInDB(id, BPM_LOCKED_SHIFT, isLocked)
     }
 
-    fun isBPMLockedForSong(song: Song): Boolean {
-        return isBitSet(getFlagsForSong(song), BPM_LOCKED_SHIFT)
+    fun isBPMLockedForSongID(id: SongID): Boolean {
+        return isBitSet(getFlagsForSongID(id), BPM_LOCKED_SHIFT)
     }
 
-    fun setIsStartOffsetLockedForSong(song: Song, isLocked: Boolean) {
-        setFlagInDB(song, START_OFFSET_LOCKED_SHIFT, isLocked)
+    fun setIsStartOffsetLockedForSongID(id: SongID, isLocked: Boolean) {
+        setFlagInDB(id, START_OFFSET_LOCKED_SHIFT, isLocked)
     }
 
-    fun isEndOffsetLockedForSong(song: Song): Boolean {
-        return isBitSet(getFlagsForSong(song), END_OFFSET_LOCKED_SHIFT)
+    fun isEndOffsetLockedForSongID(id: SongID): Boolean {
+        return isBitSet(getFlagsForSongID(id), END_OFFSET_LOCKED_SHIFT)
     }
 
-    fun setIsEndOffsetLockedForSong(song: Song, isLocked: Boolean) {
-        setFlagInDB(song, END_OFFSET_LOCKED_SHIFT, isLocked)
+    fun setIsEndOffsetLockedForSongID(id: SongID, isLocked: Boolean) {
+        setFlagInDB(id, END_OFFSET_LOCKED_SHIFT, isLocked)
     }
 
-    fun isStartOffsetLockedForSong(song: Song): Boolean {
-        return isBitSet(getFlagsForSong(song), START_OFFSET_LOCKED_SHIFT)
+    fun isStartOffsetLockedForSongID(id: SongID): Boolean {
+        return isBitSet(getFlagsForSongID(id), START_OFFSET_LOCKED_SHIFT)
     }
 
 
@@ -339,8 +417,8 @@ class DBHelper(
         }
     }
 
-    private fun getFlagsForSong(song: Song): Int {
-        val query = "SELECT $COLUMN_SONG_FLAGS from $TABLE_SONGS WHERE $COLUMN_ID =" + song.id.value
+    private fun getFlagsForSongID(id: SongID): Int {
+        val query = "SELECT $COLUMN_SONG_FLAGS from $TABLE_SONGS WHERE $COLUMN_ID =" + id.value
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)
 
@@ -350,8 +428,8 @@ class DBHelper(
         return 0
     }
 
-    fun getBPMForSong(song: Song): Float? {
-        val query = "SELECT $COLUMN_SONG_BPM from $TABLE_SONGS WHERE $COLUMN_ID =" + song.id.value
+    fun getBPMForSongID(id: SongID): Float? {
+        val query = "SELECT $COLUMN_SONG_BPM from $TABLE_SONGS WHERE $COLUMN_ID =" + id.value
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)
 
@@ -361,21 +439,27 @@ class DBHelper(
         return null
     }
 
-    fun updateBPMForSong(song: Song, bpm: Float) {
+    fun updateBPMForSongID(id: SongID, bpm: Float?) {
         val values = ContentValues()
-        values.put(COLUMN_SONG_BPM, bpm)
+
+        if (bpm != null) {
+            values.put(COLUMN_SONG_BPM, bpm)
+        } else {
+            values.putNull(COLUMN_SONG_BPM)
+        }
 
         val db = this.writableDatabase
-        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(song.id.value.toString()));
+        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(id.value.toString()));
         db.close()
     }
 
-    fun deleteSong(song: Song) {
+    fun deleteSong(id: SongID) {
         val db = this.writableDatabase
-        db.delete(TABLE_SONGS, "_id=?", arrayOf<String>(song.id.value.toString()))
+        db.delete(TABLE_SONGS, "_id=?", arrayOf<String>(id.value.toString()))
         db.close()
 
-        val fdelete: File = File(song.filename)
+        val filename = getFilenameForSongID(id)
+        val fdelete: File = File(filename)
         if (fdelete.delete()) {
             val toast = Toast.makeText(_context, "DELETED.", Toast.LENGTH_SHORT)
             toast.show()
@@ -385,104 +469,81 @@ class DBHelper(
         }
     }
 
-    private fun getSongFromCursor(cursor: Cursor): Song {
-        val id = cursor.getInt(0)
-        val filename = cursor.getString(1)
-        val title = cursor.getString(2)
-        val artist = cursor.getString(3)
-        val album = cursor.getString(4)
-        val duration = cursor.getFloat(5)
-        val bpm = cursor.getFloat(6)
-        val status = cursor.getInt(7)
-        val track_loudness = cursor.getFloat(8)
-        return Song(
-            SongID(id),
-            filename,
-            title,
-            artist,
-            album,
-            duration,
-            bpm,
-            track_loudness,
-            Status.fromInt(status)
-        )
+    private fun getSongIDFromCursor(cursor: Cursor): SongID {
+        return SongID(cursor.getInt(0))
     }
 
-    fun songById(id: Int): Song? {
+    fun songById(id: Int): SongID? {
         val query = getBasicSongSelectQuery("where _id=" + id)
 
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)
-        var product: Song? = null
 
         if (cursor.moveToNext()) {
-            return getSongFromCursor(cursor)
+            return getSongIDFromCursor(cursor)
         }
 
         return null
     }
 
-    fun randomSong(): Song? {
-        Log.d("LIZARD", "Random Song")
+    fun randomSong(): SongID? {
         val query = getBasicSongSelectQuery("ORDER BY RANDOM() LIMIT 1")
 
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)
-        var product: Song? = null
 
         if (cursor.moveToNext()) {
-            return getSongFromCursor(cursor)
+            return getSongIDFromCursor(cursor)
         }
 
         return null
     }
 
     fun nuke() {
-        Log.d("LIZARD", "DBHelper nuke start")
+//        Log.d("LIZARD", "DBHelper nuke start")
 
         val db = this.writableDatabase
-        Log.d("LIZARD", "DBHelper nuke start 1")
+//        Log.d("LIZARD", "DBHelper nuke start 1")
 
 
         // Kill the filename index
         db.execSQL("DROP INDEX IF EXISTS " + INDEX_SONGS_FILENAME)
 
-        Log.d("LIZARD", "DBHelper nuke start 2")
+//        Log.d("LIZARD", "DBHelper nuke start 2")
 
         // kill the songs table
         val CREATE_PRODUCTS_TABLE = ("DROP TABLE IF EXISTS " + TABLE_SONGS)
-        Log.d("LIZARD", "DBHelper nuke start 3")
+//        Log.d("LIZARD", "DBHelper nuke start 3")
 
         db.execSQL(CREATE_PRODUCTS_TABLE)
 
 
-        Log.d("LIZARD", "DBHelper nuke start 4")
+//        Log.d("LIZARD", "DBHelper nuke start 4")
 
         this.onCreate(db)
 
-        Log.d("LIZARD", "DBHelper nuke done")
+//        Log.d("LIZARD", "DBHelper nuke done")
     }
 
     fun export() {
-
         try {
-            val mutableList = mutableListOf<SongImEx>()
+            val mutableList = mutableListOf<SongData>()
             val all_songs = getSongs(SongFilter.ALL)
             for (song in all_songs) {
-                val imex_song = SongImEx(
-                    getFilenameForSong(song),
-                    getTitleForSongID(song.id),
-                    getArtistForSong(song),
-                    getAlbumForSong(song),
-                    getDurationForSong(song),
-                    getBPMForSong(song),
-                    getTrackLoudnessForSong(song),
-                    getStartOffsetForSong(song),
-                    getEndOffsetForSong(song),
-                    getStatusForSong(song).value,
-                    getFlagsForSong(song)
+                val sdat_song = SongData(
+                    getFilenameForSongID(song),
+                    getTitleForSongID(song),
+                    getArtistForSongID(song),
+                    getAlbumForSongID(song),
+                    getDurationForSongID(song),
+                    getBPMForSongID(song),
+                    getTrackLoudnessForSongID(song),
+                    getStartOffsetForSongID(song),
+                    getEndOffsetForSongID(song),
+                    getStatusForSongID(song).value,
+                    getFlagsForSongID(song)
                 )
-                mutableList.add(imex_song)
+                mutableList.add(sdat_song)
             }
 
             val serializedString = Json.encodeToString(mutableList)
@@ -505,12 +566,18 @@ class DBHelper(
             val toast = Toast.makeText(_context, e.toString(), duration)
             toast.show()
         }
+    }
 
-        //            val heyo = Json.decodeFromString<List<ImExSong>>(serializedString)
-//            val text = "Imported " + heyo.size
-//            val duration = Toast.LENGTH_SHORT
-//            val toast = Toast.makeText(_context, text, duration) // in Activity
-//            toast.show()
+    private fun updateDataForSongID(id: SongID, sdat: SongData) {
+        updateBasicsForSongID(
+            id, sdat.filename, sdat.title, sdat.artist, sdat.album, sdat.duration
+        )
+        updateTrackLoudnessForSongID(id, sdat.track_loudness)
+        updateBPMForSongID(id, sdat.bpm)
+        updateStartOffsetForSongID(id, sdat.start_offset)
+        updateEndOffsetForSongID(id, sdat.end_offset)
+        updateStatusForSongID(id, Status.fromInt(sdat.status))
+        updateFlagsForSongID(id, sdat.flags)
     }
 
     fun import() {
@@ -520,28 +587,15 @@ class DBHelper(
                 Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)
 
             val importedStr = File(path, fileName).readText()
-            val imported_list = Json.decodeFromString<List<SongImEx>>(importedStr)
+            val imported_list = Json.decodeFromString<List<SongData>>(importedStr)
 
-            for (imex_song in imported_list) {
-                var maybe_id = getIDForFilename(imex_song.filename)
-
+            for (sdat in imported_list) {
+                var maybe_id = getIDForFilename(sdat.filename)
                 if (maybe_id == null) {
-                    continue
+                    maybe_id = insertBlankSong()
                 }
 
-                val id = maybe_id!!
-//                var id = SongID(-1)
-//                var filename: String
-//                var title: String?
-//                var artist: String?
-//                var album: String?
-//                var duration: Float = 0.0f
-//                var bpm: Float?
-//                var track_loudness: Float?
-//                var startFrom: Float = 0.0f
-//                var endAt: Float = 0.0f
-//                lateinit var status: Status
-                updateStatusForSongID(id, Status.fromInt(imex_song.status))
+                updateDataForSongID(maybe_id, sdat)
             }
 
             val text = "Imported " + imported_list.size

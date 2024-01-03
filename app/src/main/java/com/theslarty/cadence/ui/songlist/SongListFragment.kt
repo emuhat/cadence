@@ -7,7 +7,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -17,8 +16,8 @@ import com.h6ah4i.android.widget.advrecyclerview.draggable.RecyclerViewDragDropM
 import com.h6ah4i.android.widget.advrecyclerview.utils.AbstractDraggableItemViewHolder
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
-import com.theslarty.cadence.types.Song
 import com.theslarty.cadence.types.SongFilter
+import com.theslarty.cadence.types.SongID
 import com.theslarty.cadence.types.Status
 import com.theslarty.cadence.ui.songedit.SongEditActivity
 
@@ -56,7 +55,7 @@ class SongListFragment() : Fragment() {
         var context = this
         _adapter.setOnClickListener {
             val myIntent = Intent(activity, SongEditActivity::class.java)
-            myIntent.putExtra("songid", it.id.value) //Optional parameters
+            myIntent.putExtra("songid", it.value) //Optional parameters
             context!!.startActivityForResult(myIntent, 0)
         }
 
@@ -96,11 +95,11 @@ class SongListFragment() : Fragment() {
 
     internal class SongListAdapter(songFilter: SongFilter) : RecyclerView.Adapter<SongViewHolder>(),
         DraggableItemAdapter<SongViewHolder> {
-        var _items: MutableList<Song>
-        private var _onClickListener: ((Song) -> Unit)? = null
+        var _items: MutableList<SongID>
+        private var _onClickListener: ((SongID) -> Unit)? = null
         private var _songFilter = songFilter
 
-        fun setOnClickListener(onClickListener: (Song) -> Unit) {
+        fun setOnClickListener(onClickListener: (SongID) -> Unit) {
             _onClickListener = onClickListener
         }
 
@@ -114,7 +113,7 @@ class SongListFragment() : Fragment() {
         }
 
         override fun getItemId(position: Int): Long {
-            return _items[position].id.value.toLong() // need to return stable (= not change even after reordered) value
+            return _items[position].value.toLong() // need to return stable (= not change even after reordered) value
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SongViewHolder {
@@ -124,11 +123,13 @@ class SongListFragment() : Fragment() {
         }
 
         override fun onBindViewHolder(holder: SongViewHolder, position: Int) {
-            val song = _items[position]
-            holder.songName.text = song.title
-            holder.songArtist.text = song.artist
+            val db = DataManager.shared.db
+            val id = _items[position]
+            val status = db.getStatusForSongID(id)
+            holder.songName.text = db.getTitleForSongID(id)
+            holder.songArtist.text = db.getArtistForSongID(id)
 
-            when (song.status) {
+            when (status) {
                 Status.NEW -> {
                     holder.tag.text = "N"
                     holder.tag.setBackgroundResource(R.drawable.rounded_corner_green)
@@ -147,7 +148,7 @@ class SongListFragment() : Fragment() {
 
             holder.container.setOnClickListener(View.OnClickListener {
                 if (_onClickListener != null) {
-                    _onClickListener?.let { it(song) }
+                    _onClickListener?.let { it(id) }
                 }
             })
         }

@@ -8,7 +8,7 @@ import android.os.Message
 import android.util.Log
 import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.types.Session
-import com.theslarty.cadence.types.Song
+import com.theslarty.cadence.types.SongID
 import java.util.concurrent.CyclicBarrier
 
 class SessionPlayer {
@@ -18,7 +18,7 @@ class SessionPlayer {
     }
 
     class Notifications {
-        var onSongStarted: ((Song) -> Unit)? = null
+        var onSongStarted: ((SongID) -> Unit)? = null
         var onPosChanged: ((Float) -> Unit)? = null
         var onStateChanged: ((State) -> Unit)? = null
     }

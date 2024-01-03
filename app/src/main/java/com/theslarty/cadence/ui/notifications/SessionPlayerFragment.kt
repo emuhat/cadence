@@ -13,7 +13,7 @@ import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.media.SessionPlayer
 import com.theslarty.cadence.databinding.FragmentSessionPlayerBinding
 import com.theslarty.cadence.types.Session
-import com.theslarty.cadence.types.Song
+import com.theslarty.cadence.types.SongID
 
 class SessionPlayerFragment : Fragment() {
 
@@ -41,9 +41,9 @@ class SessionPlayerFragment : Fragment() {
         }
 
         var notifications = SessionPlayer.Notifications()
-        notifications.onSongStarted = { song: Song ->
+        notifications.onSongStarted = { id: SongID ->
 //            Log.d("LIZARD", "SONG STARTED PLAYING FROM FRAGMENT " + song.filename)
-            textView.text = song.title + " " + song.artist + " " + song.album
+//            textView.text = song.title + " " + song.artist + " " + song.album
         }
 
         notifications.onPosChanged = { pos: Float ->
@@ -57,10 +57,10 @@ class SessionPlayerFragment : Fragment() {
 
         playPauseButton.setOnClickListener(View.OnClickListener {
             var db = DataManager.shared.db
-            var song = db.randomSong()
+            var id = db.randomSong()
 
-            if (song != null) {
-                val playSpec = db.playSpecForSong(song!!)
+            if (id != null) {
+                val playSpec = db.playSpecForSongID(id!!)
                 sessionPlayer.playSession(Session.fromSong(playSpec))
             } else {
                 val toast = Toast.makeText(context, "No Song!", Toast.LENGTH_SHORT) // in Activity

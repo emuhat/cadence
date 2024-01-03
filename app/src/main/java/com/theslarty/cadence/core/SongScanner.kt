@@ -5,7 +5,7 @@ import android.os.Environment
 import android.os.Handler
 import android.os.HandlerThread
 import android.util.Log
-import com.theslarty.cadence.types.Song
+import com.theslarty.cadence.types.SongData
 import com.theslarty.cadence.types.Status
 
 class SongScanner {
@@ -46,9 +46,10 @@ class SongScanner {
                 }
 
                 var pathStr = it.toString()
-                Log.d("LIZARD", "scan " + pathStr)
+//                Log.d("LIZARD", "scan " + pathStr)
 
                 if (DataManager.shared.db.doesSongExistAtPath(pathStr)) {
+//                    Log.d("LIZARD", "   already exists!!!!!")
                     return@forEach
                 }
 
@@ -79,23 +80,28 @@ class SongScanner {
                         return@forEach
                     }
 
-                    DataManager.shared.db.addSong(
-                        Song(
-                            pathStr,
-                            title,
-                            artist,
-                            album,
-                            duration.toFloat() / 1000.0f,
-                            null,
-                            null,
-                            Status.NEW
-                        )
+                    val fDuration = duration.toFloat() / 1000.0f
+                    val sdat = SongData(
+                        pathStr,
+                        title,
+                        artist,
+                        album,
+                        fDuration,
+                        null,
+                        null,
+                        0.0f,
+                        0.0f,
+                        Status.NEW.value,
+                        0
                     )
+
+                    DataManager.shared.db.addSong(sdat)
 
                     numSongsFound += 1
 //                    _onSongFound(numSongsFound)
                     _mainThreadHandler.post(runnable)
                 } catch (e: Throwable) {
+//                    Log.d("LIZARD", "   whoops, caught excpetion")
                 }
 
             }
