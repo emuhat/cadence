@@ -106,6 +106,7 @@ class HomeFragment : Fragment() {
         val nukeButton: Button = binding.nukeButton
         val awesomeButton: Button = binding.awesomeButton
         val exportButton: Button = binding.exportButton
+        val importButton: Button = binding.importButton
 
         _playLogTextView = binding.playLogThing
 
@@ -156,6 +157,9 @@ class HomeFragment : Fragment() {
             DataManager.shared.db.export()
         })
 
+        importButton.setOnClickListener(View.OnClickListener {
+            DataManager.shared.db.import()
+        })
 
         derpButton.setOnClickListener(View.OnClickListener {
 

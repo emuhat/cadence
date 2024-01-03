@@ -58,28 +58,14 @@ class DBHelper(
 
         Log.d("LIZARD", "DBHelper onCreate A")
 
-        val CREATE_SONGS_TABLE = ("CREATE TABLE "
-                + TABLE_SONGS + "("
-                + COLUMN_ID + " INTEGER PRIMARY KEY,"
-                + COLUMN_SONG_FILENAME + " TEXT, "
-                + COLUMN_SONG_TITLE + " TEXT, "
-                + COLUMN_SONG_ARTIST + " TEXT, "
-                + COLUMN_SONG_ALBUM + " TEXT, "
-                + COLUMN_SONG_DURATION + " REAL, "
-                + COLUMN_SONG_BPM + " REAL, "
-                + COLUMN_SONG_STATUS + " INTEGER, "
-                + COLUMN_SONG_OFFSET_START + " REAL, "
-                + COLUMN_SONG_OFFSET_END + " REAL, "
-                + COLUMN_SONG_TRACK_LOUDNESS + " REAL, "
-                + COLUMN_SONG_FLAGS + " INTEGER"
-                + ")")
+        val CREATE_SONGS_TABLE =
+            ("CREATE TABLE " + TABLE_SONGS + "(" + COLUMN_ID + " INTEGER PRIMARY KEY," + COLUMN_SONG_FILENAME + " TEXT, " + COLUMN_SONG_TITLE + " TEXT, " + COLUMN_SONG_ARTIST + " TEXT, " + COLUMN_SONG_ALBUM + " TEXT, " + COLUMN_SONG_DURATION + " REAL, " + COLUMN_SONG_BPM + " REAL, " + COLUMN_SONG_STATUS + " INTEGER, " + COLUMN_SONG_OFFSET_START + " REAL, " + COLUMN_SONG_OFFSET_END + " REAL, " + COLUMN_SONG_TRACK_LOUDNESS + " REAL, " + COLUMN_SONG_FLAGS + " INTEGER" + ")")
         Log.d("LIZARD", CREATE_SONGS_TABLE)
         db.execSQL(CREATE_SONGS_TABLE)
 
 
-        val CREATE_SONGS_FILENAME_INDEX = ("CREATE UNIQUE INDEX "
-                + INDEX_SONGS_FILENAME + " ON "
-                + TABLE_SONGS + "(" + COLUMN_SONG_FILENAME + ")")
+        val CREATE_SONGS_FILENAME_INDEX =
+            ("CREATE UNIQUE INDEX " + INDEX_SONGS_FILENAME + " ON " + TABLE_SONGS + "(" + COLUMN_SONG_FILENAME + ")")
         Log.d("LIZARD", CREATE_SONGS_FILENAME_INDEX)
         db.execSQL(CREATE_SONGS_FILENAME_INDEX)
 
@@ -208,6 +194,19 @@ class DBHelper(
         return null
     }
 
+    fun getIDForFilename(filename: String): Int? {
+        val query = "SELECT $COLUMN_ID from $TABLE_SONGS WHERE $COLUMN_SONG_FILENAME = ?"
+        val db = this.readableDatabase
+
+        db.rawQuery(query, arrayOf(filename)).use { // .use requires API 16
+            if (it.moveToFirst()) {
+                return it.getInt(0)
+            }
+        }
+
+        return null
+    }
+
     fun getTitleForSong(s: Song): String? {
         return s.title
     }
@@ -254,8 +253,7 @@ class DBHelper(
     }
 
     fun getEndOffsetForSong(song: Song): Float {
-        val query =
-            "SELECT $COLUMN_SONG_OFFSET_END from $TABLE_SONGS WHERE $COLUMN_ID =" + song.id
+        val query = "SELECT $COLUMN_SONG_OFFSET_END from $TABLE_SONGS WHERE $COLUMN_ID =" + song.id
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)
 
@@ -361,10 +359,10 @@ class DBHelper(
 
         val fdelete: File = File(song.filename)
         if (fdelete.delete()) {
-            val toast = Toast.makeText(_context, "DELETED.", Toast.LENGTH_SHORT) // in Activity
+            val toast = Toast.makeText(_context, "DELETED.", Toast.LENGTH_SHORT)
             toast.show()
         } else {
-            val toast = Toast.makeText(_context, "NOT DELETED.", Toast.LENGTH_SHORT) // in Activity
+            val toast = Toast.makeText(_context, "NOT DELETED.", Toast.LENGTH_SHORT)
             toast.show()
         }
     }
@@ -482,12 +480,11 @@ class DBHelper(
 
             val text = "Exported " + mutableList.size
             val duration = Toast.LENGTH_SHORT
-            val toast = Toast.makeText(_context, text, duration) // in Activity
+            val toast = Toast.makeText(_context, text, duration)
             toast.show()
         } catch (e: Exception) {
             val duration = Toast.LENGTH_SHORT
-            val toast =
-                Toast.makeText(_context, e.toString().substring(50), duration) // in Activity
+            val toast = Toast.makeText(_context, e.toString(), duration)
             toast.show()
         }
 
@@ -496,5 +493,37 @@ class DBHelper(
 //            val duration = Toast.LENGTH_SHORT
 //            val toast = Toast.makeText(_context, text, duration) // in Activity
 //            toast.show()
+    }
+
+    fun import() {
+        try {
+            val fileName = "export.txt"
+            val path: File =
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)
+
+            val importedStr = File(path, fileName).readText()
+            val imported_list = Json.decodeFromString<List<ImExSong>>(importedStr)
+
+            for (imex_song in imported_list) {
+                var maybe_id = getIDForFilename(imex_song.filename)
+
+                if (maybe_id == null) {
+                    continue
+                }
+
+                val id = maybe_id!!
+
+            }
+
+            val text = "Imported " + imported_list.size
+            val duration = Toast.LENGTH_SHORT
+            val toast = Toast.makeText(_context, text, duration)
+            toast.show()
+
+        } catch (e: Exception) {
+            val duration = Toast.LENGTH_SHORT
+            val toast = Toast.makeText(_context, e.toString(), duration)
+            toast.show()
+        }
     }
 }
