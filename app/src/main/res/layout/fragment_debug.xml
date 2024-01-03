@@ -6,17 +6,6 @@
     android:orientation="vertical">
 
     <TextView
-        android:id="@+id/text_home"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginEnd="8dp"
-        android:textAlignment="center"
-        android:textSize="50sp" />
-
-
-    <TextView
         android:id="@+id/text_home2"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -26,29 +15,59 @@
         android:textAlignment="center"
         android:textSize="20sp" />
 
-    <Button
-        android:id="@+id/derp_button"
+    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:tools="http://schemas.android.com/tools"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_width="wrap_content"
-        android:text="Scan for songs" />
+        android:orientation="horizontal">
 
-    <Button
-        android:id="@+id/stop_scan_button"
-        android:layout_height="wrap_content"
-        android:layout_width="wrap_content"
-        android:text="Stop scan" />
+        <Button
+            android:id="@+id/derp_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Scan for songs" />
 
-    <Button
-        android:id="@+id/nuke_button"
-        android:layout_height="wrap_content"
-        android:layout_width="wrap_content"
-        android:text="Nuke DB" />
+        <Button
+            android:id="@+id/stop_scan_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Stop scan" />
 
-    <Button
-        android:id="@+id/awesome_button"
+    </LinearLayout>
+
+
+    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:tools="http://schemas.android.com/tools"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_width="wrap_content"
-        android:text="Awesome" />
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/nuke_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Nuke DB" />
+
+        <Button
+            android:id="@+id/awesome_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Awesome" />
+
+        <Button
+            android:id="@+id/import_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Import" />
+
+        <Button
+            android:id="@+id/export_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Export" />
+
+    </LinearLayout>
+
 
     <EditText
         android:id="@+id/play_log_thing"

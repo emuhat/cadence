@@ -5,6 +5,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import android.os.Environment
 import android.util.Log
 import android.widget.Toast
 import androidx.core.database.getFloatOrNull
@@ -12,6 +13,10 @@ import com.theslarty.cadence.types.Song
 import com.theslarty.cadence.types.SongFilter
 import com.theslarty.cadence.types.Status
 import java.io.File
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.encodeToString
+import java.io.FileOutputStream
+import java.io.OutputStreamWriter
 
 
 class DBHelper(
@@ -201,6 +206,30 @@ class DBHelper(
             return cursor.getFloatOrNull(0)
         }
         return null
+    }
+
+    fun getTitleForSong(s: Song): String? {
+        return s.title
+    }
+
+    fun getArtistForSong(s: Song): String? {
+        return s.artist
+    }
+
+    fun getAlbumForSong(s: Song): String? {
+        return s.album
+    }
+
+    fun getDurationForSong(s: Song): Float {
+        return s.duration
+    }
+
+    fun getFilenameForSong(s: Song): String {
+        return s.filename
+    }
+
+    fun getStatusForSong(s: Song): Status {
+        return s.status
     }
 
     fun getStartOffsetForSong(song: Song): Float {
@@ -416,5 +445,56 @@ class DBHelper(
         this.onCreate(db)
 
         Log.d("LIZARD", "DBHelper nuke done")
+    }
+
+    fun export() {
+
+        try {
+            val mutableList = mutableListOf<ImExSong>()
+            val all_songs = getSongs(SongFilter.ALL)
+            for (song in all_songs) {
+                val imex_song = ImExSong(
+                    getFilenameForSong(song),
+                    getTitleForSong(song),
+                    getArtistForSong(song),
+                    getAlbumForSong(song),
+                    getDurationForSong(song),
+                    getBPMForSong(song),
+                    getTrackLoudnessForSong(song),
+                    getStartOffsetForSong(song),
+                    getEndOffsetForSong(song),
+                    getStatusForSong(song).value,
+                    getFlagsForSong(song)
+                )
+                mutableList.add(imex_song)
+            }
+
+            val serializedString = Json.encodeToString(mutableList)
+
+            val fileName = "export.txt"
+            val path: File =
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)
+            var stream = FileOutputStream(File(path, fileName))
+            var w = OutputStreamWriter(stream, "UTF-8")
+            w.write(serializedString)
+            w.write("\n")
+            w.close()
+
+            val text = "Exported " + mutableList.size
+            val duration = Toast.LENGTH_SHORT
+            val toast = Toast.makeText(_context, text, duration) // in Activity
+            toast.show()
+        } catch (e: Exception) {
+            val duration = Toast.LENGTH_SHORT
+            val toast =
+                Toast.makeText(_context, e.toString().substring(50), duration) // in Activity
+            toast.show()
+        }
+
+        //            val heyo = Json.decodeFromString<List<ImExSong>>(serializedString)
+//            val text = "Imported " + heyo.size
+//            val duration = Toast.LENGTH_SHORT
+//            val toast = Toast.makeText(_context, text, duration) // in Activity
+//            toast.show()
     }
 }

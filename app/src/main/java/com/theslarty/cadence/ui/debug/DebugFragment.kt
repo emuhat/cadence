@@ -100,12 +100,13 @@ class HomeFragment : Fragment() {
         _binding = FragmentDebugBinding.inflate(inflater, container, false)
         val root: View = binding.root
 
-        val textView: TextView = binding.textHome
         val textView2: TextView = binding.textHome2
         val derpButton: Button = binding.derpButton
         val stopScanButton: Button = binding.stopScanButton
         val nukeButton: Button = binding.nukeButton
         val awesomeButton: Button = binding.awesomeButton
+        val exportButton: Button = binding.exportButton
+
         _playLogTextView = binding.playLogThing
 
         val context = context as MainActivity
@@ -140,10 +141,6 @@ class HomeFragment : Fragment() {
 
 
         awesomeButton.setOnClickListener(View.OnClickListener {
-
-
-//            DataManager.shared.sessionPlayer.awesome()
-
             // https://medium.com/@engineermuse/foreground-services-in-android-e131a863a33d
             try {
                 val myServiceIntent = Intent(context, MyForegroundService::class.java)
@@ -152,10 +149,12 @@ class HomeFragment : Fragment() {
                 val toast = Toast.makeText(context, "Dangit", Toast.LENGTH_SHORT) // in Activity
                 toast.show()
             }
-
-
         })
 
+
+        exportButton.setOnClickListener(View.OnClickListener {
+            DataManager.shared.db.export()
+        })
 
 
         derpButton.setOnClickListener(View.OnClickListener {
@@ -180,7 +179,6 @@ class HomeFragment : Fragment() {
         })
 
         debugViewModel.text.observe(viewLifecycleOwner) {
-            textView.text = "debug"
             textView2.text = "debuggy"
         }
 
