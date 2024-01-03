@@ -171,23 +171,23 @@ class SongEditActivity : AppCompatActivity() {
             }
         })
 
-        var startOffsetStepPlusButton = findViewById<Button>(R.id.start_offset_step_inc_plus)
-        startOffsetStepPlusButton.setOnClickListener(View.OnClickListener {
+        var startOffsetIncrementPlusButton = findViewById<Button>(R.id.start_offset_step_inc_plus)
+        startOffsetIncrementPlusButton.setOnClickListener(View.OnClickListener {
             setStartOffsetStepIncrement(_startOffsetStepIncrement * 2.0f)
         })
 
-        var startOffsetStepMinusButton = findViewById<Button>(R.id.start_offset_step_inc_minus)
-        startOffsetStepMinusButton.setOnClickListener(View.OnClickListener {
+        var startOffsetIncrementMinusButton = findViewById<Button>(R.id.start_offset_step_inc_minus)
+        startOffsetIncrementMinusButton.setOnClickListener(View.OnClickListener {
             setStartOffsetStepIncrement(_startOffsetStepIncrement * 0.5f)
         })
 
-        var endOffsetStepPlusButton = findViewById<Button>(R.id.end_offset_step_inc_plus)
-        endOffsetStepPlusButton.setOnClickListener(View.OnClickListener {
+        var endOffsetIncrementPlusButton = findViewById<Button>(R.id.end_offset_step_inc_plus)
+        endOffsetIncrementPlusButton.setOnClickListener(View.OnClickListener {
             setEndOffsetStepIncrement(_endOffsetStepIncrement * 2.0f)
         })
 
-        var endOffsetStepMinusButton = findViewById<Button>(R.id.end_offset_step_inc_minus)
-        endOffsetStepMinusButton.setOnClickListener(View.OnClickListener {
+        var endOffsetIncrementMinusButton = findViewById<Button>(R.id.end_offset_step_inc_minus)
+        endOffsetIncrementMinusButton.setOnClickListener(View.OnClickListener {
             setEndOffsetStepIncrement(_endOffsetStepIncrement * 0.5f)
         })
 
@@ -240,16 +240,26 @@ class SongEditActivity : AppCompatActivity() {
         _startOffsetLabel = findViewById<Button>(R.id.start_offset_label)
         setStartOffset(DataManager.shared.db.getStartOffsetForSongID(_songID), false)
 
-        var startOffsetMinusButton = findViewById<Button>(R.id.start_offset_minus)
-        startOffsetMinusButton.setOnClickListener(View.OnClickListener {
+        var startOffsetStepMinusButton = findViewById<Button>(R.id.start_offset_minus)
+        startOffsetStepMinusButton.setOnClickListener(View.OnClickListener {
             setStartOffset(_startOffsetValue - _startOffsetStepIncrement)
         })
 
-        var startOffsetPlusButton = findViewById<Button>(R.id.start_offset_plus)
-        startOffsetPlusButton.setOnClickListener(View.OnClickListener {
+        var startOffsetStepPlusButton = findViewById<Button>(R.id.start_offset_plus)
+        startOffsetStepPlusButton.setOnClickListener(View.OnClickListener {
             setStartOffset(_startOffsetValue + _startOffsetStepIncrement)
         })
 
+        var startOffsetBeatMinusButton = findViewById<Button>(R.id.start_offset_beat_minus)
+        startOffsetBeatMinusButton.setOnClickListener(View.OnClickListener {
+            if (_bpm != null) setStartOffset(_startOffsetValue - (60.0f / _bpm!!))
+        })
+
+        var startOffsetBeatPlusButton = findViewById<Button>(R.id.start_offset_beat_plus)
+        startOffsetBeatPlusButton.setOnClickListener(View.OnClickListener {
+            if (_bpm != null) setStartOffset(_startOffsetValue + (60.0f / _bpm!!))
+        })
+        
         _endOffsetStepIncrementLabel = findViewById<Button>(R.id.end_offset_step_inc_amount_text)
         setEndOffsetStepIncrement(0.5f)
 
