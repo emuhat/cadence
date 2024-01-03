@@ -56,7 +56,7 @@ class SongListFragment() : Fragment() {
         var context = this
         _adapter.setOnClickListener {
             val myIntent = Intent(activity, SongEditActivity::class.java)
-            myIntent.putExtra("songid", it.id) //Optional parameters
+            myIntent.putExtra("songid", it.id.value) //Optional parameters
             context!!.startActivityForResult(myIntent, 0)
         }
 
@@ -114,7 +114,7 @@ class SongListFragment() : Fragment() {
         }
 
         override fun getItemId(position: Int): Long {
-            return _items[position].id.toLong() // need to return stable (= not change even after reordered) value
+            return _items[position].id.value.toLong() // need to return stable (= not change even after reordered) value
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SongViewHolder {

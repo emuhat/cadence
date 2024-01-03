@@ -123,18 +123,18 @@ class SongEditActivity : AppCompatActivity() {
             if (isChecked) {
 
                 when (checkedId) {
-                    R.id.status_button_new -> DataManager.shared.db.updateStatusForSong(
-                        _song,
+                    R.id.status_button_new -> DataManager.shared.db.updateStatusForSongID(
+                        _song.id,
                         Status.NEW
                     )
 
-                    R.id.status_button_active -> DataManager.shared.db.updateStatusForSong(
-                        _song,
+                    R.id.status_button_active -> DataManager.shared.db.updateStatusForSongID(
+                        _song.id,
                         Status.ACTIVE
                     )
 
-                    R.id.status_button_ignored -> DataManager.shared.db.updateStatusForSong(
-                        _song,
+                    R.id.status_button_ignored -> DataManager.shared.db.updateStatusForSongID(
+                        _song.id,
                         Status.IGNORED
                     )
                 }
@@ -415,8 +415,7 @@ class SongEditActivity : AppCompatActivity() {
             return
         }
 
-        var songCopy = _song.clone()
-        songCopy.startFrom = startOffset
+        var playSpec = DataManager.shared.db.playSpecForSong(_song)
 
         _mediaNotifications = SessionPlayer.Notifications()
 //        notifications.onSongStarted = { song: Song ->
@@ -446,10 +445,10 @@ class SongEditActivity : AppCompatActivity() {
 
             if (bpm != null) {
                 Log.d("LIZARD", "starting with song and bpm")
-                playSession(Session.fromSongAndBPM(songCopy, bpm))
+                playSession(Session.fromSongAndBPM(playSpec, bpm))
             } else {
                 Log.d("LIZARD", "starting with song")
-                playSession(Session.fromSong(songCopy))
+                playSession(Session.fromSong(playSpec))
             }
 
             Log.d("LIZARD", "PLAY!!!!! " + isPlayingFromHere())

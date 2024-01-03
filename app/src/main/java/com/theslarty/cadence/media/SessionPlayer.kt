@@ -6,6 +6,7 @@ import android.os.HandlerThread
 import android.os.Looper
 import android.os.Message
 import android.util.Log
+import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.types.Session
 import com.theslarty.cadence.types.Song
 import java.util.concurrent.CyclicBarrier
@@ -158,13 +159,13 @@ class SessionPlayer {
 
         _session = session
 
-        Log.d("LIZARD", "playSessionInThread!")
-        if (_session!!.bpm != null) {
-            Log.d("LIZARD", "   bpm " + _session!!.bpm)
-        }
-        if (_session!!.song != null) {
-            Log.d("LIZARD", "   song " + _session!!.song!!.title)
-        }
+//        Log.d("LIZARD", "playSessionInThread!")
+//        if (_session!!.bpm != null) {
+//            Log.d("LIZARD", "   bpm " + _session!!.bpm)
+//        }
+//        if (_session!!.song != null) {
+//            Log.d("LIZARD", "   song " + _session!!.song!!.title)
+//        }
 
         var song = session.song!!
         var barrier = CyclicBarrier(2)
@@ -246,7 +247,8 @@ class SessionPlayer {
         Log.d("LIZARD", "PlaySession!!!")
 
         if (session.song != null) {
-            playLog.addPlayLogMessage("*** playSession: " + session.song!!.title)
+            val title = DataManager.shared.db.getTitleForSongID(session.song!!.id)
+            playLog.addPlayLogMessage("*** playSession: " + title)
         } else {
             playLog.addPlayLogMessage("*** playSession (no song)")
         }

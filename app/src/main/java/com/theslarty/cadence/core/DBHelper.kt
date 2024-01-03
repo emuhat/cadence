@@ -9,8 +9,12 @@ import android.os.Environment
 import android.util.Log
 import android.widget.Toast
 import androidx.core.database.getFloatOrNull
+import androidx.core.database.getStringOrNull
+import com.theslarty.cadence.types.SongImEx
 import com.theslarty.cadence.types.Song
 import com.theslarty.cadence.types.SongFilter
+import com.theslarty.cadence.types.SongID
+import com.theslarty.cadence.types.SongPlaySpec
 import com.theslarty.cadence.types.Status
 import java.io.File
 import kotlinx.serialization.json.Json
@@ -164,12 +168,12 @@ class DBHelper(
         return "SELECT a.* FROM songs a JOIN ($INNER_QUERY) b ON a.title = b.title AND a.artist = b.artist $whereClause"
     }
 
-    fun updateStatusForSong(song: Song, status: Status) {
+    fun updateStatusForSongID(id: SongID, status: Status) {
         val values = ContentValues()
         values.put(COLUMN_SONG_STATUS, status.value)
 
         val db = this.writableDatabase
-        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(song.id.toString()));
+        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(id.value.toString()));
         db.close()
     }
 
@@ -178,13 +182,13 @@ class DBHelper(
         values.put(COLUMN_SONG_TRACK_LOUDNESS, track_loudness)
 
         val db = this.writableDatabase
-        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(song.id.toString()));
+        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(song.id.value.toString()));
         db.close()
     }
 
     fun getTrackLoudnessForSong(song: Song): Float? {
         val query =
-            "SELECT $COLUMN_SONG_TRACK_LOUDNESS from $TABLE_SONGS WHERE $COLUMN_ID =" + song.id
+            "SELECT $COLUMN_SONG_TRACK_LOUDNESS from $TABLE_SONGS WHERE $COLUMN_ID =" + song.id.value
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)
 
@@ -194,21 +198,28 @@ class DBHelper(
         return null
     }
 
-    fun getIDForFilename(filename: String): Int? {
+    fun getIDForFilename(filename: String): SongID? {
         val query = "SELECT $COLUMN_ID from $TABLE_SONGS WHERE $COLUMN_SONG_FILENAME = ?"
         val db = this.readableDatabase
 
         db.rawQuery(query, arrayOf(filename)).use { // .use requires API 16
             if (it.moveToFirst()) {
-                return it.getInt(0)
+                return SongID(it.getInt(0))
             }
         }
 
         return null
     }
 
-    fun getTitleForSong(s: Song): String? {
-        return s.title
+    fun getTitleForSongID(id: SongID): String? {
+        val query = "SELECT $COLUMN_SONG_TITLE from $TABLE_SONGS WHERE $COLUMN_ID =" + id.value
+        val db = this.readableDatabase
+        val cursor = db.rawQuery(query, null)
+
+        if (cursor.moveToNext()) {
+            return cursor.getStringOrNull(0)
+        }
+        return null
     }
 
     fun getArtistForSong(s: Song): String? {
@@ -233,7 +244,7 @@ class DBHelper(
 
     fun getStartOffsetForSong(song: Song): Float {
         val query =
-            "SELECT $COLUMN_SONG_OFFSET_START from $TABLE_SONGS WHERE $COLUMN_ID =" + song.id
+            "SELECT $COLUMN_SONG_OFFSET_START from $TABLE_SONGS WHERE $COLUMN_ID =" + song.id.value
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)
 
@@ -248,12 +259,13 @@ class DBHelper(
         values.put(COLUMN_SONG_OFFSET_START, startOffset)
 
         val db = this.writableDatabase
-        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(song.id.toString()));
+        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(song.id.value.toString()));
         db.close()
     }
 
     fun getEndOffsetForSong(song: Song): Float {
-        val query = "SELECT $COLUMN_SONG_OFFSET_END from $TABLE_SONGS WHERE $COLUMN_ID =" + song.id
+        val query =
+            "SELECT $COLUMN_SONG_OFFSET_END from $TABLE_SONGS WHERE $COLUMN_ID =" + song.id.value
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)
 
@@ -263,12 +275,18 @@ class DBHelper(
         return 0.0f
     }
 
+    fun playSpecForSong(song: Song): SongPlaySpec {
+        return SongPlaySpec(
+            song.id, getFilenameForSong(song), getStartOffsetForSong(song)
+        )
+    }
+
     fun updateEndOffsetForSong(song: Song, endOffset: Float) {
         val values = ContentValues()
         values.put(COLUMN_SONG_OFFSET_END, endOffset)
 
         val db = this.writableDatabase
-        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(song.id.toString()));
+        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(song.id.value.toString()));
         db.close()
     }
 
@@ -278,7 +296,7 @@ class DBHelper(
         values.put(COLUMN_SONG_FLAGS, newFlags)
 
         val db = this.writableDatabase
-        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(song.id.toString()));
+        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(song.id.value.toString()));
         db.close()
     }
 
@@ -322,7 +340,7 @@ class DBHelper(
     }
 
     private fun getFlagsForSong(song: Song): Int {
-        val query = "SELECT $COLUMN_SONG_FLAGS from $TABLE_SONGS WHERE $COLUMN_ID =" + song.id
+        val query = "SELECT $COLUMN_SONG_FLAGS from $TABLE_SONGS WHERE $COLUMN_ID =" + song.id.value
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)
 
@@ -333,7 +351,7 @@ class DBHelper(
     }
 
     fun getBPMForSong(song: Song): Float? {
-        val query = "SELECT $COLUMN_SONG_BPM from $TABLE_SONGS WHERE $COLUMN_ID =" + song.id
+        val query = "SELECT $COLUMN_SONG_BPM from $TABLE_SONGS WHERE $COLUMN_ID =" + song.id.value
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)
 
@@ -348,13 +366,13 @@ class DBHelper(
         values.put(COLUMN_SONG_BPM, bpm)
 
         val db = this.writableDatabase
-        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(song.id.toString()));
+        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(song.id.value.toString()));
         db.close()
     }
 
     fun deleteSong(song: Song) {
         val db = this.writableDatabase
-        db.delete(TABLE_SONGS, "_id=?", arrayOf<String>(song.id.toString()))
+        db.delete(TABLE_SONGS, "_id=?", arrayOf<String>(song.id.value.toString()))
         db.close()
 
         val fdelete: File = File(song.filename)
@@ -378,7 +396,7 @@ class DBHelper(
         val status = cursor.getInt(7)
         val track_loudness = cursor.getFloat(8)
         return Song(
-            id,
+            SongID(id),
             filename,
             title,
             artist,
@@ -448,12 +466,12 @@ class DBHelper(
     fun export() {
 
         try {
-            val mutableList = mutableListOf<ImExSong>()
+            val mutableList = mutableListOf<SongImEx>()
             val all_songs = getSongs(SongFilter.ALL)
             for (song in all_songs) {
-                val imex_song = ImExSong(
+                val imex_song = SongImEx(
                     getFilenameForSong(song),
-                    getTitleForSong(song),
+                    getTitleForSongID(song.id),
                     getArtistForSong(song),
                     getAlbumForSong(song),
                     getDurationForSong(song),
@@ -502,7 +520,7 @@ class DBHelper(
                 Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)
 
             val importedStr = File(path, fileName).readText()
-            val imported_list = Json.decodeFromString<List<ImExSong>>(importedStr)
+            val imported_list = Json.decodeFromString<List<SongImEx>>(importedStr)
 
             for (imex_song in imported_list) {
                 var maybe_id = getIDForFilename(imex_song.filename)
@@ -512,7 +530,18 @@ class DBHelper(
                 }
 
                 val id = maybe_id!!
-
+//                var id = SongID(-1)
+//                var filename: String
+//                var title: String?
+//                var artist: String?
+//                var album: String?
+//                var duration: Float = 0.0f
+//                var bpm: Float?
+//                var track_loudness: Float?
+//                var startFrom: Float = 0.0f
+//                var endAt: Float = 0.0f
+//                lateinit var status: Status
+                updateStatusForSongID(id, Status.fromInt(imex_song.status))
             }
 
             val text = "Imported " + imported_list.size

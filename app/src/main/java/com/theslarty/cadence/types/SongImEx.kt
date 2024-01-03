@@ -1,9 +1,9 @@
-package com.theslarty.cadence.core
+package com.theslarty.cadence.types
 
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class ImExSong(
+data class SongImEx(
     val filename: String,
     val title: String?,
     val artist: String?,

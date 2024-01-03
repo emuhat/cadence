@@ -1,7 +1,7 @@
 package com.theslarty.cadence.types
 
 class Song {
-    var id: Int = -1
+    var id = SongID(-1)
     var filename: String
     var title: String?
     var artist: String?
@@ -32,7 +32,7 @@ class Song {
     }
 
     constructor(
-        id: Int, filename: String, title: String?, artist: String?,
+        id: SongID, filename: String, title: String?, artist: String?,
         album: String?, duration: Float, bpm: Float?, track_loudness: Float?, status: Status,
     ) {
         this.id = id
