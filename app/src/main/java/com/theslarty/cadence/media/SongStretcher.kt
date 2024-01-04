@@ -34,6 +34,11 @@ class SongStretcher(playSpec: SongPlaySpec) {
     private val _fadeTime: Double
     private val _fadeIncPerSample: Double
 
+    private val _bypassStretcher = true
+
+    private var _nSamplesExtracted = 0
+    private var _nSamplesRequested = 0
+
     init {
         _sampleExtractor = SampleExtractor(playSpec.source)
         _nChannels = _sampleExtractor.channelCount
@@ -45,17 +50,18 @@ class SongStretcher(playSpec: SongPlaySpec) {
         // Get the first chunks of audio ready
         _outputIndexAnchor = _stretchy!!.preferredStartPad() * _nChannels
 
-        // do some seeking as a demo
-        if (playSpec.startFrom > 0.0f) {
-            seekTo(playSpec.startFrom)
+        // seek to the right spot in the file to start
+        val startPos = playSpec.startFrom - playSpec.prerollLength
+        if (startPos > 0.0f) {
+            seekTo(startPos)
         }
 
-        _fadeTime = 0.0
+        _fadeTime = 0.0 //if (playSpec.fadePreroll) playSpec.prerollLength.toDouble() else 0.0
         _fadeIncPerSample = 1.0 / (_sampleExtractor.sampleRate.toDouble() * _fadeTime)
     }
 
     fun sampleRate(): Int {
-        return _sampleExtractor!!.sampleRate
+        return _sampleExtractor.sampleRate
     }
 
     fun channelCount(): Int {
@@ -70,7 +76,7 @@ class SongStretcher(playSpec: SongPlaySpec) {
         //   the position in the OUTPUT where the time-changed data started playing  (a sample-index integer)
 
         val markerPoint =
-            (timestamp - _inputSecondsAnchor) * _sampleExtractor!!.sampleRate.toDouble() / _speedScalar.toDouble()
+            (timestamp - _inputSecondsAnchor) * _sampleExtractor.sampleRate.toDouble() / _speedScalar.toDouble()
         val ret = _outputIndexAnchor + markerPoint.toInt()
         Log.d(
             "LIZARD",
@@ -81,7 +87,7 @@ class SongStretcher(playSpec: SongPlaySpec) {
 
     fun seekTo(seekToPos: Float) {
         _stretchy!!.reset()
-        _sampleExtractor!!.seekTo(seekToPos)
+        _sampleExtractor.seekTo(seekToPos)
     }
 
     fun handleSpeedChange(speedScalar: Float) {
@@ -102,7 +108,7 @@ class SongStretcher(playSpec: SongPlaySpec) {
 
 
         //   the position in the INPUT where the time-changed data started, and (seconds, float value)
-        _inputSecondsAnchor = _sampleExtractor!!.sampleTime()
+        _inputSecondsAnchor = _sampleExtractor.sampleTime()
 
 
         Log.d("LIZARD", "SETTING isa ${_inputSecondsAnchor} oia ${_outputIndexAnchor}")
@@ -128,7 +134,8 @@ class SongStretcher(playSpec: SongPlaySpec) {
         shortBuffer.get(inputBuffer)
 
 
-        if (fadeScalarBase != null)      // with fade
+        // TODO reenable fade
+        if (false && fadeScalarBase != null)      // with fade
         {
             for (i in 0 until framesRead) {
                 val fadeScalarForSample = fadeScalarBase + i.toDouble() * _fadeIncPerSample
@@ -147,14 +154,14 @@ class SongStretcher(playSpec: SongPlaySpec) {
             }
         }
 
-
         return Pair(floatFrames, framesRead)
     }
 
     private fun getMoreFrames(): Boolean {
 
         var fadeScalarBase: Double? = null
-        val posAfterStart = _sampleExtractor!!.sampleTime() - _playSpec.startFrom
+        val posAfterStart =
+            _sampleExtractor.sampleTime() - _playSpec.startFrom - _playSpec.prerollLength
 
         // Are we in a fade?
         if (posAfterStart >= 0.0 && posAfterStart < _fadeTime) {
@@ -163,13 +170,26 @@ class SongStretcher(playSpec: SongPlaySpec) {
         }
 
         var needMoreSamples = true
-        while (needMoreSamples && !_sampleExtractor!!.finished) {
-            var byteBuffer = _sampleExtractor!!.decode()
+        while (needMoreSamples && !_sampleExtractor.finished) {
+            var byteBuffer = _sampleExtractor.decode()
             if (byteBuffer == null) {
                 break
             }
 
             val (floaties, framesRead) = convertToFloatFrames(byteBuffer, fadeScalarBase)
+
+            _nSamplesExtracted += framesRead
+
+            if (_bypassStretcher) {
+
+//                Log.d("LIZARD", "  PRODUCED $framesRead")
+                _stretchedFrames = floaties
+                _nStretchedFrames = framesRead
+                _stretchedFramesReadIndex = 0
+                return _sampleExtractor.finished
+            }
+
+            // NOT bypassing the stretcher!!
             needMoreSamples = _stretchy!!.addSourceSamples(floaties, framesRead)
         }
 
@@ -178,7 +198,7 @@ class SongStretcher(playSpec: SongPlaySpec) {
         _nStretchedFrames = numOutputFrames
         _stretchedFramesReadIndex = 0
 
-        return _sampleExtractor!!.finished
+        return _sampleExtractor.finished
     }
 
     fun getFrames(flatFloatBuffer: FloatArray, nRequiredFrames: Int): Boolean {
@@ -187,6 +207,9 @@ class SongStretcher(playSpec: SongPlaySpec) {
 
         var nDumpedFramesSoFar = 0
         var finished = false
+
+        _nSamplesRequested += nRequiredFrames
+//        Log.d("LIZARD", "Stretcher NEEDS $nRequiredFrames")
 
         // Dump frames until we run out of data, or we saturate the buffer
         while (!finished && nDumpedFramesSoFar < nRequiredFrames) {
@@ -197,12 +220,17 @@ class SongStretcher(playSpec: SongPlaySpec) {
             // num source frames left from the stretcher
             val nStretchedFramesLeft = _nStretchedFrames - _stretchedFramesReadIndex
 
+//            Log.d("LIZARD", "   nStretchedFramesLeft = $nStretchedFramesLeft")
+//            Log.d("LIZARD", "   nRequiredFramesLeft = $nRequiredFrames")
+
             // Only ask for more frames if we've already dumped all we had
             if (!finished && nStretchedFramesLeft <= 0) {
                 finished = getMoreFrames()
             }
 
             val nFramesToDumpThisIteration = Math.min(nRequiredFramesLeft, nStretchedFramesLeft)
+
+//            Log.d("LIZARD", "   nRequiredFramesLeft = $nRequiredFrames")
 
             var writeIndex = nDumpedFramesSoFar * _nChannels
             for (i in 0 until nFramesToDumpThisIteration) {
@@ -219,8 +247,12 @@ class SongStretcher(playSpec: SongPlaySpec) {
             _stretchedFramesReadIndex += nFramesToDumpThisIteration
         }
 
+        if (finished) {
+            Log.d("LIZARD", "SongStretcher: extracted $_nSamplesExtracted frames " + _nSamplesExtracted.toFloat() / 44100.0f)
+//            Log.d("LIZARD", "SongStretcher: requested $_nSamplesRequested frames " + _nSamplesExtracted.toFloat() / 44100.0f)
+        }
+
         return finished
-//        return Pair(nRequiredFrames, flatFloatBuffer)
     }
 
 

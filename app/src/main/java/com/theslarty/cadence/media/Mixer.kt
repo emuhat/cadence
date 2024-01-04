@@ -18,7 +18,8 @@ import java.util.concurrent.atomic.AtomicReference
 // ~/Android/Sdk/platform-tools/adb pull /storage/emulated/0/Documents/derp.wav
 
 class Mixer {
-    private var _dumpWav = false
+    private var _dumpWav = true
+
     private lateinit var _thread: Thread
     private var _audioTrack: AudioTrack? = null
     private var _songStretcher: SongStretcher? = null
@@ -47,7 +48,7 @@ class Mixer {
         _songStretcher = SongStretcher(playSpec)
 
         if (clickerBPM != null) {
-            _clicker = Clicker(clickerBPM)
+            _clicker = Clicker(clickerBPM, playSpec.prerollLength)
         }
 
         _bufferSize = AudioTrack.getMinBufferSize(
@@ -193,6 +194,7 @@ class Mixer {
         var floaties = _flatFloatArray!!
         floaties.fill(0.0f)
 
+//        Log.d("LIZARD", "DECODE $_nFramesRequired")
         val finished = _songStretcher!!.getFrames(floaties, _nFramesRequired)
 
         if (_clicker != null) {
@@ -273,18 +275,9 @@ class Mixer {
                     // Apply any speed zchanges that have happened before we start playing
                     handlePossibleSpeedChange()
 
-//                    decodeAndQueueSomeAudio()
-//                    decodeAndQueueSomeAudio()
-//                    decodeAndQueueSomeAudio()
-
-//                    _stretchy!!.derp()
-
-//                    Thread.sleep(2000)
-
                     barrier.await()
                     audioTrack.play()
 
-//                    while (!sawOutputEOS && noOutputCounter < noOutputCounterLimit && !_doStop) {
                     var finished = false
                     while (!_doStop) {
 
@@ -296,6 +289,7 @@ class Mixer {
 
                         finished = decodeAndQueueSomeAudio()
                         if (finished) {
+                            Log.d("LIZARD", "Mixer: $_numOutputFramesQueued total frames queued")
                             break
                         }
                     }

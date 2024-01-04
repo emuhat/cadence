@@ -70,6 +70,8 @@ class SampleExtractor(filename: String) {
     fun decode(): ByteBuffer? {
         val kTimeOutUs: Long = 10000
 
+
+
         if (_byteBuffer != null) {
             _byteBuffer!!.byteBuffer.clear()      // release the decoded bytebuffer
             _codec!!.releaseOutputBuffer(_byteBuffer!!.index, false /* render */)
@@ -81,6 +83,8 @@ class SampleExtractor(filename: String) {
             _bufIndexCheck++
             if (_inputBufIndex >= 0) {
                 val dstBuf: ByteBuffer = _inputBuffers.get(_inputBufIndex)
+
+
                 var sampleSize = _extractor!!.readSampleData(dstBuf, 0 /* offset */)
                 var presentationTimeUs: Long = 0
                 if (sampleSize < 0) {
@@ -99,7 +103,9 @@ class SampleExtractor(filename: String) {
                     if (_sawInputEOS) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0
                 )
                 if (!_sawInputEOS) {
+//                    var prev =  _extractor!!.sampleTime
                     _extractor!!.advance()
+//                    Log.d("LIZARD", "extractor from $prev to " + _extractor!!.sampleTime)
                 }
             }
         }
@@ -110,24 +116,6 @@ class SampleExtractor(filename: String) {
             // grab the decoded output buffer and send it to the stretcher
             _byteBuffer = ByteBufferAndIndex(_outputBuffers.get(res), res)
 
-            //...................................
-            //...................................
-//            var shortBuffer = _byteBuffer!!.byteBuffer.asShortBuffer()
-//            val framesRead: Int = shortBuffer.remaining() / channelCount
-//            val inputBuffer = ShortArray(framesRead * channelCount)
-//            floatData = Array<FloatArray>(channelCount) {
-//                FloatArray(framesRead)
-//            }
-//            shortBuffer.get(inputBuffer)
-//
-//            // Convert the shorts to floats
-//            for (i in 0 until framesRead) {
-//                for (c in 0 until channelCount) {
-//                    floatData!![c][i] = (inputBuffer[i * channelCount + c].toFloat() / 32767.0f)
-//                }
-//            }
-            //...................................
-            //...................................
 
             if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM !== 0) {
                 Log.d("LIZARD", "saw output EOS.")
@@ -151,10 +139,12 @@ class SampleExtractor(filename: String) {
     }
 
     fun seekTo(seekToPos: Float) {
+        Log.d("LIZARD", "SEEK TO: Req = $seekToPos,  Cur = " + sampleTime())
         _extractor!!.seekTo(
             (seekToPos.toDouble() * 1000000.0).toLong(),
             MediaExtractor.SEEK_TO_PREVIOUS_SYNC
         );
+        Log.d("LIZARD", "SEEK TO: Post = " + sampleTime())
     }
 
     fun sampleTime(): Double {
@@ -164,20 +154,5 @@ class SampleExtractor(filename: String) {
     fun release() {
     }
 
-
-//    fun averagedFloatData(): FloatArray {
-//        var nSamples = floatData!![0].size
-//        var ret = FloatArray(nSamples)
-//
-//        for (i in 0 until nSamples) {
-//            var sum = 0.0f
-//            for (c in 0 until channelCount) {
-//                sum += floatData!![c][i]
-//            }
-//            ret[i] = sum / nSamples.toFloat()
-//        }
-//
-//        return ret
-//    }
 }
 

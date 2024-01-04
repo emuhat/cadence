@@ -10,6 +10,7 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -20,8 +21,8 @@ import com.google.android.material.button.MaterialButtonToggleGroup.OnButtonChec
 import com.google.android.material.slider.Slider
 import com.google.android.material.slider.Slider.OnSliderTouchListener
 import com.theslarty.cadence.R
-import com.theslarty.cadence.media.AudioDataExtractor
 import com.theslarty.cadence.core.DataManager
+import com.theslarty.cadence.media.AudioDataExtractor
 import com.theslarty.cadence.media.SessionPlayer
 import com.theslarty.cadence.types.Session
 import com.theslarty.cadence.types.SongID
@@ -35,6 +36,7 @@ class SongEditActivity : AppCompatActivity() {
 
     class TransitionEditor(songID: SongID, durationSec: Float) {
         var offset = 0.0f
+        var rollLength = 0.0f
 
         fun setStepIncrement(inc: Float) {
             _stepIncrement = inc.coerceIn(MIN_STEP_INC, MAX_STEP_INC)
@@ -43,17 +45,37 @@ class SongEditActivity : AppCompatActivity() {
 
         fun setOffset(newStartOffset: Float, updateDB: Boolean = true) {
             offset = newStartOffset.coerceIn(0.0f, _durationSec)
-            _offsetLabel.text = "Start Offset: " + offset
+            clampRoll()
             if (updateDB) DataManager.shared.db.updateStartOffsetForSongID(_songID, offset)
+            updateLabel()
         }
 
+        fun setRollLength(newRollLength: Float, updateDB: Boolean = true) {
+            rollLength = newRollLength.coerceIn(0.0f, _durationSec)
+            clampRoll()
+            if (updateDB) DataManager.shared.db.updatePrerollLengthForSongID(_songID, rollLength)
+            updateLabel()
+        }
+
+        fun clampRoll() {
+            rollLength = Math.min(rollLength, offset)
+        }
+
+        private fun updateLabel() {
+            var txt = "Start Offset: " + _df.format(offset)
+            if (rollLength > 0.0f) {
+                txt += ("  Preroll: " + _df.format(rollLength))
+            }
+            _offsetLabel.text = txt
+        }
+
+        private var _df = DecimalFormat("0.00")
         var _durationSec = durationSec
         var _songID = songID
         var _stepIncrement = 0.5f
         lateinit var _stepIncrementLabel: TextView
         lateinit var _offsetLabel: TextView
         lateinit var _offsetPlayButton: Button
-        lateinit var _offsetTickButton: Button
     }
 
     companion object {
@@ -63,6 +85,7 @@ class SongEditActivity : AppCompatActivity() {
         const val MAX_STEP_INC = 8.0f
     }
 
+    private var _df = DecimalFormat("0.00")
     private lateinit var _songID: SongID
     private lateinit var _posSlider: Slider
     private lateinit var _endAtSlider: Slider
@@ -128,7 +151,12 @@ class SongEditActivity : AppCompatActivity() {
             R.id.start_offset_minus,
             R.id.start_offset_plus,
             R.id.start_offset_beat_minus,
-            R.id.start_offset_beat_plus
+            R.id.start_offset_beat_plus,
+            R.id.start_preoffset_minus,
+            R.id.start_preoffset_plus,
+            R.id.start_preoffset_beat_minus,
+            R.id.start_preoffset_beat_plus,
+            R.id.start_preoffset_fade_cb
         )
 
         val title = db.getTitleForSongID(_songID)
@@ -145,6 +173,8 @@ class SongEditActivity : AppCompatActivity() {
         _trackLoudnessText = findViewById<TextView>(R.id.track_loudness_text)
         _playSpeedText = findViewById<TextView>(R.id.playback_speed)
         _data_extractor_spinner = findViewById<ProgressBar>(R.id.data_extractor_spinner)
+
+        findViewById<TextView>(R.id.track_filename).text = db.getFilenameForSongID(_songID)
 
         _statusButtonGroup = findViewById<MaterialButtonToggleGroup>(R.id.status_button_group)
         _statusButtonGroup.setSingleSelection(true)
@@ -348,54 +378,74 @@ class SongEditActivity : AppCompatActivity() {
         offsetPlayID: Int, tickPlayID: Int,
         stepMinusID: Int, stepPlusID: Int,
         beatMinusID: Int, beatPlusID: Int,
+        rollStepMinusID: Int, rollStepPlusID: Int,
+        rollBeatMinusID: Int, rollBeatPlusID: Int,
+        fadeRollCheckboxID: Int,
     ) {
+        val db = DataManager.shared.db
+
         editor._offsetLabel = findViewById<TextView>(mainLabelID)
         editor._stepIncrementLabel = findViewById<TextView>(incLabelID)
 
-        var incrementMinusButton = findViewById<Button>(incMinusID)
-        incrementMinusButton.setOnClickListener(View.OnClickListener {
+        findViewById<Button>(incMinusID).setOnClickListener(View.OnClickListener {
             editor.setStepIncrement(editor._stepIncrement * 0.5f)
         })
 
-        var incrementPlusButton = findViewById<Button>(incPlusID)
-        incrementPlusButton.setOnClickListener(View.OnClickListener {
+        findViewById<Button>(incPlusID).setOnClickListener(View.OnClickListener {
             editor.setStepIncrement(editor._stepIncrement * 2.0f)
         })
 
-        editor._offsetTickButton = findViewById<Button>(tickPlayID)
-        editor._offsetTickButton.setOnClickListener(View.OnClickListener {
+        var fadeRollCheckbox = findViewById<CheckBox>(fadeRollCheckboxID)
+        fadeRollCheckbox.setOnCheckedChangeListener { buttonView, isChecked ->
+            db.setIsPrerollFadeEnabledForSongID(_songID, isChecked)
+        }
+        fadeRollCheckbox.isChecked = db.isPrerollFadeEnabledForSongID(_songID)
+
+        findViewById<Button>(tickPlayID).setOnClickListener(View.OnClickListener {
             stopPlaying()
             startPlaying(editor.offset, _bpm)
         })
 
-        editor._offsetPlayButton = findViewById<Button>(offsetPlayID)
-        editor._offsetPlayButton.setOnClickListener(View.OnClickListener {
+        findViewById<Button>(offsetPlayID).setOnClickListener(View.OnClickListener {
             stopPlaying()
             startPlaying(editor.offset, null)
         })
 
-        var startOffsetStepMinusButton = findViewById<Button>(stepMinusID)
-        startOffsetStepMinusButton.setOnClickListener(View.OnClickListener {
+        findViewById<Button>(stepMinusID).setOnClickListener(View.OnClickListener {
             editor.setOffset(editor.offset - editor._stepIncrement)
         })
 
-        var startOffsetStepPlusButton = findViewById<Button>(stepPlusID)
-        startOffsetStepPlusButton.setOnClickListener(View.OnClickListener {
+        findViewById<Button>(stepPlusID).setOnClickListener(View.OnClickListener {
             editor.setOffset(editor.offset + editor._stepIncrement)
         })
 
-        var startOffsetBeatMinusButton = findViewById<Button>(beatMinusID)
-        startOffsetBeatMinusButton.setOnClickListener(View.OnClickListener {
+        findViewById<Button>(beatMinusID).setOnClickListener(View.OnClickListener {
             if (_bpm != null) editor.setOffset(editor.offset - (60.0f / _bpm!!))
         })
 
-        var startOffsetBeatPlusButton = findViewById<Button>(beatPlusID)
-        startOffsetBeatPlusButton.setOnClickListener(View.OnClickListener {
+        findViewById<Button>(beatPlusID).setOnClickListener(View.OnClickListener {
             if (_bpm != null) editor.setOffset(editor.offset + (60.0f / _bpm!!))
         })
 
-        editor.setStepIncrement(0.5f)
-        editor.setOffset(DataManager.shared.db.getStartOffsetForSongID(_songID), false)
+        findViewById<Button>(rollStepMinusID).setOnClickListener(View.OnClickListener {
+            editor.setRollLength(editor.rollLength - editor._stepIncrement)
+        })
+
+        findViewById<Button>(rollStepPlusID).setOnClickListener(View.OnClickListener {
+            editor.setRollLength(editor.rollLength + editor._stepIncrement)
+        })
+
+        findViewById<Button>(rollBeatMinusID).setOnClickListener(View.OnClickListener {
+            if (_bpm != null) editor.setRollLength(editor.rollLength - (60.0f / _bpm!!))
+        })
+
+        findViewById<Button>(rollBeatPlusID).setOnClickListener(View.OnClickListener {
+            if (_bpm != null) editor.setRollLength(editor.rollLength + (60.0f / _bpm!!))
+        })
+
+        editor.setStepIncrement(0.25f)
+        editor.setOffset(db.getStartOffsetForSongID(_songID), false)
+        editor.setRollLength(db.getPrerollLengthForSongID(_songID), false)
     }
 
     private fun setupGroupBox(
@@ -565,8 +615,7 @@ class SongEditActivity : AppCompatActivity() {
         } else {
             var fixedBPM = bpm.coerceIn(MIN_BPM, MAX_BPM)
             _bpm = fixedBPM
-            val df = DecimalFormat("#.00")
-            _bpmText.text = "BPM: " + df.format(fixedBPM)
+            _bpmText.text = "BPM: " + _df.format(fixedBPM)
 
             if (updateDB) {
                 DataManager.shared.db.updateBPMForSongID(_songID, bpm)
@@ -581,8 +630,7 @@ class SongEditActivity : AppCompatActivity() {
             _bpm = null
             _trackLoudnessText.text = "Track Loudness: ???"
         } else {
-            val df = DecimalFormat("#.0000")
-            _trackLoudnessText.text = "Track Loudness: " + df.format(track_loudness)
+            _trackLoudnessText.text = "Track Loudness: " + _df.format(track_loudness)
 
             if (updateDB) {
                 DataManager.shared.db.updateTrackLoudnessForSongID(_songID, track_loudness)
@@ -593,16 +641,14 @@ class SongEditActivity : AppCompatActivity() {
     fun setSpeed(speedScalar: Float) {
         DataManager.shared.sessionPlayer.setSpeedScalar(speedScalar)
 
-        val df = DecimalFormat("#.00")
-        _playSpeedText.text = df.format(speedScalar)
+        _playSpeedText.text = _df.format(speedScalar)
 
         updatePlaybackBPM()
     }
 
     fun updatePlaybackBPM() {
         if (_bpm != null) {
-            val df = DecimalFormat("#.00")
-            _playbackBPM.text = df.format(_bpm!! * _songSpeedSlider.value)
+            _playbackBPM.text = _df.format(_bpm!! * _songSpeedSlider.value)
         } else {
             _playbackBPM.text = "--"
         }

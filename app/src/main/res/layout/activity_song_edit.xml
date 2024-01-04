@@ -438,6 +438,11 @@
 
                 </LinearLayout>
 
+                <CheckBox android:id="@+id/start_preoffset_fade_cb"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Fade Preroll"/>
+
                 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
                     xmlns:tools="http://schemas.android.com/tools"
                     android:layout_width="match_parent"
@@ -661,6 +666,15 @@
 
                 <TextView
                     android:id="@+id/track_loudness_text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginEnd="8dp"
+                    android:text="info info info" />
+
+                <TextView
+                    android:id="@+id/track_filename"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"

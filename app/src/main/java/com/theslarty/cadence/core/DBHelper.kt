@@ -44,9 +44,9 @@ class DBHelper(
         val COLUMN_SONG_STATUS = "status"
         val COLUMN_SONG_FLAGS = "flags"
         val COLUMN_SONG_OFFSET_START = "offset_start"
-        val COLUMN_SONG_PRE_OFFSET_START = "pre_offset_start"
+        val COLUMN_SONG_PREROLL_LENGTH = "preroll_length"
         val COLUMN_SONG_OFFSET_END = "offset_end"
-        val COLUMN_SONG_POST_OFFSET_END = "post_offset_end"
+        val COLUMN_SONG_POSTROLL_LENGTH = "postroll_length"
         val COLUMN_SONG_TRACK_LOUDNESS = "track_loudness"
 
         val ALL_SONG_COLUMNS =
@@ -57,6 +57,8 @@ class DBHelper(
         val BPM_LOCKED_SHIFT = 0
         val START_OFFSET_LOCKED_SHIFT = 1
         val END_OFFSET_LOCKED_SHIFT = 2
+        val PREROLL_FADE_ENABLED_SHIFT = 3
+        val POSTROLL_FADE_ENABLED_SHIFT = 4
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -64,7 +66,7 @@ class DBHelper(
 //        Log.d("LIZARD", "DBHelper onCreate A")
 
         val CREATE_SONGS_TABLE =
-            ("CREATE TABLE $TABLE_SONGS ($COLUMN_ID INTEGER PRIMARY KEY, $COLUMN_SONG_FILENAME TEXT, $COLUMN_SONG_TITLE TEXT, $COLUMN_SONG_ARTIST TEXT, $COLUMN_SONG_ALBUM TEXT, $COLUMN_SONG_DURATION REAL, $COLUMN_SONG_BPM REAL, $COLUMN_SONG_STATUS INTEGER, $COLUMN_SONG_OFFSET_START REAL, $COLUMN_SONG_PRE_OFFSET_START REAL, $COLUMN_SONG_OFFSET_END REAL, $COLUMN_SONG_POST_OFFSET_END REAL, $COLUMN_SONG_TRACK_LOUDNESS REAL, $COLUMN_SONG_FLAGS INTEGER)")
+            ("CREATE TABLE $TABLE_SONGS ($COLUMN_ID INTEGER PRIMARY KEY, $COLUMN_SONG_FILENAME TEXT, $COLUMN_SONG_TITLE TEXT, $COLUMN_SONG_ARTIST TEXT, $COLUMN_SONG_ALBUM TEXT, $COLUMN_SONG_DURATION REAL, $COLUMN_SONG_BPM REAL, $COLUMN_SONG_STATUS INTEGER, $COLUMN_SONG_OFFSET_START REAL, $COLUMN_SONG_PREROLL_LENGTH REAL, $COLUMN_SONG_OFFSET_END REAL, $COLUMN_SONG_POSTROLL_LENGTH REAL, $COLUMN_SONG_TRACK_LOUDNESS REAL, $COLUMN_SONG_FLAGS INTEGER)")
 //        Log.d("LIZARD", CREATE_SONGS_TABLE)
         db.execSQL(CREATE_SONGS_TABLE)
 
@@ -335,9 +337,30 @@ class DBHelper(
         return 0.0f
     }
 
+    fun getPrerollLengthForSongID(id: SongID): Float {
+        val query =
+            "SELECT $COLUMN_SONG_PREROLL_LENGTH from $TABLE_SONGS WHERE $COLUMN_ID =" + id.value
+        val db = this.readableDatabase
+        val cursor = db.rawQuery(query, null)
+
+        if (cursor.moveToNext()) {
+            return cursor.getFloat(0)
+        }
+        return 0.0f
+    }
+
     fun updateStartOffsetForSongID(id: SongID, startOffset: Float) {
         val values = ContentValues()
         values.put(COLUMN_SONG_OFFSET_START, startOffset)
+
+        val db = this.writableDatabase
+        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(id.value.toString()));
+        db.close()
+    }
+
+    fun updatePrerollLengthForSongID(id: SongID, startOffset: Float) {
+        val values = ContentValues()
+        values.put(COLUMN_SONG_PREROLL_LENGTH, startOffset)
 
         val db = this.writableDatabase
         db.update(TABLE_SONGS, values, "_id = ?", arrayOf(id.value.toString()));
@@ -357,7 +380,11 @@ class DBHelper(
 
     fun playSpecForSongID(id: SongID): SongPlaySpec {
         return SongPlaySpec(
-            id, getFilenameForSongID(id), getStartOffsetForSongID(id)
+            id,
+            getFilenameForSongID(id),
+            getStartOffsetForSongID(id),
+            getPrerollLengthForSongID(id),
+            isPrerollFadeEnabledForSongID(id)
         )
     }
 
@@ -396,6 +423,10 @@ class DBHelper(
         setFlagInDB(id, START_OFFSET_LOCKED_SHIFT, isLocked)
     }
 
+    fun isStartOffsetLockedForSongID(id: SongID): Boolean {
+        return isBitSet(getFlagsForSongID(id), START_OFFSET_LOCKED_SHIFT)
+    }
+
     fun isEndOffsetLockedForSongID(id: SongID): Boolean {
         return isBitSet(getFlagsForSongID(id), END_OFFSET_LOCKED_SHIFT)
     }
@@ -404,10 +435,21 @@ class DBHelper(
         setFlagInDB(id, END_OFFSET_LOCKED_SHIFT, isLocked)
     }
 
-    fun isStartOffsetLockedForSongID(id: SongID): Boolean {
-        return isBitSet(getFlagsForSongID(id), START_OFFSET_LOCKED_SHIFT)
+    fun setIsPrerollFadeEnabledForSongID(id: SongID, isEnabled: Boolean) {
+        setFlagInDB(id, PREROLL_FADE_ENABLED_SHIFT, isEnabled)
     }
 
+    fun isPrerollFadeEnabledForSongID(id: SongID): Boolean {
+        return isBitSet(getFlagsForSongID(id), PREROLL_FADE_ENABLED_SHIFT)
+    }
+
+    fun setIsPostrollFadeEnabledForSongID(id: SongID, isLocked: Boolean) {
+        setFlagInDB(id, POSTROLL_FADE_ENABLED_SHIFT, isLocked)
+    }
+
+    fun isPostrollFadeEnabledForSongID(id: SongID): Boolean {
+        return isBitSet(getFlagsForSongID(id), POSTROLL_FADE_ENABLED_SHIFT)
+    }
 
     private fun isBitSet(starting: Int, whichBit: Int): Boolean {
         val shifted = 1 shl whichBit

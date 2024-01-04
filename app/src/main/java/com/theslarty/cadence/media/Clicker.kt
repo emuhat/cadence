@@ -1,6 +1,8 @@
 package com.theslarty.cadence.media
 
-class Clicker(bpm: Float?) {
+import android.util.Log
+
+class Clicker(bpm: Float?, prerollLen: Float) {
 
     private var _sampleRate = 44100
 
@@ -10,6 +12,10 @@ class Clicker(bpm: Float?) {
     private val _nTickFrames = 3603
     private var _nSilenceFrames = 0
     private var _bpm = 150.0f
+
+    private var _remainingPrerollFrames = 0
+
+    private var _totalFramesWritten = 0
 
     private enum class What {
         TICK, SILENCE
@@ -34,6 +40,10 @@ class Clicker(bpm: Float?) {
         _writingWhat = What.TICK
         _nSourceFramesLeftToWrite = _generatedTickMonoSamples.size
         _tickReadSampleIndex = 0
+
+        _remainingPrerollFrames = (_sampleRate.toDouble() * prerollLen.toDouble()).toInt()
+
+        Log.d("LIZARD", "Remaining preroll frames: $_remainingPrerollFrames")
     }
 
     fun channelCount(): Int {
@@ -48,11 +58,8 @@ class Clicker(bpm: Float?) {
     }
 
     private fun computeNumSilenceFramesForBPM() {
-
         val nFramesInMinute = _sampleRate * 60
-
         val nFramesInBeat = (nFramesInMinute.toFloat() / _bpm).toInt()
-
         _nSilenceFrames = nFramesInBeat - _nTickFrames
     }
 
@@ -79,9 +86,23 @@ class Clicker(bpm: Float?) {
         var nDestFramesStillNeeded = nRequiredFrames
         var writeSampleIndex = 0
 
-        // 1:  2048+1952
-        // 2:  480+1952
+        // If there are preroll frames that need to be written, we burn those down here
+        if (_remainingPrerollFrames > 0) {
+            val prerollFramesToWrite = Math.min(_remainingPrerollFrames, nDestFramesStillNeeded)
 
+            // Not actually writing anything here... because it's silence. Advance the writeIndex as if we did write stuff though.
+            val nSamplesToWrite = prerollFramesToWrite * nChannels
+            writeSampleIndex += nSamplesToWrite
+
+            nDestFramesStillNeeded -= prerollFramesToWrite
+            _remainingPrerollFrames -= prerollFramesToWrite
+            _totalFramesWritten += prerollFramesToWrite
+
+            if (_remainingPrerollFrames <= 0)
+            {
+                Log.d("LIZARD", "done with preroll frames $_remainingPrerollFrames -- starting tick at $_totalFramesWritten")
+            }
+        }
 
         while (nDestFramesStillNeeded > 0) {
 
@@ -107,13 +128,12 @@ class Clicker(bpm: Float?) {
 
                 nDestFramesStillNeeded -= nFramesToWriteThisIteration
                 _nSourceFramesLeftToWrite -= nFramesToWriteThisIteration
+                _totalFramesWritten += nFramesToWriteThisIteration
 
                 // If we exhausted the tick frames on this pass, then switch modes
                 if (switchModesAfterWrite) {
                     _writingWhat = What.SILENCE
                     _nSourceFramesLeftToWrite = _nSilenceFrames
-
-//                    Log.d("LIZARD", "Switching to SILENCE, with $_nSourceFramesLeftToWrite source frames left to write")
                 }
 
                 continue
@@ -131,18 +151,15 @@ class Clicker(bpm: Float?) {
                 val nSamplesToWrite = nFramesToWriteThisIteration * nChannels
                 writeSampleIndex += nSamplesToWrite
 
-//                Log.d("LIZARD", "     [Slnc] _nSourceFramesLeftToWrite=$_nSourceFramesLeftToWrite, nDestFramesStillNeeded=$nDestFramesStillNeeded, nFramesToWriteThisIteration=$nFramesToWriteThisIteration")
-
                 nDestFramesStillNeeded -= nFramesToWriteThisIteration
                 _nSourceFramesLeftToWrite -= nFramesToWriteThisIteration
+                _totalFramesWritten += nFramesToWriteThisIteration
 
                 // If we exhausted the silence frames on this pass, then switch modes
                 if (switchModesAfterWrite) {
                     _writingWhat = What.TICK
                     _nSourceFramesLeftToWrite = _generatedTickMonoSamples.size
                     _tickReadSampleIndex = 0
-
-//                    Log.d("LIZARD", "Switching to TICK, with $_nSourceFramesLeftToWrite source frames left to write")
                 }
 
                 continue
