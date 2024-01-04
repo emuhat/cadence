@@ -33,6 +33,29 @@ class SongEditActivity : AppCompatActivity() {
 
     data class GroupBox(val button: Button, val layout: LinearLayout)
 
+    class TransitionEditor(songID: SongID, durationSec: Float) {
+        var offset = 0.0f
+
+        fun setStepIncrement(inc: Float) {
+            _stepIncrement = inc.coerceIn(MIN_STEP_INC, MAX_STEP_INC)
+            _stepIncrementLabel.text = "Step Increment: " + _stepIncrement
+        }
+
+        fun setOffset(newStartOffset: Float, updateDB: Boolean = true) {
+            offset = newStartOffset.coerceIn(0.0f, _durationSec)
+            _offsetLabel.text = "Start Offset: " + offset
+            if (updateDB) DataManager.shared.db.updateStartOffsetForSongID(_songID, offset)
+        }
+
+        var _durationSec = durationSec
+        var _songID = songID
+        var _stepIncrement = 0.5f
+        lateinit var _stepIncrementLabel: TextView
+        lateinit var _offsetLabel: TextView
+        lateinit var _offsetPlayButton: Button
+        lateinit var _offsetTickButton: Button
+    }
+
     companion object {
         const val MIN_BPM = 50.0f
         const val MAX_BPM = 250.0f
@@ -51,14 +74,6 @@ class SongEditActivity : AppCompatActivity() {
     private lateinit var _playSpeedText: TextView
     private lateinit var _trackLoudnessText: TextView
 
-    private lateinit var _startOffsetLabel: TextView
-    private lateinit var _startOffsetSetButton: Button
-    private lateinit var _startOffsetPlayButton: Button
-    private lateinit var _startOffsetTickButton: Button
-    private lateinit var _startOffsetStepIncrementLabel: TextView
-    private var _startOffsetValue = 0.0f
-    private var _startOffsetStepIncrement = 0.5f
-
     private lateinit var _endOffsetLabel: TextView
     private lateinit var _endOffsetSetButton: Button
     private lateinit var _endOffsetPlayButton: Button
@@ -66,6 +81,8 @@ class SongEditActivity : AppCompatActivity() {
     private lateinit var _endOffsetStepIncrementLabel: TextView
     private var _endOffsetValue = 0.0f
     private var _endOffsetStepIncrement = 0.5f
+
+    private lateinit var _startOffsetEditor: TransitionEditor
 
     private lateinit var _statusButtonGroup: MaterialButtonToggleGroup
 
@@ -96,7 +113,23 @@ class SongEditActivity : AppCompatActivity() {
         setContentView(R.layout.activity_song_edit)
 
         val db = DataManager.shared.db
-        _songID = SongID( intent.getIntExtra("songid", -1) )
+        _songID = SongID(intent.getIntExtra("songid", -1))
+        _durationSec = db.getDurationForSongID(_songID)
+
+        _startOffsetEditor = TransitionEditor(_songID, _durationSec)
+        setupTransitionEditor(
+            _startOffsetEditor,
+            R.id.start_offset_label,
+            R.id.start_offset_step_inc_minus,
+            R.id.start_offset_step_inc_plus,
+            R.id.start_offset_step_inc_amount_text,
+            R.id.start_offset_play,
+            R.id.start_offset_tick_play,
+            R.id.start_offset_minus,
+            R.id.start_offset_plus,
+            R.id.start_offset_beat_minus,
+            R.id.start_offset_beat_plus
+        )
 
         val title = db.getTitleForSongID(_songID)
         supportActionBar!!.title = title
@@ -107,7 +140,6 @@ class SongEditActivity : AppCompatActivity() {
         _playbackDuration = findViewById<TextView>(R.id.playback_duration)
         _playbackBPM = findViewById<TextView>(R.id.playback_bpm)
 
-        _durationSec = db.getDurationForSongID(_songID)
         _playbackDuration.text = formatSongTime(_durationSec)
 
         _trackLoudnessText = findViewById<TextView>(R.id.track_loudness_text)
@@ -122,18 +154,15 @@ class SongEditActivity : AppCompatActivity() {
 
                 when (checkedId) {
                     R.id.status_button_new -> DataManager.shared.db.updateStatusForSongID(
-                        _songID,
-                        Status.NEW
+                        _songID, Status.NEW
                     )
 
                     R.id.status_button_active -> DataManager.shared.db.updateStatusForSongID(
-                        _songID,
-                        Status.ACTIVE
+                        _songID, Status.ACTIVE
                     )
 
                     R.id.status_button_ignored -> DataManager.shared.db.updateStatusForSongID(
-                        _songID,
-                        Status.IGNORED
+                        _songID, Status.IGNORED
                     )
                 }
             }
@@ -171,16 +200,6 @@ class SongEditActivity : AppCompatActivity() {
             }
         })
 
-        var startOffsetIncrementPlusButton = findViewById<Button>(R.id.start_offset_step_inc_plus)
-        startOffsetIncrementPlusButton.setOnClickListener(View.OnClickListener {
-            setStartOffsetStepIncrement(_startOffsetStepIncrement * 2.0f)
-        })
-
-        var startOffsetIncrementMinusButton = findViewById<Button>(R.id.start_offset_step_inc_minus)
-        startOffsetIncrementMinusButton.setOnClickListener(View.OnClickListener {
-            setStartOffsetStepIncrement(_startOffsetStepIncrement * 0.5f)
-        })
-
         var endOffsetIncrementPlusButton = findViewById<Button>(R.id.end_offset_step_inc_plus)
         endOffsetIncrementPlusButton.setOnClickListener(View.OnClickListener {
             setEndOffsetStepIncrement(_endOffsetStepIncrement * 2.0f)
@@ -209,18 +228,6 @@ class SongEditActivity : AppCompatActivity() {
             }
         })
 
-        _startOffsetTickButton = findViewById<Button>(R.id.start_offset_tick_play)
-        _startOffsetTickButton.setOnClickListener(View.OnClickListener {
-            stopPlaying()
-            startPlaying(_startOffsetValue, _bpm)
-        })
-
-        _startOffsetPlayButton = findViewById<Button>(R.id.start_offset_play)
-        _startOffsetPlayButton.setOnClickListener(View.OnClickListener {
-            stopPlaying()
-            startPlaying(_startOffsetValue, null)
-        })
-
         val bpmTapButton = findViewById<Button>(R.id.bpm_tap_button)
         bpmTapButton.setOnClickListener(View.OnClickListener {
             val myIntent = Intent(this, TapBPMActivity::class.java)
@@ -233,33 +240,6 @@ class SongEditActivity : AppCompatActivity() {
 //            startDataExtraction()
         })
 
-        _startOffsetStepIncrementLabel =
-            findViewById<Button>(R.id.start_offset_step_inc_amount_text)
-        setStartOffsetStepIncrement(0.5f)
-
-        _startOffsetLabel = findViewById<Button>(R.id.start_offset_label)
-        setStartOffset(DataManager.shared.db.getStartOffsetForSongID(_songID), false)
-
-        var startOffsetStepMinusButton = findViewById<Button>(R.id.start_offset_minus)
-        startOffsetStepMinusButton.setOnClickListener(View.OnClickListener {
-            setStartOffset(_startOffsetValue - _startOffsetStepIncrement)
-        })
-
-        var startOffsetStepPlusButton = findViewById<Button>(R.id.start_offset_plus)
-        startOffsetStepPlusButton.setOnClickListener(View.OnClickListener {
-            setStartOffset(_startOffsetValue + _startOffsetStepIncrement)
-        })
-
-        var startOffsetBeatMinusButton = findViewById<Button>(R.id.start_offset_beat_minus)
-        startOffsetBeatMinusButton.setOnClickListener(View.OnClickListener {
-            if (_bpm != null) setStartOffset(_startOffsetValue - (60.0f / _bpm!!))
-        })
-
-        var startOffsetBeatPlusButton = findViewById<Button>(R.id.start_offset_beat_plus)
-        startOffsetBeatPlusButton.setOnClickListener(View.OnClickListener {
-            if (_bpm != null) setStartOffset(_startOffsetValue + (60.0f / _bpm!!))
-        })
-        
         _endOffsetStepIncrementLabel = findViewById<Button>(R.id.end_offset_step_inc_amount_text)
         setEndOffsetStepIncrement(0.5f)
 
@@ -275,9 +255,6 @@ class SongEditActivity : AppCompatActivity() {
         endOffsetPlusButton.setOnClickListener(View.OnClickListener {
             setEndOffset(_endOffsetValue + _endOffsetStepIncrement)
         })
-
-
-
 
         findViewById<Button>(R.id.bpm_minus_button).setOnClickListener(View.OnClickListener {
             if (_bpm != null) {
@@ -362,6 +339,63 @@ class SongEditActivity : AppCompatActivity() {
 
         // Maybe launch the BPM estimator
         startDataExtraction(needBPM, needTrackGain)
+    }
+
+    private fun setupTransitionEditor(
+        editor: TransitionEditor,
+        mainLabelID: Int,
+        incMinusID: Int, incPlusID: Int, incLabelID: Int,
+        offsetPlayID: Int, tickPlayID: Int,
+        stepMinusID: Int, stepPlusID: Int,
+        beatMinusID: Int, beatPlusID: Int,
+    ) {
+        editor._offsetLabel = findViewById<TextView>(mainLabelID)
+        editor._stepIncrementLabel = findViewById<TextView>(incLabelID)
+
+        var incrementMinusButton = findViewById<Button>(incMinusID)
+        incrementMinusButton.setOnClickListener(View.OnClickListener {
+            editor.setStepIncrement(editor._stepIncrement * 0.5f)
+        })
+
+        var incrementPlusButton = findViewById<Button>(incPlusID)
+        incrementPlusButton.setOnClickListener(View.OnClickListener {
+            editor.setStepIncrement(editor._stepIncrement * 2.0f)
+        })
+
+        editor._offsetTickButton = findViewById<Button>(tickPlayID)
+        editor._offsetTickButton.setOnClickListener(View.OnClickListener {
+            stopPlaying()
+            startPlaying(editor.offset, _bpm)
+        })
+
+        editor._offsetPlayButton = findViewById<Button>(offsetPlayID)
+        editor._offsetPlayButton.setOnClickListener(View.OnClickListener {
+            stopPlaying()
+            startPlaying(editor.offset, null)
+        })
+
+        var startOffsetStepMinusButton = findViewById<Button>(stepMinusID)
+        startOffsetStepMinusButton.setOnClickListener(View.OnClickListener {
+            editor.setOffset(editor.offset - editor._stepIncrement)
+        })
+
+        var startOffsetStepPlusButton = findViewById<Button>(stepPlusID)
+        startOffsetStepPlusButton.setOnClickListener(View.OnClickListener {
+            editor.setOffset(editor.offset + editor._stepIncrement)
+        })
+
+        var startOffsetBeatMinusButton = findViewById<Button>(beatMinusID)
+        startOffsetBeatMinusButton.setOnClickListener(View.OnClickListener {
+            if (_bpm != null) editor.setOffset(editor.offset - (60.0f / _bpm!!))
+        })
+
+        var startOffsetBeatPlusButton = findViewById<Button>(beatPlusID)
+        startOffsetBeatPlusButton.setOnClickListener(View.OnClickListener {
+            if (_bpm != null) editor.setOffset(editor.offset + (60.0f / _bpm!!))
+        })
+
+        editor.setStepIncrement(0.5f)
+        editor.setOffset(DataManager.shared.db.getStartOffsetForSongID(_songID), false)
     }
 
     private fun setupGroupBox(
@@ -476,17 +510,6 @@ class SongEditActivity : AppCompatActivity() {
 //        }
     }
 
-    private fun setStartOffsetStepIncrement(inc: Float) {
-        _startOffsetStepIncrement = inc.coerceIn(MIN_STEP_INC, MAX_STEP_INC)
-        _startOffsetStepIncrementLabel.text = "Step Increment: " + _startOffsetStepIncrement
-    }
-
-    private fun setStartOffset(newStartOffset: Float, updateDB: Boolean = true) {
-        _startOffsetValue = newStartOffset.coerceIn(0.0f, _durationSec)
-        _startOffsetLabel.text = "Start Offset: " + _startOffsetValue
-        if (updateDB) DataManager.shared.db.updateStartOffsetForSongID(_songID, _startOffsetValue)
-    }
-
     private fun setEndOffsetStepIncrement(inc: Float) {
         _endOffsetStepIncrement = inc.coerceIn(MIN_STEP_INC, MAX_STEP_INC)
         _endOffsetStepIncrementLabel.text = "Step Increment: " + _endOffsetStepIncrement
@@ -588,16 +611,12 @@ class SongEditActivity : AppCompatActivity() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
             R.id.delete_song -> {
-                AlertDialog.Builder(this)
-                    .setTitle("Delete Song")
+                AlertDialog.Builder(this).setTitle("Delete Song")
                     .setMessage("Are you sure you want to delete this song?")
-                    .setPositiveButton("Delete",
-                        DialogInterface.OnClickListener { dialog, which ->
-                            DataManager.shared.db.deleteSong(_songID)
-                            finish()
-                        })
-                    .setNegativeButton("Cancel", null)
-                    .show()
+                    .setPositiveButton("Delete", DialogInterface.OnClickListener { dialog, which ->
+                        DataManager.shared.db.deleteSong(_songID)
+                        finish()
+                    }).setNegativeButton("Cancel", null).show()
 
                 return true;
             }
