@@ -15,9 +15,9 @@ import com.theslarty.cadence.types.SongFilter
 import com.theslarty.cadence.types.SongID
 import com.theslarty.cadence.types.SongPlaySpec
 import com.theslarty.cadence.types.Status
-import java.io.File
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStreamWriter
 
@@ -44,7 +44,9 @@ class DBHelper(
         val COLUMN_SONG_STATUS = "status"
         val COLUMN_SONG_FLAGS = "flags"
         val COLUMN_SONG_OFFSET_START = "offset_start"
+        val COLUMN_SONG_PRE_OFFSET_START = "pre_offset_start"
         val COLUMN_SONG_OFFSET_END = "offset_end"
+        val COLUMN_SONG_POST_OFFSET_END = "post_offset_end"
         val COLUMN_SONG_TRACK_LOUDNESS = "track_loudness"
 
         val ALL_SONG_COLUMNS =
@@ -62,13 +64,13 @@ class DBHelper(
 //        Log.d("LIZARD", "DBHelper onCreate A")
 
         val CREATE_SONGS_TABLE =
-            ("CREATE TABLE " + TABLE_SONGS + "(" + COLUMN_ID + " INTEGER PRIMARY KEY," + COLUMN_SONG_FILENAME + " TEXT, " + COLUMN_SONG_TITLE + " TEXT, " + COLUMN_SONG_ARTIST + " TEXT, " + COLUMN_SONG_ALBUM + " TEXT, " + COLUMN_SONG_DURATION + " REAL, " + COLUMN_SONG_BPM + " REAL, " + COLUMN_SONG_STATUS + " INTEGER, " + COLUMN_SONG_OFFSET_START + " REAL, " + COLUMN_SONG_OFFSET_END + " REAL, " + COLUMN_SONG_TRACK_LOUDNESS + " REAL, " + COLUMN_SONG_FLAGS + " INTEGER" + ")")
+            ("CREATE TABLE $TABLE_SONGS ($COLUMN_ID INTEGER PRIMARY KEY, $COLUMN_SONG_FILENAME TEXT, $COLUMN_SONG_TITLE TEXT, $COLUMN_SONG_ARTIST TEXT, $COLUMN_SONG_ALBUM TEXT, $COLUMN_SONG_DURATION REAL, $COLUMN_SONG_BPM REAL, $COLUMN_SONG_STATUS INTEGER, $COLUMN_SONG_OFFSET_START REAL, $COLUMN_SONG_PRE_OFFSET_START REAL, $COLUMN_SONG_OFFSET_END REAL, $COLUMN_SONG_POST_OFFSET_END REAL, $COLUMN_SONG_TRACK_LOUDNESS REAL, $COLUMN_SONG_FLAGS INTEGER)")
 //        Log.d("LIZARD", CREATE_SONGS_TABLE)
         db.execSQL(CREATE_SONGS_TABLE)
 
 
         val CREATE_SONGS_FILENAME_INDEX =
-            ("CREATE UNIQUE INDEX " + INDEX_SONGS_FILENAME + " ON " + TABLE_SONGS + "(" + COLUMN_SONG_FILENAME + ")")
+            ("CREATE UNIQUE INDEX $INDEX_SONGS_FILENAME ON $TABLE_SONGS ($COLUMN_SONG_FILENAME)")
 //        Log.d("LIZARD", CREATE_SONGS_FILENAME_INDEX)
         db.execSQL(CREATE_SONGS_FILENAME_INDEX)
 
