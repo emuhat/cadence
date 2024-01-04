@@ -6,6 +6,7 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.os.Environment
+import android.util.Log
 import android.widget.Toast
 import androidx.core.database.getFloatOrNull
 import androidx.core.database.getStringOrNull
@@ -233,7 +234,10 @@ class DBHelper(
         val cursor = db.rawQuery(query, null)
 
         if (cursor.moveToNext()) {
-            return cursor.getFloatOrNull(0)
+            val res = cursor.getFloatOrNull(0)
+            if (res != null && res.isFinite()) {
+                return res
+            }
         }
         return null
     }
@@ -565,6 +569,8 @@ class DBHelper(
             val duration = Toast.LENGTH_SHORT
             val toast = Toast.makeText(_context, e.toString(), duration)
             toast.show()
+
+            Log.d("LIZARD", e.toString())
         }
     }
 
