@@ -2,7 +2,6 @@ package com.theslarty.cadence.media
 
 import com.breakfastquay.rubberband.RubberBandStretcher
 import java.nio.ByteBuffer
-import java.nio.ByteOrder
 
 class AudioStretcher(sampleRate: Int, channelCount: Int, stretch: Double) {
     private var _rubber: RubberBandStretcher
@@ -26,7 +25,7 @@ class AudioStretcher(sampleRate: Int, channelCount: Int, stretch: Double) {
     }
 
     fun setSpeed(speed: Float) {
-        _rubber.setTimeRatio((1.0f / speed).toDouble())
+        _rubber.timeRatio = (1.0f / speed).toDouble()
     }
 
     private fun addStartPaddingSamples() {
@@ -37,21 +36,13 @@ class AudioStretcher(sampleRate: Int, channelCount: Int, stretch: Double) {
 
         // Fill out the floats with zeros
         for (i in 0 until framesRequired) for (c in 0 until _channelCount) {
-            interFloat!![c][i] = 0.0f
+            interFloat[c][i] = 0.0f
         }
         _rubber.process(interFloat, false)
         _needsFrontPadding = false
     }
 
-    fun addSourceSamples(byteBuffer: ByteBuffer): Boolean {
-
-        // we might need to pre-pad the input with some samples
-        if (_needsFrontPadding) {
-            addStartPaddingSamples()
-        }
-
-        val samplesRequired = _rubber.samplesRequired
-
+    fun convert(byteBuffer: ByteBuffer): Pair<Array<FloatArray>, Int> {
         var shortBuffer = byteBuffer.asShortBuffer()
         val framesRead: Int = shortBuffer.remaining() / _channelCount
         val inputBuffer = ShortArray(framesRead * _channelCount)
@@ -62,9 +53,22 @@ class AudioStretcher(sampleRate: Int, channelCount: Int, stretch: Double) {
 
         // Convert the shorts to floats
         for (i in 0 until framesRead) for (c in 0 until _channelCount) {
-            interFloat!![c][i] = (inputBuffer[i * _channelCount + c].toFloat() / 32767.0f)
+            interFloat[c][i] = (inputBuffer[i * _channelCount + c].toFloat() / 32767.0f)
         }
-        _rubber.process(interFloat, false)
+
+        return Pair(interFloat, framesRead)
+    }
+
+    fun addSourceSamples(floaties: Array<FloatArray>, framesRead: Int): Boolean {
+        val samplesRequired = _rubber.samplesRequired
+
+        // we might need to pre-pad the input with some samples
+        if (_needsFrontPadding) {
+            addStartPaddingSamples()
+        }
+
+        val finalBlock = false
+        _rubber.process(floaties, finalBlock)
 
         return framesRead < samplesRequired
     }

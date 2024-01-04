@@ -167,9 +167,9 @@ class SessionPlayer {
 //            Log.d("LIZARD", "   song " + _session!!.song!!.title)
 //        }
 
-        var song = session.song!!
+        var playSpec = session.playSpec!!
         var barrier = CyclicBarrier(2)
-        _mixer.play(song.filename, song.startFrom, session.bpm, barrier)
+        _mixer.play(playSpec, session.bpm, barrier)
         barrier.await()
         updateCurStateInThread(State.PLAYING)
 
@@ -246,8 +246,8 @@ class SessionPlayer {
     fun playSession(session: Session) {
         Log.d("LIZARD", "PlaySession!!!")
 
-        if (session.song != null) {
-            val title = DataManager.shared.db.getTitleForSongID(session.song!!.id)
+        if (session.playSpec != null) {
+            val title = DataManager.shared.db.getTitleForSongID(session.playSpec!!.id)
             playLog.addPlayLogMessage("*** playSession: " + title)
         } else {
             playLog.addPlayLogMessage("*** playSession (no song)")

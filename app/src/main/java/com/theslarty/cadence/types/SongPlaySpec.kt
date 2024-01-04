@@ -2,12 +2,12 @@ package com.theslarty.cadence.types
 
 class SongPlaySpec {
     val id: SongID
-    val filename: String
+    val source: String
     val startFrom: Float
 
-    constructor(id: SongID, filename: String, startFrom: Float) {
+    constructor(id: SongID, source: String, startFrom: Float) {
         this.id = id
-        this.filename = filename
+        this.source = source
         this.startFrom = startFrom
     }
 }

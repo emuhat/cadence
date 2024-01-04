@@ -1,19 +1,19 @@
 package com.theslarty.cadence.types
 class Session {
-    var song: SongPlaySpec? = null
+    var playSpec: SongPlaySpec? = null
     var bpm: Float? = null
 
     companion object {
 
-        fun fromSong(song: SongPlaySpec): Session {
+        fun fromSong(playSpec: SongPlaySpec): Session {
             var res = Session()
-            res.song = song
+            res.playSpec = playSpec
             return res
         }
 
-        fun fromSongAndBPM(song: SongPlaySpec, bpm: Float): Session {
+        fun fromSongAndBPM(playSpec: SongPlaySpec, bpm: Float): Session {
             var res = Session()
-            res.song = song
+            res.playSpec = playSpec
             res.bpm = bpm
             return res
         }

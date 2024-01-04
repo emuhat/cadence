@@ -1,6 +1,8 @@
 package com.theslarty.cadence.media
 
 import android.util.Log
+import com.theslarty.cadence.types.SongPlaySpec
+import java.nio.ByteBuffer
 
 
 // https://www.silisoftware.com/tools/db.php
@@ -12,14 +14,16 @@ import android.util.Log
 //}
 
 
-class SongStretcher(source: String) {
+class SongStretcher(playSpec: SongPlaySpec) {
 
+    private var _playSpec = playSpec
     private var _stretchy: AudioStretcher? = null
 
     private var _outputIndexAnchor = 0
     private var _inputSecondsAnchor = 0.0
+    private var _nChannels: Int
 
-    private var _sampleExtractor: SampleExtractor? = null
+    private var _sampleExtractor: SampleExtractor
 
     private var _speedScalar = 1.0f
 
@@ -27,17 +31,27 @@ class SongStretcher(source: String) {
     private var _nStretchedFrames = 0
     private var _stretchedFramesReadIndex = 0
 
+    private val _fadeTime: Double
+    private val _fadeIncPerSample: Double
+
     init {
-        _sampleExtractor = SampleExtractor(source!!)
+        _sampleExtractor = SampleExtractor(playSpec.source)
+        _nChannels = _sampleExtractor.channelCount
+
         _stretchy = AudioStretcher(
-            _sampleExtractor!!.sampleRate,
-            _sampleExtractor!!.channelCount,
-            1.0 / _speedScalar.toDouble()
+            _sampleExtractor.sampleRate, _nChannels, 1.0 / _speedScalar.toDouble()
         )
 
         // Get the first chunks of audio ready
-        _outputIndexAnchor =
-            _stretchy!!.preferredStartPad() * _sampleExtractor!!.channelCount
+        _outputIndexAnchor = _stretchy!!.preferredStartPad() * _nChannels
+
+        // do some seeking as a demo
+        if (playSpec.startFrom > 0.0f) {
+            seekTo(playSpec.startFrom)
+        }
+
+        _fadeTime = 0.0
+        _fadeIncPerSample = 1.0 / (_sampleExtractor.sampleRate.toDouble() * _fadeTime)
     }
 
     fun sampleRate(): Int {
@@ -45,7 +59,7 @@ class SongStretcher(source: String) {
     }
 
     fun channelCount(): Int {
-        return _sampleExtractor!!.channelCount
+        return _nChannels
     }
 
     private fun sourceTimestampToAudioTrackPosition(timestamp: Double): Int {
@@ -101,8 +115,52 @@ class SongStretcher(source: String) {
 
     }
 
+    fun convertToFloatFrames(
+        byteBuffer: ByteBuffer,
+        fadeScalarBase: Double?,
+    ): Pair<Array<FloatArray>, Int> {
+        var shortBuffer = byteBuffer.asShortBuffer()
+        val framesRead: Int = shortBuffer.remaining() / _nChannels
+        val inputBuffer = ShortArray(framesRead * _nChannels)
+        val floatFrames = Array<FloatArray>(_nChannels) {
+            FloatArray(framesRead)
+        }
+        shortBuffer.get(inputBuffer)
+
+
+        if (fadeScalarBase != null)      // with fade
+        {
+            for (i in 0 until framesRead) {
+                val fadeScalarForSample = fadeScalarBase + i.toDouble() * _fadeIncPerSample
+                for (c in 0 until _nChannels) {
+                    val sample = (inputBuffer[i * _nChannels + c].toFloat() / 32767.0f)
+                    floatFrames[c][i] = sample * fadeScalarForSample.toFloat()
+                }
+            }
+        } else    // no fade
+        {
+            for (i in 0 until framesRead) {
+                for (c in 0 until _nChannels) {
+                    val sample = (inputBuffer[i * _nChannels + c].toFloat() / 32767.0f)
+                    floatFrames[c][i] = sample
+                }
+            }
+        }
+
+
+        return Pair(floatFrames, framesRead)
+    }
 
     private fun getMoreFrames(): Boolean {
+
+        var fadeScalarBase: Double? = null
+        val posAfterStart = _sampleExtractor!!.sampleTime() - _playSpec.startFrom
+
+        // Are we in a fade?
+        if (posAfterStart >= 0.0 && posAfterStart < _fadeTime) {
+            val posAfterStartInFrames = posAfterStart * _sampleExtractor.sampleRate.toDouble()
+            fadeScalarBase = posAfterStartInFrames * _fadeIncPerSample
+        }
 
         var needMoreSamples = true
         while (needMoreSamples && !_sampleExtractor!!.finished) {
@@ -111,7 +169,8 @@ class SongStretcher(source: String) {
                 break
             }
 
-            needMoreSamples = _stretchy!!.addSourceSamples(byteBuffer)
+            val (floaties, framesRead) = convertToFloatFrames(byteBuffer, fadeScalarBase)
+            needMoreSamples = _stretchy!!.addSourceSamples(floaties, framesRead)
         }
 
         val (numOutputFrames, stretchedFrames) = _stretchy!!.getStretchedFrames()
@@ -123,8 +182,6 @@ class SongStretcher(source: String) {
     }
 
     fun getFrames(flatFloatBuffer: FloatArray, nRequiredFrames: Int): Boolean {
-
-        val nChannels = _sampleExtractor!!.channelCount
 
         // TODO deal with ignored frames here too
 
@@ -147,11 +204,11 @@ class SongStretcher(source: String) {
 
             val nFramesToDumpThisIteration = Math.min(nRequiredFramesLeft, nStretchedFramesLeft)
 
-            var writeIndex = nDumpedFramesSoFar * nChannels
+            var writeIndex = nDumpedFramesSoFar * _nChannels
             for (i in 0 until nFramesToDumpThisIteration) {
                 val readFrameIndex = _stretchedFramesReadIndex + i
 
-                for (c in 0 until nChannels) {
+                for (c in 0 until _nChannels) {
                     val sample = _stretchedFrames[c][readFrameIndex]
                     // this is also where we apply gain/fade...
                     flatFloatBuffer[writeIndex++] += sample
@@ -171,7 +228,6 @@ class SongStretcher(source: String) {
         _stretchy!!.release()
         _stretchy = null
 
-        _sampleExtractor!!.release()
-        _sampleExtractor = null
+        _sampleExtractor.release()
     }
 }

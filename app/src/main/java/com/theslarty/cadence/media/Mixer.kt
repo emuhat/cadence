@@ -5,6 +5,7 @@ import android.media.AudioManager
 import android.media.AudioTrack
 import android.os.Environment
 import android.util.Log
+import com.theslarty.cadence.types.SongPlaySpec
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -42,9 +43,8 @@ class Mixer {
     private var _numDebugBytes = 0
 
 
-    fun play(source: String?, startFrom: Float, clickerBPM: Float?, barrier: CyclicBarrier) {
-
-        _songStretcher = SongStretcher(source!!)
+    fun play(playSpec: SongPlaySpec, clickerBPM: Float?, barrier: CyclicBarrier) {
+        _songStretcher = SongStretcher(playSpec)
 
         if (clickerBPM != null) {
             _clicker = Clicker(clickerBPM)
@@ -100,8 +100,8 @@ class Mixer {
                 openDebugWAVFile()
             }
 
-            _source = source
-            playback(barrier, startFrom)
+            _source = playSpec.source
+            playback(barrier, playSpec.startFrom)
         } catch (e: Exception) {
             Log.d("LIZARD", "whoops")
         }
@@ -268,15 +268,9 @@ class Mixer {
 
                 var audioTrack = _audioTrack!!
                 try {
-
-                    // do some seeking as a demo
-                    if (startFrom > 0.0f) {
-                        _songStretcher!!.seekTo(startFrom)
-                    }
-
 //                    queueSilentPaddingFrames(_outputIndexAnchor)
 
-                    // Apply any speed changes that have happened before we start playing
+                    // Apply any speed zchanges that have happened before we start playing
                     handlePossibleSpeedChange()
 
 //                    decodeAndQueueSomeAudio()
