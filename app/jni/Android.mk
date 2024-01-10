@@ -1,7 +1,41 @@
 LOCAL_PATH := $(call my-dir)
 
-#$(LIBEBUR128_SRC_PATH)/ebur128.c \
-                   #$(LIBEBUR128_SRC_PATH)/ebur128_jni.cpp \
+##################################################################
+###### libebur128
+##################################################################
+include $(CLEAR_VARS)
+
+LOCAL_MODULE    := mp3decoder-jni
+LOCAL_SRC_FILES := $(LOCAL_PATH)/MP3Decoder.cpp
+
+LOCAL_CFLAGS_DEBUG := \
+	-g \
+	-mfloat-abi=softfp
+
+LOCAL_CFLAGS_RELEASE := \
+	-O3 \
+	-mfpu=neon \
+	-mfloat-abi=softfp \
+	-ffast-math \
+	-ftree-vectorize \
+	-freciprocal-math \
+	-fsingle-precision-constant \
+	-D__ARM_ARCH_8__
+
+LOCAL_CFLAGS := \
+	-Wall \
+	-I$(LOCAL_PATH)/minimp3 \
+	-DNO_EXCEPTIONS \
+	$(LOCAL_CFLAGS_RELEASE)
+
+LOCAL_LDLIBS := -llog
+
+TARGET_ARCH_ABI	:= arm64-v8a
+LOCAL_ARM_MODE := arm
+LOCAL_ARM_NEON := true
+
+include $(BUILD_SHARED_LIBRARY)
+
 
 ##################################################################
 ###### libebur128

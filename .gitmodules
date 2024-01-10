@@ -7,3 +7,6 @@
 [submodule "app/jni/libebur128"]
 	path = app/jni/libebur128
 	url = https://github.com/jiixyj/libebur128
+[submodule "app/jni/minimp3"]
+	path = app/jni/minimp3
+	url = https://github.com/lieff/minimp3

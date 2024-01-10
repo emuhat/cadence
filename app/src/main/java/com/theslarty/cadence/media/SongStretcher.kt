@@ -3,6 +3,7 @@ package com.theslarty.cadence.media
 import android.util.Log
 import com.theslarty.cadence.types.SongPlaySpec
 import java.nio.ByteBuffer
+import com.theslarty.cadence.mp3.MP3Decoder
 
 
 // https://www.silisoftware.com/tools/db.php
@@ -24,6 +25,7 @@ class SongStretcher(playSpec: SongPlaySpec) {
     private var _nChannels: Int
 
     private var _sampleExtractor: SampleExtractor
+    private var _decoder: MP3Decoder
 
     private var _speedScalar = 1.0f
 
@@ -40,6 +42,7 @@ class SongStretcher(playSpec: SongPlaySpec) {
     private var _nSamplesRequested = 0
 
     init {
+        _decoder = MP3Decoder(playSpec.source)
         _sampleExtractor = SampleExtractor(playSpec.source)
         _nChannels = _sampleExtractor.channelCount
 
@@ -257,6 +260,8 @@ class SongStretcher(playSpec: SongPlaySpec) {
 
 
     fun release() {
+        _decoder.dispose()
+
         _stretchy!!.release()
         _stretchy = null
 
