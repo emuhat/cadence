@@ -1,9 +1,8 @@
 package com.theslarty.cadence.media
 
 import android.util.Log
-import com.theslarty.cadence.types.SongPlaySpec
-import java.nio.ByteBuffer
 import com.theslarty.cadence.mp3.MP3Decoder
+import com.theslarty.cadence.types.SongPlaySpec
 
 
 // https://www.silisoftware.com/tools/db.php
@@ -24,7 +23,6 @@ class SongStretcher(playSpec: SongPlaySpec) {
     private var _inputSecondsAnchor = 0.0
     private var _nChannels: Int
 
-    private var _sampleExtractor: SampleExtractor
     private var _decoder: MP3Decoder
 
     private var _speedScalar = 1.0f
@@ -43,11 +41,10 @@ class SongStretcher(playSpec: SongPlaySpec) {
 
     init {
         _decoder = MP3Decoder(playSpec.source)
-        _sampleExtractor = SampleExtractor(playSpec.source)
-        _nChannels = _sampleExtractor.channelCount
+        _nChannels = _decoder.numChannels
 
         _stretchy = AudioStretcher(
-            _sampleExtractor.sampleRate, _nChannels, 1.0 / _speedScalar.toDouble()
+            _decoder.sampleRate, _nChannels, 1.0 / _speedScalar.toDouble()
         )
 
         // Get the first chunks of audio ready
@@ -60,11 +57,11 @@ class SongStretcher(playSpec: SongPlaySpec) {
         }
 
         _fadeTime = 0.0 //if (playSpec.fadePreroll) playSpec.prerollLength.toDouble() else 0.0
-        _fadeIncPerSample = 1.0 / (_sampleExtractor.sampleRate.toDouble() * _fadeTime)
+        _fadeIncPerSample = 1.0 / (_decoder.sampleRate.toDouble() * _fadeTime)
     }
 
     fun sampleRate(): Int {
-        return _sampleExtractor.sampleRate
+        return _decoder.sampleRate
     }
 
     fun channelCount(): Int {
@@ -79,7 +76,7 @@ class SongStretcher(playSpec: SongPlaySpec) {
         //   the position in the OUTPUT where the time-changed data started playing  (a sample-index integer)
 
         val markerPoint =
-            (timestamp - _inputSecondsAnchor) * _sampleExtractor.sampleRate.toDouble() / _speedScalar.toDouble()
+            (timestamp - _inputSecondsAnchor) * _decoder.sampleRate.toDouble() / _speedScalar.toDouble()
         val ret = _outputIndexAnchor + markerPoint.toInt()
         Log.d(
             "LIZARD",
@@ -90,7 +87,7 @@ class SongStretcher(playSpec: SongPlaySpec) {
 
     fun seekTo(seekToPos: Float) {
         _stretchy!!.reset()
-        _sampleExtractor.seekTo(seekToPos)
+//        _sampleExtractor.seekTo(seekToPos)
     }
 
     fun handleSpeedChange(speedScalar: Float) {
@@ -111,7 +108,7 @@ class SongStretcher(playSpec: SongPlaySpec) {
 
 
         //   the position in the INPUT where the time-changed data started, and (seconds, float value)
-        _inputSecondsAnchor = _sampleExtractor.sampleTime()
+//        _inputSecondsAnchor = _sampleExtractor.sampleTime()
 
 
         Log.d("LIZARD", "SETTING isa ${_inputSecondsAnchor} oia ${_outputIndexAnchor}")
@@ -125,17 +122,14 @@ class SongStretcher(playSpec: SongPlaySpec) {
     }
 
     fun convertToFloatFrames(
-        byteBuffer: ByteBuffer,
+        inputBuffer: ShortArray,
         fadeScalarBase: Double?,
     ): Pair<Array<FloatArray>, Int> {
-        var shortBuffer = byteBuffer.asShortBuffer()
-        val framesRead: Int = shortBuffer.remaining() / _nChannels
-        val inputBuffer = ShortArray(framesRead * _nChannels)
+        val framesRead: Int = inputBuffer.size / _nChannels
+
         val floatFrames = Array<FloatArray>(_nChannels) {
             FloatArray(framesRead)
         }
-        shortBuffer.get(inputBuffer)
-
 
         // TODO reenable fade
         if (false && fadeScalarBase != null)      // with fade
@@ -164,22 +158,24 @@ class SongStretcher(playSpec: SongPlaySpec) {
 
         var fadeScalarBase: Double? = null
         val posAfterStart =
-            _sampleExtractor.sampleTime() - _playSpec.startFrom - _playSpec.prerollLength
+            _decoder.sampleTime - _playSpec.startFrom - _playSpec.prerollLength
 
         // Are we in a fade?
         if (posAfterStart >= 0.0 && posAfterStart < _fadeTime) {
-            val posAfterStartInFrames = posAfterStart * _sampleExtractor.sampleRate.toDouble()
+            val posAfterStartInFrames = posAfterStart * _decoder.sampleRate.toDouble()
             fadeScalarBase = posAfterStartInFrames * _fadeIncPerSample
         }
 
-        var needMoreSamples = true
-        while (needMoreSamples && !_sampleExtractor.finished) {
-            var byteBuffer = _sampleExtractor.decode()
-            if (byteBuffer == null) {
-                break
-            }
+        val nFramesRequested = 11025;
+        val nSamplesRequested = nFramesRequested * 2  // num channels
+        val shortArray = ShortArray(nSamplesRequested)
 
-            val (floaties, framesRead) = convertToFloatFrames(byteBuffer, fadeScalarBase)
+        var needMoreSamples = true
+        while (needMoreSamples && !_decoder.finished) {
+
+            _decoder.readSamples(shortArray)
+
+            val (floaties, framesRead) = convertToFloatFrames(shortArray, fadeScalarBase)
 
             _nSamplesExtracted += framesRead
 
@@ -189,7 +185,7 @@ class SongStretcher(playSpec: SongPlaySpec) {
                 _stretchedFrames = floaties
                 _nStretchedFrames = framesRead
                 _stretchedFramesReadIndex = 0
-                return _sampleExtractor.finished
+                return _decoder.finished
             }
 
             // NOT bypassing the stretcher!!
@@ -201,7 +197,7 @@ class SongStretcher(playSpec: SongPlaySpec) {
         _nStretchedFrames = numOutputFrames
         _stretchedFramesReadIndex = 0
 
-        return _sampleExtractor.finished
+        return _decoder.finished
     }
 
     fun getFrames(flatFloatBuffer: FloatArray, nRequiredFrames: Int): Boolean {
@@ -251,7 +247,10 @@ class SongStretcher(playSpec: SongPlaySpec) {
         }
 
         if (finished) {
-            Log.d("LIZARD", "SongStretcher: extracted $_nSamplesExtracted frames " + _nSamplesExtracted.toFloat() / 44100.0f)
+            Log.d(
+                "LIZARD",
+                "SongStretcher: extracted $_nSamplesExtracted frames " + _nSamplesExtracted.toFloat() / 44100.0f
+            )
 //            Log.d("LIZARD", "SongStretcher: requested $_nSamplesRequested frames " + _nSamplesExtracted.toFloat() / 44100.0f)
         }
 
@@ -264,7 +263,5 @@ class SongStretcher(playSpec: SongPlaySpec) {
 
         _stretchy!!.release()
         _stretchy = null
-
-        _sampleExtractor.release()
     }
 }

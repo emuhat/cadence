@@ -1,12 +1,11 @@
 package com.theslarty.cadence.mp3;
 
-import android.util.Log;
-
 public class MP3Decoder {
 
     private boolean _isValid = false;
     private int _nChannels = 0;
     private int _sampleRate = 0;
+    private boolean _finished = false;
 
     public MP3Decoder(String filename) {
         _isValid = init(filename);
@@ -17,25 +16,34 @@ public class MP3Decoder {
 
         _sampleRate = getSampleRateInternal();
         _nChannels = getNumChannelsInternal();
-
-        int nFramesRequested = 11025;
-        int nSamplesRequested = nFramesRequested * _nChannels;
-        short[] blam = new short[nSamplesRequested];
-
-        int totalSamplesRead = 0;
-        while (true) {
-
-            int nSamplesRead = read(blam);
-            totalSamplesRead += nSamplesRead;
-            Log.d("LIZARD", "   samples read: " + nSamplesRead + "    total: " + totalSamplesRead);
-
-            if (nSamplesRead != nSamplesRequested) {
-                break;
-            }
-        }
+        _finished = false;
     }
 
-    public native int read(short[] output);
+    public int readSamples(short[] output) {
+        int gotSamples = readInternal(output);
+        _finished = gotSamples < output.length;
+        return gotSamples;
+    }
+
+    public boolean getFinished() {
+        return _finished;
+    }
+
+    public int getNumChannels() {
+        return _nChannels;
+    }
+
+    public long getCurFramePosition() {
+        return getCurSamplePosition() / _nChannels;
+    }
+
+    public double getSampleTime() {
+        return (double)getCurFramePosition() / (double)_sampleRate;
+    }
+
+    public int getSampleRate() {
+        return _sampleRate;
+    }
 
     public void dispose() {
         _isValid = false;
@@ -49,6 +57,10 @@ public class MP3Decoder {
     private native int getNumChannelsInternal();
 
     private native void disposeInternal();
+
+    private native long getCurSamplePosition();
+
+    private native int readInternal(short[] output);
 
     private long handle;
 

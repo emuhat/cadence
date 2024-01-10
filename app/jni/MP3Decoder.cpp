@@ -60,11 +60,11 @@ Java_com_theslarty_cadence_mp3_MP3Decoder_disposeInternal
 
 /*
  * Class:     com_theslarty_cadence_mp3_MP3Decoder
- * Method:    read
+ * Method:    readInternal
  * Signature: ([S)I
  */
 JNIEXPORT int JNICALL
-Java_com_theslarty_cadence_mp3_MP3Decoder_read
+Java_com_theslarty_cadence_mp3_MP3Decoder_readInternal
 (JNIEnv *, jobject, jshortArray output);
 
 /*
@@ -85,6 +85,15 @@ JNIEXPORT int JNICALL
 Java_com_theslarty_cadence_mp3_MP3Decoder_getNumChannelsInternal
 (JNIEnv *, jobject);
 
+/*
+ * Class:     com_theslarty_cadence_mp3_getNumChannelsInternal
+ * Method:    getCurSamplePosition
+ * Signature: ()J
+ */
+JNIEXPORT long JNICALL
+Java_com_theslarty_cadence_mp3_MP3Decoder_getCurSamplePosition
+(JNIEnv *, jobject);
+
 }
 
 JNIEXPORT bool JNICALL
@@ -95,7 +104,7 @@ Java_com_theslarty_cadence_mp3_MP3Decoder_init(JNIEnv *env, jobject obj, jstring
     setDecoderState(env, obj, state);
 
     const char *nativeFilename = env->GetStringUTFChars(filename, 0);
-    LOGI("Decoder:: init!!!!!!!!!!!! %s", nativeFilename);
+//    LOGI("Decoder:: init!!!!!!!!!!!! %s", nativeFilename);
 
     // Try to open the thing
     if (mp3dec_ex_open(&dec, nativeFilename, MP3D_SEEK_TO_SAMPLE))
@@ -107,7 +116,7 @@ Java_com_theslarty_cadence_mp3_MP3Decoder_init(JNIEnv *env, jobject obj, jstring
     // Don't need the string anymore
     env->ReleaseStringUTFChars(filename, nativeFilename);
 
-    LOGI("Decoder:: it's open!!!!  dec.samples = %d, %d, %d", int(dec.samples), int(dec.info.channels), int(dec.info.hz) );
+//    LOGI("Decoder:: it's open!!!!  dec.samples = %d, %d, %d", int(dec.samples), int(dec.info.channels), int(dec.info.hz) );
 
     /* dec.samples, dec.info.hz, dec.info.layer, dec.info.channels should be filled */
 //    if (mp3dec_ex_seek(&dec, 132300))
@@ -127,7 +136,7 @@ Java_com_theslarty_cadence_mp3_MP3Decoder_disposeInternal(JNIEnv *env, jobject o
 {
     DecoderState* state = getDecoderState(env, obj);
 
-    LOGI("Decoder:: dispose!!!!");
+//    LOGI("Decoder:: dispose!!!!");
 
     // Close the decoder if it's open
     if (state->valid) {
@@ -139,15 +148,17 @@ Java_com_theslarty_cadence_mp3_MP3Decoder_disposeInternal(JNIEnv *env, jobject o
 }
 
 JNIEXPORT int JNICALL
-Java_com_theslarty_cadence_mp3_MP3Decoder_read(JNIEnv* env, jobject obj, jshortArray output)
+Java_com_theslarty_cadence_mp3_MP3Decoder_readInternal(JNIEnv* env, jobject obj, jshortArray output)
 {
     jsize len = env->GetArrayLength(output);
     jshort *body = env->GetShortArrayElements(output, 0);
 
-//    LOGI("read, len, requesting %d samples", len);
+
 
     DecoderState* state = getDecoderState(env, obj);
     auto& dec = state->decoder;
+
+//    LOGI("read, curr offset %d", dec.cur_sample);
 
     return mp3dec_ex_read(&dec, body, len);
 }
@@ -168,3 +179,11 @@ Java_com_theslarty_cadence_mp3_MP3Decoder_getNumChannelsInternal
     return state->valid ? state->decoder.info.channels : 0;
 }
 
+JNIEXPORT long JNICALL
+Java_com_theslarty_cadence_mp3_MP3Decoder_getCurSamplePosition
+(JNIEnv * env, jobject obj)
+{
+    DecoderState* state = getDecoderState(env, obj);
+    auto& dec = state->decoder;
+    return dec.cur_sample;
+}
