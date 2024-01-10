@@ -34,7 +34,7 @@ class SongStretcher(playSpec: SongPlaySpec) {
     private val _fadeTime: Double
     private val _fadeIncPerSample: Double
 
-    private val _bypassStretcher = true
+    private val _bypassStretcher = false
 
     private var _nSamplesExtracted = 0
     private var _nSamplesRequested = 0
@@ -56,7 +56,10 @@ class SongStretcher(playSpec: SongPlaySpec) {
             seekTo(startPos)
         }
 
-        _fadeTime = 0.0 //if (playSpec.fadePreroll) playSpec.prerollLength.toDouble() else 0.0
+        _fadeTime = if (playSpec.fadePreroll) playSpec.prerollLength.toDouble() else 0.0
+
+        Log.d("LIZARD", "FadeTime $_fadeTime")
+
         _fadeIncPerSample = 1.0 / (_decoder.sampleRate.toDouble() * _fadeTime)
     }
 
@@ -87,7 +90,7 @@ class SongStretcher(playSpec: SongPlaySpec) {
 
     fun seekTo(seekToPos: Float) {
         _stretchy!!.reset()
-//        _sampleExtractor.seekTo(seekToPos)
+        _decoder.seekTo(seekToPos)
     }
 
     fun handleSpeedChange(speedScalar: Float) {
@@ -131,8 +134,7 @@ class SongStretcher(playSpec: SongPlaySpec) {
             FloatArray(framesRead)
         }
 
-        // TODO reenable fade
-        if (false && fadeScalarBase != null)      // with fade
+        if (fadeScalarBase != null)      // with fade
         {
             for (i in 0 until framesRead) {
                 val fadeScalarForSample = fadeScalarBase + i.toDouble() * _fadeIncPerSample
@@ -157,16 +159,17 @@ class SongStretcher(playSpec: SongPlaySpec) {
     private fun getMoreFrames(): Boolean {
 
         var fadeScalarBase: Double? = null
-        val posAfterStart =
-            _decoder.sampleTime - _playSpec.startFrom - _playSpec.prerollLength
+        val sampleTime = _decoder.sampleTime
+        val startPos = _playSpec.startFrom - _playSpec.prerollLength
+        val posAfterStart = Math.max(sampleTime - startPos, 0.0)
 
         // Are we in a fade?
         if (posAfterStart >= 0.0 && posAfterStart < _fadeTime) {
             val posAfterStartInFrames = posAfterStart * _decoder.sampleRate.toDouble()
-            fadeScalarBase = posAfterStartInFrames * _fadeIncPerSample
+            fadeScalarBase = Math.max(0.0, posAfterStartInFrames * _fadeIncPerSample)
         }
 
-        val nFramesRequested = 11025;
+        val nFramesRequested = 4410
         val nSamplesRequested = nFramesRequested * 2  // num channels
         val shortArray = ShortArray(nSamplesRequested)
 

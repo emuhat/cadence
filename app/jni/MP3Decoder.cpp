@@ -94,6 +94,15 @@ JNIEXPORT long JNICALL
 Java_com_theslarty_cadence_mp3_MP3Decoder_getCurSamplePosition
 (JNIEnv *, jobject);
 
+/*
+ * Class:     com_theslarty_cadence_mp3_seekToInternal
+ * Method:    seekToInternal
+ * Signature: (J)V
+ */
+JNIEXPORT void JNICALL
+Java_com_theslarty_cadence_mp3_MP3Decoder_seekToInternal
+(JNIEnv *, jobject, jlong);
+
 }
 
 JNIEXPORT bool JNICALL
@@ -104,7 +113,6 @@ Java_com_theslarty_cadence_mp3_MP3Decoder_init(JNIEnv *env, jobject obj, jstring
     setDecoderState(env, obj, state);
 
     const char *nativeFilename = env->GetStringUTFChars(filename, 0);
-//    LOGI("Decoder:: init!!!!!!!!!!!! %s", nativeFilename);
 
     // Try to open the thing
     if (mp3dec_ex_open(&dec, nativeFilename, MP3D_SEEK_TO_SAMPLE))
@@ -113,20 +121,8 @@ Java_com_theslarty_cadence_mp3_MP3Decoder_init(JNIEnv *env, jobject obj, jstring
         return false;
     }
 
-    // Don't need the string anymore
+    // Don't need the string anymore, so release it
     env->ReleaseStringUTFChars(filename, nativeFilename);
-
-//    LOGI("Decoder:: it's open!!!!  dec.samples = %d, %d, %d", int(dec.samples), int(dec.info.channels), int(dec.info.hz) );
-
-    /* dec.samples, dec.info.hz, dec.info.layer, dec.info.channels should be filled */
-//    if (mp3dec_ex_seek(&dec, 132300))
-//    {
-//        /* error */
-//        LOGI("Doh. Seek failed.");
-//    }
-//    LOGI("Seek successful!!!" );
-
-
     state->valid = true;
     return true;
 }
@@ -135,8 +131,6 @@ JNIEXPORT void JNICALL
 Java_com_theslarty_cadence_mp3_MP3Decoder_disposeInternal(JNIEnv *env, jobject obj)
 {
     DecoderState* state = getDecoderState(env, obj);
-
-//    LOGI("Decoder:: dispose!!!!");
 
     // Close the decoder if it's open
     if (state->valid) {
@@ -153,12 +147,8 @@ Java_com_theslarty_cadence_mp3_MP3Decoder_readInternal(JNIEnv* env, jobject obj,
     jsize len = env->GetArrayLength(output);
     jshort *body = env->GetShortArrayElements(output, 0);
 
-
-
     DecoderState* state = getDecoderState(env, obj);
     auto& dec = state->decoder;
-
-//    LOGI("read, curr offset %d", dec.cur_sample);
 
     return mp3dec_ex_read(&dec, body, len);
 }
@@ -185,5 +175,17 @@ Java_com_theslarty_cadence_mp3_MP3Decoder_getCurSamplePosition
 {
     DecoderState* state = getDecoderState(env, obj);
     auto& dec = state->decoder;
-    return dec.cur_sample;
+    return state->valid ? dec.cur_sample : 0;
+}
+
+JNIEXPORT void JNICALL
+Java_com_theslarty_cadence_mp3_MP3Decoder_seekToInternal
+(JNIEnv * env, jobject obj, jlong sampleOffset)
+{
+    DecoderState* state = getDecoderState(env, obj);
+    if (state->valid)
+    {
+        auto& dec = state->decoder;
+        mp3dec_ex_seek(&dec, sampleOffset);
+    }
 }

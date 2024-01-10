@@ -1,4 +1,5 @@
 package com.theslarty.cadence.mp3;
+import android.util.Log;
 
 public class MP3Decoder {
 
@@ -38,6 +39,8 @@ public class MP3Decoder {
     }
 
     public double getSampleTime() {
+        long curframe = getCurFramePosition();
+//        Log.d("LIZARD", "sample pos " + getCurSamplePosition());
         return (double)getCurFramePosition() / (double)_sampleRate;
     }
 
@@ -48,6 +51,11 @@ public class MP3Decoder {
     public void dispose() {
         _isValid = false;
         disposeInternal();
+    }
+
+    public void seekTo(float offsetSec) {
+        long sampleOffset = (long)((double)offsetSec * (double)_sampleRate * (double)_nChannels);
+        seekToInternal(sampleOffset);
     }
 
     private native boolean init(String filename);
@@ -61,6 +69,8 @@ public class MP3Decoder {
     private native long getCurSamplePosition();
 
     private native int readInternal(short[] output);
+
+    private native void seekToInternal(long sampleOffset);
 
     private long handle;
 
