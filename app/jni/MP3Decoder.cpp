@@ -186,6 +186,11 @@ Java_com_theslarty_cadence_mp3_MP3Decoder_seekToInternal
     if (state->valid)
     {
         auto& dec = state->decoder;
+        if (sampleOffset > 0 && sampleOffset % dec.info.channels != 0)
+        {
+            --sampleOffset;
+        }
+
         mp3dec_ex_seek(&dec, sampleOffset);
     }
 }
