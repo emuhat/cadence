@@ -22,7 +22,7 @@ class Mixer {
 
     private lateinit var _thread: Thread
     private var _audioTrack: AudioTrack? = null
-    private var _songStretcher: SongStretcher? = null
+    private var _stretchySong: StretchySong? = null
     private var _clicker: Clicker? = null
     private var _numOutputFramesQueued = 0
     private var _source: String? = null
@@ -45,28 +45,28 @@ class Mixer {
 
 
     fun play(playSpec: SongPlaySpec, clickerBPM: Float?, barrier: CyclicBarrier) {
-        _songStretcher = SongStretcher(playSpec)
+        _stretchySong = StretchySong(playSpec)
 
         if (clickerBPM != null) {
             _clicker = Clicker(clickerBPM, playSpec.prerollLength)
         }
 
         _bufferSize = AudioTrack.getMinBufferSize(
-            _songStretcher!!.sampleRate(),
+            _stretchySong!!.sampleRate(),
             AudioFormat.CHANNEL_OUT_STEREO,
             AudioFormat.ENCODING_PCM_16BIT
         )
 
         _audioTrack = AudioTrack(
             AudioManager.STREAM_MUSIC,
-            _songStretcher!!.sampleRate(),
+            _stretchySong!!.sampleRate(),
             AudioFormat.CHANNEL_OUT_STEREO,
             AudioFormat.ENCODING_PCM_16BIT,
             _bufferSize,
             AudioTrack.MODE_STREAM
         )
 
-        val nChannels = _songStretcher!!.channelCount()
+        val nChannels = _stretchySong!!.channelCount()
         val nRequiredFrames = 2048 //_bufferSize / nChannels / 2
         var nSamplesForOutputBuffer = nRequiredFrames * nChannels
         _flatFloatArray = FloatArray(nSamplesForOutputBuffer)
@@ -195,13 +195,13 @@ class Mixer {
         floaties.fill(0.0f)
 
 //        Log.d("LIZARD", "DECODE $_nFramesRequired")
-        val finished = _songStretcher!!.getFrames(floaties, _nFramesRequired)
+        val finished = _stretchySong!!.getFrames(floaties, _nFramesRequired)
 
         if (_clicker != null) {
             _clicker!!.getFrames(floaties, _nFramesRequired)
         }
 
-        var numSamplesForOutputBuffer = _nFramesRequired * _songStretcher!!.channelCount()
+        var numSamplesForOutputBuffer = _nFramesRequired * _stretchySong!!.channelCount()
         var numBytesForOutputBuffer = numSamplesForOutputBuffer * 2     // 2 bytes per short sample
         var outputByteBuffer =
             ByteBuffer.allocateDirect(numBytesForOutputBuffer).order(ByteOrder.nativeOrder())
@@ -222,7 +222,7 @@ class Mixer {
         if (numFrames > 0) {
 
             _numOutputFramesQueued += numFrames
-            val numSamples = numFrames * _songStretcher!!.channelCount()
+            val numSamples = numFrames * _stretchySong!!.channelCount()
             var numBytes = numSamples * 2     // 2 bytes per short sample
 
             if (_debugWriter != null && _debugChannel != null) {
@@ -246,7 +246,7 @@ class Mixer {
         if (speedScalar != null) {
 
             _speedScalar = speedScalar
-            _songStretcher!!.handleSpeedChange(speedScalar)
+            _stretchySong!!.handleSpeedChange(speedScalar)
         }
     }
 
@@ -256,7 +256,7 @@ class Mixer {
             _audioTrack!!.flush()
             _numOutputFramesQueued = 0      // the head position is reset by flush()
 
-            _songStretcher!!.seekTo(seekToPos)
+            _stretchySong!!.seekTo(seekToPos)
         }
     }
 
@@ -304,8 +304,8 @@ class Mixer {
                 audioTrack.pause()
                 audioTrack.flush()
 
-                _songStretcher!!.release()
-                _songStretcher = null
+                _stretchySong!!.release()
+                _stretchySong = null
 
                 if (_clicker != null) {
                     _clicker!!.release()

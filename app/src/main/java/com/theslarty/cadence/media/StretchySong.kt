@@ -14,7 +14,7 @@ import com.theslarty.cadence.types.SongPlaySpec
 //}
 
 
-class SongStretcher(playSpec: SongPlaySpec) {
+class StretchySong(playSpec: SongPlaySpec) {
 
     private var _playSpec = playSpec
     private var _stretchy: AudioStretcher? = null
@@ -254,7 +254,6 @@ class SongStretcher(playSpec: SongPlaySpec) {
                 "LIZARD",
                 "SongStretcher: extracted $_nSamplesExtracted frames " + _nSamplesExtracted.toFloat() / 44100.0f
             )
-//            Log.d("LIZARD", "SongStretcher: requested $_nSamplesRequested frames " + _nSamplesExtracted.toFloat() / 44100.0f)
         }
 
         return finished

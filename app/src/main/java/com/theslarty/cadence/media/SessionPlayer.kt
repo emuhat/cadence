@@ -111,23 +111,6 @@ class SessionPlayer {
     }
 
     private fun pollPlayerStatus() {
-//        if (_mediaPlayer == null) {
-//            return
-//        }
-//
-//        try {
-//            if (_mediaPlayer.isPlaying()) {
-//                var curPos = _mediaPlayer.getCurrentPosition()
-//
-//                _mainThreadHandler.post(object : Runnable {
-//                    override fun run() {
-//                        updatePosInMainThread(curPos.toFloat() / 1000.0f)
-//                    }
-//                })
-//            }
-//        } catch (e: Exception) {
-////            Log.d("LIZARD", "exception getting current state")
-//        }
     }
 
     private fun stopInThread() {
@@ -139,16 +122,6 @@ class SessionPlayer {
 
         _mixer.stop()
 
-//        var session = _session!!
-//        if (session.song != null) {
-//            Log.d("LIZARD", " STOP song == " + session.song!!.title)
-//            _decoder.stop()
-//        }
-//        if (session.bpm != null) {
-//            Log.d("LIZARD", " STOP bpm == " + session.bpm!!)
-//            _metronome.stop()
-//        }
-
         _session = null
     }
 
@@ -156,70 +129,13 @@ class SessionPlayer {
     }
 
     private fun playSessionInThread(session: Session) {
-
         _session = session
-
-//        Log.d("LIZARD", "playSessionInThread!")
-//        if (_session!!.bpm != null) {
-//            Log.d("LIZARD", "   bpm " + _session!!.bpm)
-//        }
-//        if (_session!!.song != null) {
-//            Log.d("LIZARD", "   song " + _session!!.song!!.title)
-//        }
 
         var playSpec = session.playSpec!!
         var barrier = CyclicBarrier(2)
         _mixer.play(playSpec, session.bpm, barrier)
         barrier.await()
         updateCurStateInThread(State.PLAYING)
-
-//        else if (session.bpm != null) {
-//            var barrier = CyclicBarrier(2)  // really don't need this but whatever for now
-//            barrier.await()
-//        }
-
-
-        return
-
-//
-//        val playbackParams = PlaybackParams()
-////        playbackParams.setSpeed(2.0f)
-//
-//        try {
-//            _mediaPlayer.apply {
-//
-//                if (isPlaying()) {
-//                    stop()
-//                }
-//
-//                reset()
-//                setAudioAttributes(
-//                    AudioAttributes.Builder()
-//                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-//                        .setUsage(AudioAttributes.USAGE_MEDIA)
-//                        .build()
-//                )
-//                setDataSource(_context, uri)
-//                setPlaybackParams(playbackParams)
-//                prepare()
-//
-//                if (song.startFrom > 0.0f)
-//                {
-//                    _mediaPlayer.seekTo((song.startFrom * 1000.0f).toInt())
-//                }
-//
-//                if (songPkg.bpm != null)
-//                {
-////                    _metronome.setBPM(songPkg.bpm!!)
-////                    _metronome.play()
-//                }
-//
-//                start()
-//                updateCurStateInThread(State.PLAYING)
-//            }
-//        } catch (e: IllegalStateException) {
-//            Log.d("LIZARD", e.cause.toString())
-//        }
     }
 
     fun addObserver(notifications: Notifications) {
@@ -260,29 +176,6 @@ class SessionPlayer {
         }
     }
 
-//    fun playSong(song: Song, bpm:Float?) {
-
-//        if (bpm != null)
-//        {
-//            _metronome.setBPM(bpm)
-//        }
-//
-//        Log.d("LIZARD", "PlaySong yo!!! " + song.title)
-//
-//        _playerThreadHandler.obtainMessage().also { msg ->
-//            msg.what = PLAY_SONG_COMMAND
-//            msg.obj = SongPackage(song, bpm)
-//            _playerThreadHandler.sendMessage(msg)
-//        }
-//
-//        // send the songstarted message (the actual state change comes from the thread)
-//        _observers.forEach {
-//            if (it.onSongStarted != null) {
-//                it.onSongStarted?.let { it(song) }
-//            }
-//        }
-//    }
-
     fun stopPlaying() {
 
         playLog.addPlayLogMessage("stopPlaying")
@@ -306,11 +199,6 @@ class SessionPlayer {
     }
 
     fun seekTo(pos: Float) {
-//        _playerThreadHandler.obtainMessage().also { msg ->
-//            msg.what = SEEK_COMMAND
-//            msg.arg1 = (pos * 1000.0f).toInt()
-//            _playerThreadHandler.sendMessage(msg)
-//        }
         _mixer.seekTo(pos)
     }
 
