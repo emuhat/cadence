@@ -132,16 +132,14 @@ class DBHelper(
         val ret = arrayListOf<SongID>()
 
         val query = when (songFilter) {
-            SongFilter.ALL -> getBasicSongSelectQuery("order by title")
-            SongFilter.MARKED -> getBasicSongSelectQuery("where title not like '%150%' order by title")
-            SongFilter.NEW -> getBasicSongSelectQuery("where status = ${Status.NEW.value} order by title")
-            SongFilter.ACTIVE -> getBasicSongSelectQuery("where status = ${Status.ACTIVE.value} order by title")
-            SongFilter.IGNORED -> getBasicSongSelectQuery("where status = ${Status.IGNORED.value} order by title")
-            SongFilter.DUPES -> getDuplicateSongsQuery(" order by title")
-            SongFilter.NEW_DUPES -> getDuplicateSongsQuery("where a.status = ${Status.NEW.value} order by title")
+            SongFilter.ALL -> getBasicSongSelectQuery("order by title COLLATE NOCASE asc")
+            SongFilter.MARKED -> getBasicSongSelectQuery("where title not like '%150%' order by title COLLATE NOCASE asc")
+            SongFilter.NEW -> getBasicSongSelectQuery("where status = ${Status.NEW.value} order by title COLLATE NOCASE asc")
+            SongFilter.ACTIVE -> getBasicSongSelectQuery("where status = ${Status.ACTIVE.value} order by title COLLATE NOCASE asc")
+            SongFilter.IGNORED -> getBasicSongSelectQuery("where status = ${Status.IGNORED.value} order by title COLLATE NOCASE asc")
+            SongFilter.DUPES -> getDuplicateSongsQuery(" order by title COLLATE NOCASE asc")
+            SongFilter.NEW_DUPES -> getDuplicateSongsQuery("where a.status = ${Status.NEW.value} order by title COLLATE NOCASE asc")
         }
-
-//        Log.d("LIZARD", query)
 
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)
