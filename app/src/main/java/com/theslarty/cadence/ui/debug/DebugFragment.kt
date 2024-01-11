@@ -26,6 +26,7 @@ import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.core.SongScanner
 import com.theslarty.cadence.databinding.FragmentDebugBinding
 import com.theslarty.cadence.ui.MainActivity
+import com.theslarty.cadence.ui.songedit.TapBPMActivity
 
 
 class MyForegroundService : Service() {
@@ -107,6 +108,7 @@ class HomeFragment : Fragment() {
         val awesomeButton: Button = binding.awesomeButton
         val exportButton: Button = binding.exportButton
         val importButton: Button = binding.importButton
+        val tapButton: Button = binding.tapButton
 
         _playLogTextView = binding.playLogThing
 
@@ -159,6 +161,11 @@ class HomeFragment : Fragment() {
 
         importButton.setOnClickListener(View.OnClickListener {
             DataManager.shared.db.import()
+        })
+
+        tapButton.setOnClickListener(View.OnClickListener {
+            val myIntent = Intent(getContext(), TapBPMActivity::class.java)
+            startActivity(myIntent)
         })
 
         derpButton.setOnClickListener(View.OnClickListener {
