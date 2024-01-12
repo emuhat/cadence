@@ -132,9 +132,7 @@ class SessionPlayer {
         _session = session
 
         var playSpec = session.playSpec!!
-        var barrier = CyclicBarrier(2)
-        _mixer.play(playSpec, session.bpm, barrier)
-        barrier.await()
+        _mixer.play(playSpec, session.bpm)
         updateCurStateInThread(State.PLAYING)
     }
 

@@ -12,7 +12,6 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.channels.FileChannel
-import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.atomic.AtomicReference
 
 // ~/Android/Sdk/platform-tools/adb pull /storage/emulated/0/Documents/derp.wav
@@ -44,7 +43,7 @@ class Mixer {
     private var _numDebugBytes = 0
 
 
-    fun play(playSpec: SongPlaySpec, clickerBPM: Float?, barrier: CyclicBarrier) {
+    fun play(playSpec: SongPlaySpec, clickerBPM: Float?) {
         _stretchySong = StretchySong(playSpec)
 
         if (clickerBPM != null) {
@@ -102,7 +101,7 @@ class Mixer {
             }
 
             _source = playSpec.source
-            playback(barrier, playSpec.startFrom)
+            playback(playSpec.startFrom)
         } catch (e: Exception) {
             Log.d("LIZARD", "whoops")
         }
@@ -261,7 +260,7 @@ class Mixer {
     }
 
     @OptIn(ExperimentalStdlibApi::class)
-    private fun playback(barrier: CyclicBarrier, startFrom: Float) {
+    private fun playback(startFrom: Float) {
 
         _thread = Thread(object : Runnable {
             var startMs: Long = 0
@@ -275,7 +274,6 @@ class Mixer {
                     // Apply any speed zchanges that have happened before we start playing
                     handlePossibleSpeedChange()
 
-                    barrier.await()
                     audioTrack.play()
 
                     var finished = false
