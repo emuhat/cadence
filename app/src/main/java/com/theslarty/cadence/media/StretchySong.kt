@@ -58,7 +58,7 @@ class StretchySong(playSpec: SongPlaySpec) {
 
         _fadeTime = if (playSpec.fadePreroll) playSpec.prerollLength.toDouble() else 0.0
 
-        Log.d("LIZARD", "FadeTime $_fadeTime")
+//        Log.d("LIZARD", "FadeTime $_fadeTime")
 
         _fadeIncPerSample = 1.0 / (_decoder.sampleRate.toDouble() * _fadeTime)
     }

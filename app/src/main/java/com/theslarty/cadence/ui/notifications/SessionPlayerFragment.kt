@@ -41,16 +41,16 @@ class SessionPlayerFragment : Fragment() {
         }
 
         var notifications = SessionPlayer.Notifications()
-        notifications.onSongStarted = { id: SongID ->
-//            Log.d("LIZARD", "SONG STARTED PLAYING FROM FRAGMENT " + song.filename)
-//            textView.text = song.title + " " + song.artist + " " + song.album
-        }
-
-        notifications.onPosChanged = { pos: Float ->
-//            Log.d("LIZARD", "SONG STARTED PLAYING FROM FRAGMENT " + song.filename)
-//            textView.text = song.title + " " + song.artist + " " + song.album
-        }
-
+//        notifications.onSongStarted = { id: SongID ->
+////            Log.d("LIZARD", "SONG STARTED PLAYING FROM FRAGMENT " + song.filename)
+////            textView.text = song.title + " " + song.artist + " " + song.album
+//        }
+//
+//        notifications.onPosChanged = { pos: Float ->
+////            Log.d("LIZARD", "SONG STARTED PLAYING FROM FRAGMENT " + song.filename)
+////            textView.text = song.title + " " + song.artist + " " + song.album
+//        }
+//
         var sessionPlayer = DataManager.shared.sessionPlayer
         sessionPlayer.addObserver(notifications)
 

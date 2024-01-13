@@ -127,8 +127,9 @@ class SongEditActivity : AppCompatActivity() {
     private var _durationSec = 0.0f
 
     private fun isPlayingFromHere(): Boolean {
-        var state = DataManager.shared.sessionPlayer.currentState
-        return (state != SessionPlayer.State.STOPPED && _mediaNotifications != null)
+//        var state = DataManager.shared.sessionPlayer.currentState
+//        return (state != SessionPlayer.State.STOPPED && _mediaNotifications != null)
+        return false
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -224,9 +225,9 @@ class SongEditActivity : AppCompatActivity() {
             }
 
             override fun onStopTrackingTouch(slider: Slider) {
-                if (isPlayingFromHere()) {
+//                if (isPlayingFromHere()) {
                     DataManager.shared.sessionPlayer.seekTo(slider.value)
-                }
+//                }
             }
         })
 
@@ -249,10 +250,11 @@ class SongEditActivity : AppCompatActivity() {
 
         _playPauseButton = findViewById<Button>(R.id.play_button)
         _playPauseButton.setOnClickListener(View.OnClickListener {
-            var state = DataManager.shared.sessionPlayer.currentState
+            var state = DataManager.shared.sessionPlayer.curState
 
+            Log.d("LIZARD", "click!!!, curstate = " + state.ordinal)
             if (state == SessionPlayer.State.STOPPED) {
-                startPlaying(0.0f, null)
+                startPlayingWithClickBPM(null)
             } else {
                 pauseOrResume()
             }
@@ -367,6 +369,9 @@ class SongEditActivity : AppCompatActivity() {
 
         Log.d("LIZARD", ">>>>>>>>>> BPM $bpm  track loudness = $track_loudness")
 
+        _mediaNotifications = makeNotifications()
+        DataManager.shared.sessionPlayer.addObserver(_mediaNotifications!!)
+
         // Maybe launch the BPM estimator
         startDataExtraction(needBPM, needTrackGain)
     }
@@ -403,12 +408,12 @@ class SongEditActivity : AppCompatActivity() {
 
         findViewById<Button>(tickPlayID).setOnClickListener(View.OnClickListener {
             stopPlaying()
-            startPlaying(editor.offset, _bpm)
+            startPlayingWithClickBPM(_bpm)
         })
 
         findViewById<Button>(offsetPlayID).setOnClickListener(View.OnClickListener {
             stopPlaying()
-            startPlaying(editor.offset, null)
+            startPlayingWithClickBPM(null)
         })
 
         findViewById<Button>(stepMinusID).setOnClickListener(View.OnClickListener {
@@ -507,34 +512,12 @@ class SongEditActivity : AppCompatActivity() {
         return true
     }
 
-    private fun startPlaying(startOffset: Float, bpm: Float?) {
+    private fun startPlayingWithClickBPM(bpm: Float?) {
         var playSpec = DataManager.shared.db.playSpecForSongID(_songID)
 
-        _mediaNotifications = SessionPlayer.Notifications()
-//        notifications.onSongStarted = { song: Song ->
-////            Log.d("LIZARD", "SONG STARTED PLAYING FROM FRAGMENT " + song.filename)
-//            textView.text = song.title + " " + song.artist + " " + song.album
-//        }
-
         Log.d("LIZARD", "starting the song... " + isPlayingFromHere())
-//
-        _mediaNotifications!!.onPosChanged = { pos: Float ->
-            setPosInUI(pos)
-        }
-
-        _mediaNotifications!!.onStateChanged = { state: SessionPlayer.State ->
-            if (state == SessionPlayer.State.PLAYING) {
-                _playPauseButton.text = "Pause"
-            } else {
-                _playPauseButton.text = "Play"
-                if (state == SessionPlayer.State.STOPPED) {
-                    setPosInUI(0.0f)
-                }
-            }
-        }
 
         DataManager.shared.sessionPlayer.apply {
-            addObserver(_mediaNotifications!!)
 
             if (bpm != null) {
                 Log.d("LIZARD", "starting with song and bpm")
@@ -543,9 +526,36 @@ class SongEditActivity : AppCompatActivity() {
                 Log.d("LIZARD", "starting with song")
                 playSession(Session.fromSong(playSpec))
             }
-
-            Log.d("LIZARD", "PLAY!!!!! " + isPlayingFromHere())
         }
+    }
+
+    private fun makeNotifications() : SessionPlayer.Notifications
+    {
+        var notifications = SessionPlayer.Notifications()
+
+//        notifications.onSongStarted = { song: Song ->
+////            Log.d("LIZARD", "SONG STARTED PLAYING FROM FRAGMENT " + song.filename)
+//            textView.text = song.title + " " + song.artist + " " + song.album
+//        }
+//
+        notifications.onPosChanged = { pos: Float ->
+            setPosInUI(pos)
+        }
+
+        notifications.onStateChanged = { state: SessionPlayer.State ->
+            Log.d("LIZARD", "_mediaNotifications!!.onStateChanged START")
+            if (state == SessionPlayer.State.PLAYING) {
+                _playPauseButton.text = "Pause"
+            } else {
+                _playPauseButton.text = "Play"
+                if (state == SessionPlayer.State.STOPPED) {
+                    setPosInUI(0.0f)
+                }
+            }
+            Log.d("LIZARD", "_mediaNotifications!!.onStateChanged END")
+        }
+
+        return notifications
     }
 
     private fun setPosInUI(pos: Float) {
@@ -578,24 +588,27 @@ class SongEditActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        super.onDestroy()
+
+        DataManager.shared.sessionPlayer.removeObserver(_mediaNotifications!!)
+        _mediaNotifications = null
+
         stopPlaying()
+        super.onDestroy()
     }
 
     fun stopPlaying() {
-        if (isPlayingFromHere()) {
+//        if (isPlayingFromHere())
+//        {
             DataManager.shared.sessionPlayer.apply {
-                removeObserver(_mediaNotifications!!)
-                _mediaNotifications = null
                 stopPlaying()
             }
-        }
+//        }
     }
 
     fun pauseOrResume() {
-        if (isPlayingFromHere()) {
+//        if (isPlayingFromHere()) {
             DataManager.shared.sessionPlayer.pauseOrResume()
-        }
+//        }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

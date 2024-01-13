@@ -5,6 +5,7 @@ import android.media.AudioManager
 import android.media.AudioTrack
 import android.os.Environment
 import android.util.Log
+import com.theslarty.cadence.types.Settings
 import com.theslarty.cadence.types.SongPlaySpec
 import java.io.File
 import java.io.FileOutputStream
@@ -16,7 +17,8 @@ import java.util.concurrent.atomic.AtomicReference
 
 // ~/Android/Sdk/platform-tools/adb pull /storage/emulated/0/Documents/derp.wav
 
-class Mixer {
+class Mixer() {
+
     private var _dumpWav = true
 
     private lateinit var _thread: Thread
@@ -36,76 +38,156 @@ class Mixer {
 
     protected var _doStop = false
 
-    private var _seekToPosUpdate = AtomicReference<Float?>(null)
-
     private var _debugWriter: FileOutputStream? = null
     private var _debugChannel: FileChannel? = null
     private var _numDebugBytes = 0
 
-
-    fun play(playSpec: SongPlaySpec, clickerBPM: Float?) {
-        _stretchySong = StretchySong(playSpec)
-
-        if (clickerBPM != null) {
-            _clicker = Clicker(clickerBPM, playSpec.prerollLength)
-        }
+    init {
+        Log.d("LIZARD", "Mixer init start")
 
         _bufferSize = AudioTrack.getMinBufferSize(
-            _stretchySong!!.sampleRate(),
+            Settings.supportedSampleRate(),
             AudioFormat.CHANNEL_OUT_STEREO,
             AudioFormat.ENCODING_PCM_16BIT
         )
 
         _audioTrack = AudioTrack(
             AudioManager.STREAM_MUSIC,
-            _stretchySong!!.sampleRate(),
+            Settings.supportedSampleRate(),
             AudioFormat.CHANNEL_OUT_STEREO,
             AudioFormat.ENCODING_PCM_16BIT,
             _bufferSize,
             AudioTrack.MODE_STREAM
         )
 
-        val nChannels = _stretchySong!!.channelCount()
+        _audioTrack!!.play()
+
+        val nChannels = Settings.supportedChannelCount()
         val nRequiredFrames = 2048 //_bufferSize / nChannels / 2
         var nSamplesForOutputBuffer = nRequiredFrames * nChannels
         _flatFloatArray = FloatArray(nSamplesForOutputBuffer)
 
-        Log.d("LIZARD", "Calling setPlaybackPositionUpdateListener")
-
-//        _audioTrack!!.setNotificationMarkerPosition(sourceTimestampToAudioTrackPosition(11.555))
-
-        // notify every half second
-//        _audioTrack!!.setPositionNotificationPeriod(_sampleExtractor!!.sampleRate / 2)
-        _audioTrack!!.setPlaybackPositionUpdateListener(
-            object : AudioTrack.OnPlaybackPositionUpdateListener {
-                override fun onMarkerReached(track: AudioTrack) {
-                    // do your work here....
-                    Log.d("LIZARD", "onMarkerReached")
-                    stop()
-                }
-
-                override fun onPeriodicNotification(p0: AudioTrack?) {
-                    // stuff
-//                    Log.d("LIZARD", "onPeriodicNotification " + p0!!.getPlaybackHeadPosition())
-                }
-            })
-
-        _doStop = false
-
-        try {
-            // First try to stop
-            stop()
-
-            if (_dumpWav) {
-                openDebugWAVFile()
-            }
-
-            _source = playSpec.source
-            playback(playSpec.startFrom)
-        } catch (e: Exception) {
-            Log.d("LIZARD", "whoops")
-        }
+        Log.d("LIZARD", "Mixer init done")
     }
+
+    fun release() {
+        Log.d("LIZARD", "Mixer release START")
+
+        if (_audioTrack != null)
+        {
+            //                    Log.d("LIZARD", "Stop: pause")
+            _audioTrack!!.pause()
+//                    Log.d("LIZARD", "Stop: flush")
+            _audioTrack!!.flush()
+
+            _audioTrack!!.release()
+            _audioTrack = null
+        }
+
+//                    Log.d("LIZARD", "Stop: release stretchy")
+
+        if (_stretchySong != null) {
+            _stretchySong!!.release()
+            _stretchySong = null
+        }
+
+
+        if (_clicker != null) {
+//                        Log.d("LIZARD", "Stop: release clicker")
+            _clicker!!.release()
+            _clicker = null
+        }
+
+//                    Log.d("LIZARD", "Stop: release audiotrack")
+
+        Log.d("LIZARD", "Mixer release END")
+    }
+
+    fun pumpIt() : Boolean {
+        val finished = decodeAndQueueSomeAudio()
+        if (finished) {
+            Log.d("LIZARD", "Mixer: $_numOutputFramesQueued total frames queued")
+        }
+        return finished
+    }
+
+    fun loadSongFromPlaySpec(playSpec: SongPlaySpec, clickerBPM: Float?) {
+
+        if (playSpec != null) {
+            Log.d("LIZARD", "  loadSongFromPlaySpec  startfrom ${playSpec!!.startFrom}")
+
+        }
+        if (clickerBPM != null) {
+            _clicker = Clicker(clickerBPM, playSpec.prerollLength)
+        }
+
+        _stretchySong = StretchySong(playSpec)
+        Log.d("LIZARD", "Loaded song from playSpec")
+    }
+
+//    fun play(playSpec: SongPlaySpec, clickerBPM: Float?) {
+//        _stretchySong = StretchySong(playSpec)
+//
+//        if (clickerBPM != null) {
+//            _clicker = Clicker(clickerBPM, playSpec.prerollLength)
+//        }
+//
+//        _bufferSize = AudioTrack.getMinBufferSize(
+//            _stretchySong!!.sampleRate(),
+//            AudioFormat.CHANNEL_OUT_STEREO,
+//            AudioFormat.ENCODING_PCM_16BIT
+//        )
+//
+//        _audioTrack = AudioTrack(
+//            AudioManager.STREAM_MUSIC,
+//            _stretchySong!!.sampleRate(),
+//            AudioFormat.CHANNEL_OUT_STEREO,
+//            AudioFormat.ENCODING_PCM_16BIT,
+//            _bufferSize,
+//            AudioTrack.MODE_STREAM
+//        )
+//
+//        val nChannels = _stretchySong!!.channelCount()
+//        val nRequiredFrames = 2048 //_bufferSize / nChannels / 2
+//        var nSamplesForOutputBuffer = nRequiredFrames * nChannels
+//        _flatFloatArray = FloatArray(nSamplesForOutputBuffer)
+//
+//        Log.d("LIZARD", "Calling setPlaybackPositionUpdateListener")
+//
+////        _audioTrack!!.setNotificationMarkerPosition(sourceTimestampToAudioTrackPosition(11.555))
+//
+//        // notify every half second
+////        _audioTrack!!.setPositionNotificationPeriod(_sampleExtractor!!.sampleRate / 2)
+//        _audioTrack!!.setPlaybackPositionUpdateListener(
+//            object : AudioTrack.OnPlaybackPositionUpdateListener {
+//                override fun onMarkerReached(track: AudioTrack) {
+//                    // do your work here....
+//                    Log.d("LIZARD", "onMarkerReached")
+//                    stop()
+//                }
+//
+//                override fun onPeriodicNotification(p0: AudioTrack?) {
+//                    // stuff
+////                    Log.d("LIZARD", "onPeriodicNotification " + p0!!.getPlaybackHeadPosition())
+//                }
+//            })
+//
+//        _doStop = false
+//
+//        try {
+//            // First try to stop
+//            stop()
+//
+//            if (_dumpWav) {
+//                openDebugWAVFile()
+//            }
+//
+//            _source = playSpec.source
+//            playback(playSpec.startFrom)
+//        } catch (e: Exception) {
+//            Log.d("LIZARD", "whoops")
+//        }
+//    }
 
     fun stop() {
 
@@ -173,14 +255,12 @@ class Mixer {
     }
 
     fun seekTo(pos: Float) {
-        // The actual change is picked up in the thread
-        _seekToPosUpdate.set(pos)
+        _stretchySong!!.seekTo(pos)
     }
 
-    fun setSpeed(speedScalar: Float) {
-        Log.d("LIZARD", "set Speed " + speedScalar)
-        // The actual change is picked up in the thread
-        _speedScalarUpdate.set(speedScalar)
+    fun setSpeedScalar(speedScalar: Float) {
+        _speedScalar = speedScalar
+        _stretchySong!!.handleSpeedChange(speedScalar)
     }
 
     fun setMetronomeBPM(bpm: Float) {
@@ -249,16 +329,6 @@ class Mixer {
         }
     }
 
-    private fun handlePossibleSeek() {
-        var seekToPos = _seekToPosUpdate.getAndSet(null)
-        if (seekToPos != null) {
-            _audioTrack!!.flush()
-            _numOutputFramesQueued = 0      // the head position is reset by flush()
-
-            _stretchySong!!.seekTo(seekToPos)
-        }
-    }
-
     @OptIn(ExperimentalStdlibApi::class)
     private fun playback(startFrom: Float) {
 
@@ -297,21 +367,29 @@ class Mixer {
                     // fall through to below, which just stops
 
                     Log.d("LIZARD", "Exception!!!!")
+                } finally {
+
+//                    Log.d("LIZARD", "Stop: pause")
+                    audioTrack.pause()
+//                    Log.d("LIZARD", "Stop: flush")
+                    audioTrack.flush()
+
+//                    Log.d("LIZARD", "Stop: release stretchy")
+                    _stretchySong!!.release()
+                    _stretchySong = null
+
+                    if (_clicker != null) {
+//                        Log.d("LIZARD", "Stop: release clicker")
+                        _clicker!!.release()
+                        _clicker = null
+                    }
+
+//                    Log.d("LIZARD", "Stop: release audiotrack")
+                    _audioTrack!!.release()
+                    _audioTrack = null
+
+//                    Log.d("LIZARD", "Stop: done!")
                 }
-
-                audioTrack.pause()
-                audioTrack.flush()
-
-                _stretchySong!!.release()
-                _stretchySong = null
-
-                if (_clicker != null) {
-                    _clicker!!.release()
-                    _clicker = null
-                }
-
-                _audioTrack!!.release()
-                _audioTrack = null
             }
         })
 
