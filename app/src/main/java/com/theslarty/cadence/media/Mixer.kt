@@ -26,12 +26,10 @@ class Mixer() {
     private var _stretchySong: StretchySong? = null
     private var _clicker: Clicker? = null
     private var _numOutputFramesQueued = 0
-    private var _source: String? = null
 
     private val _nFramesRequired = 2048
     private var _flatFloatArray: FloatArray? = null
 
-    private var _speedScalarUpdate = AtomicReference<Float?>(null)
     private var _speedScalar = 1.0f
 
     private var _bufferSize = 0
@@ -68,6 +66,10 @@ class Mixer() {
         _flatFloatArray = FloatArray(nSamplesForOutputBuffer)
 
         Log.d("LIZARD", "Mixer init done")
+
+        if (_dumpWav) {
+            openDebugWAVFile()
+        }
     }
 
     fun release() {
@@ -75,16 +77,12 @@ class Mixer() {
 
         if (_audioTrack != null)
         {
-            //                    Log.d("LIZARD", "Stop: pause")
             _audioTrack!!.pause()
-//                    Log.d("LIZARD", "Stop: flush")
             _audioTrack!!.flush()
 
             _audioTrack!!.release()
             _audioTrack = null
         }
-
-//                    Log.d("LIZARD", "Stop: release stretchy")
 
         if (_stretchySong != null) {
             _stretchySong!!.release()
@@ -93,12 +91,10 @@ class Mixer() {
 
 
         if (_clicker != null) {
-//                        Log.d("LIZARD", "Stop: release clicker")
             _clicker!!.release()
             _clicker = null
         }
 
-//                    Log.d("LIZARD", "Stop: release audiotrack")
 
         Log.d("LIZARD", "Mixer release END")
     }
@@ -124,70 +120,6 @@ class Mixer() {
         _stretchySong = StretchySong(playSpec)
         Log.d("LIZARD", "Loaded song from playSpec")
     }
-
-//    fun play(playSpec: SongPlaySpec, clickerBPM: Float?) {
-//        _stretchySong = StretchySong(playSpec)
-//
-//        if (clickerBPM != null) {
-//            _clicker = Clicker(clickerBPM, playSpec.prerollLength)
-//        }
-//
-//        _bufferSize = AudioTrack.getMinBufferSize(
-//            _stretchySong!!.sampleRate(),
-//            AudioFormat.CHANNEL_OUT_STEREO,
-//            AudioFormat.ENCODING_PCM_16BIT
-//        )
-//
-//        _audioTrack = AudioTrack(
-//            AudioManager.STREAM_MUSIC,
-//            _stretchySong!!.sampleRate(),
-//            AudioFormat.CHANNEL_OUT_STEREO,
-//            AudioFormat.ENCODING_PCM_16BIT,
-//            _bufferSize,
-//            AudioTrack.MODE_STREAM
-//        )
-//
-//        val nChannels = _stretchySong!!.channelCount()
-//        val nRequiredFrames = 2048 //_bufferSize / nChannels / 2
-//        var nSamplesForOutputBuffer = nRequiredFrames * nChannels
-//        _flatFloatArray = FloatArray(nSamplesForOutputBuffer)
-//
-//        Log.d("LIZARD", "Calling setPlaybackPositionUpdateListener")
-//
-////        _audioTrack!!.setNotificationMarkerPosition(sourceTimestampToAudioTrackPosition(11.555))
-//
-//        // notify every half second
-////        _audioTrack!!.setPositionNotificationPeriod(_sampleExtractor!!.sampleRate / 2)
-//        _audioTrack!!.setPlaybackPositionUpdateListener(
-//            object : AudioTrack.OnPlaybackPositionUpdateListener {
-//                override fun onMarkerReached(track: AudioTrack) {
-//                    // do your work here....
-//                    Log.d("LIZARD", "onMarkerReached")
-//                    stop()
-//                }
-//
-//                override fun onPeriodicNotification(p0: AudioTrack?) {
-//                    // stuff
-////                    Log.d("LIZARD", "onPeriodicNotification " + p0!!.getPlaybackHeadPosition())
-//                }
-//            })
-//
-//        _doStop = false
-//
-//        try {
-//            // First try to stop
-//            stop()
-//
-//            if (_dumpWav) {
-//                openDebugWAVFile()
-//            }
-//
-//            _source = playSpec.source
-//            playback(playSpec.startFrom)
-//        } catch (e: Exception) {
-//            Log.d("LIZARD", "whoops")
-//        }
-//    }
 
     fun stop() {
 
@@ -263,12 +195,6 @@ class Mixer() {
         _stretchySong!!.handleSpeedChange(speedScalar)
     }
 
-    fun setMetronomeBPM(bpm: Float) {
-        if (_clicker != null) {
-            _clicker!!.setBPM(bpm)
-        }
-    }
-
     private fun decodeAndQueueSomeAudio(): Boolean {
         var floaties = _flatFloatArray!!
         floaties.fill(0.0f)
@@ -318,82 +244,6 @@ class Mixer() {
         if (n < -1) n = -1f else if (n > 1) n = 1f
         var f = (n * 32767.0f).toInt()
         return f.coerceIn(-32768, 32767).toShort()
-    }
-
-    private fun handlePossibleSpeedChange() {
-        var speedScalar = _speedScalarUpdate.getAndSet(null)
-        if (speedScalar != null) {
-
-            _speedScalar = speedScalar
-            _stretchySong!!.handleSpeedChange(speedScalar)
-        }
-    }
-
-    @OptIn(ExperimentalStdlibApi::class)
-    private fun playback(startFrom: Float) {
-
-        _thread = Thread(object : Runnable {
-            var startMs: Long = 0
-            override fun run() {
-                _numOutputFramesQueued = 0
-
-                var audioTrack = _audioTrack!!
-                try {
-//                    queueSilentPaddingFrames(_outputIndexAnchor)
-
-                    // Apply any speed zchanges that have happened before we start playing
-                    handlePossibleSpeedChange()
-
-                    audioTrack.play()
-
-                    var finished = false
-                    while (!_doStop) {
-
-                        // Handle if a seek was requested
-//                        handlePossibleSeek()
-
-                        // Apply any speed changes that are happening during playback
-                        handlePossibleSpeedChange()
-
-                        finished = decodeAndQueueSomeAudio()
-                        if (finished) {
-                            Log.d("LIZARD", "Mixer: $_numOutputFramesQueued total frames queued")
-                            break
-                        }
-                    }
-
-                    Log.d("LIZARD", "Out of loop -- finished:$finished _doStop:$_doStop")
-                } catch (e: InterruptedException) {
-                    // fall through to below, which just stops
-
-                    Log.d("LIZARD", "Exception!!!!")
-                } finally {
-
-//                    Log.d("LIZARD", "Stop: pause")
-                    audioTrack.pause()
-//                    Log.d("LIZARD", "Stop: flush")
-                    audioTrack.flush()
-
-//                    Log.d("LIZARD", "Stop: release stretchy")
-                    _stretchySong!!.release()
-                    _stretchySong = null
-
-                    if (_clicker != null) {
-//                        Log.d("LIZARD", "Stop: release clicker")
-                        _clicker!!.release()
-                        _clicker = null
-                    }
-
-//                    Log.d("LIZARD", "Stop: release audiotrack")
-                    _audioTrack!!.release()
-                    _audioTrack = null
-
-//                    Log.d("LIZARD", "Stop: done!")
-                }
-            }
-        })
-
-        _thread.start()
     }
 
     private fun wavFileHeader(
