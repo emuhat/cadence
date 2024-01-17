@@ -347,6 +347,18 @@ class DBHelper(
         return 0.0f
     }
 
+    fun getPostrollLengthForSongID(id: SongID): Float {
+        val query =
+            "SELECT $COLUMN_SONG_POSTROLL_LENGTH from $TABLE_SONGS WHERE $COLUMN_ID =" + id.value
+        val db = this.readableDatabase
+        val cursor = db.rawQuery(query, null)
+
+        if (cursor.moveToNext()) {
+            return cursor.getFloat(0)
+        }
+        return 0.0f
+    }
+
     fun updateStartOffsetForSongID(id: SongID, startOffset: Float) {
         val values = ContentValues()
         values.put(COLUMN_SONG_OFFSET_START, startOffset)
@@ -365,6 +377,15 @@ class DBHelper(
         db.close()
     }
 
+    fun updatePostrollLengthForSongID(id: SongID, endOffset: Float) {
+        val values = ContentValues()
+        values.put(COLUMN_SONG_POSTROLL_LENGTH, endOffset)
+
+        val db = this.writableDatabase
+        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(id.value.toString()));
+        db.close()
+    }
+
     fun getEndOffsetForSongID(id: SongID): Float {
         val query = "SELECT $COLUMN_SONG_OFFSET_END from $TABLE_SONGS WHERE $COLUMN_ID =" + id.value
         val db = this.readableDatabase
@@ -376,13 +397,18 @@ class DBHelper(
         return 0.0f
     }
 
-    fun playSpecForSongID(id: SongID): SongPlaySpec {
+    fun playSpecForSongID(id: SongID, playStartOffset: Float?): SongPlaySpec {
         return SongPlaySpec(
             id,
             getFilenameForSongID(id),
+            getDurationForSongID(id),
             getStartOffsetForSongID(id),
             getPrerollLengthForSongID(id),
-            isPrerollFadeEnabledForSongID(id)
+            isPrerollFadeEnabledForSongID(id),
+            getEndOffsetForSongID(id),
+            getPostrollLengthForSongID(id),
+            isPostrollFadeEnabledForSongID(id),
+            playStartOffset
         )
     }
 

@@ -59,7 +59,7 @@ class AudioStretcher(sampleRate: Int, channelCount: Int, stretch: Double) {
         return Pair(interFloat, framesRead)
     }
 
-    fun addSourceSamples(floaties: Array<FloatArray>, framesRead: Int): Boolean {
+    fun addSourceSamples(floaties: Array<FloatArray>, framesRead: Int, finalBlock: Boolean): Boolean {
         val samplesRequired = _rubber.samplesRequired
 
         // we might need to pre-pad the input with some samples
@@ -67,7 +67,6 @@ class AudioStretcher(sampleRate: Int, channelCount: Int, stretch: Double) {
             addStartPaddingSamples()
         }
 
-        val finalBlock = false
         _rubber.process(floaties, finalBlock)
 
         return framesRead < samplesRequired

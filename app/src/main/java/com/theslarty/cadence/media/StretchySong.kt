@@ -16,6 +16,10 @@ import com.theslarty.cadence.types.SongPlaySpec
 
 class StretchySong(playSpec: SongPlaySpec) {
 
+    private val _nFramesToRequest = 4410
+    private val _framesShortArray: ShortArray
+    private val _floatFrames: Array<FloatArray>
+
     private var _playSpec = playSpec
     private var _stretcher: AudioStretcher? = null
 
@@ -40,19 +44,40 @@ class StretchySong(playSpec: SongPlaySpec) {
     private var _nSamplesRequested = 0
     private var _curDecoderTime = 0.0
 
+    private var _lastFrameIndex = 0L
+
+
     init {
         _decoder = MP3Decoder(playSpec.source)
         _nChannels = _decoder.numChannels
+
+        val nSamplesToRequest = _nFramesToRequest * _nChannels
+        _framesShortArray = ShortArray(nSamplesToRequest)
+
+        _floatFrames = Array<FloatArray>(_nChannels) {
+            FloatArray(_nFramesToRequest)
+        }
 
         _stretcher = AudioStretcher(
             _decoder.sampleRate, _nChannels, 1.0 / _speedScalar.toDouble()
         )
 
         // Get the first chunks of audio ready
-        _outputIndexAnchor = _stretcher!!.preferredStartPad() * _nChannels
+//        _outputIndexAnchor = _stretcher!!.preferredStartPad() * _nChannels
+
+        var endTimePosSec = playSpec.duration - playSpec.endOffset
+        _lastFrameIndex = (endTimePosSec * _decoder.sampleRate.toDouble()).toLong()
+
+        Log.d("LIZARD", "last frame index $_lastFrameIndex")
 
         // seek to the right spot in the file to start
-        val startPos = playSpec.startFrom - playSpec.prerollLength
+        val startPos = if (playSpec.playStartOffset != null) {
+            playSpec.playStartOffset
+        } else {
+            playSpec.startOffset - playSpec.prerollLength
+        }
+
+        Log.d("LIZARD", "startPos $startPos")
         if (startPos > 0.0f) {
             seekTo(startPos)
         }
@@ -126,18 +151,13 @@ class StretchySong(playSpec: SongPlaySpec) {
     }
 
     fun convertToFloatFrames(
+        floatFrames: Array<FloatArray>,
         inputBuffer: ShortArray,
         fadeScalarBase: Double?,
-    ): Pair<Array<FloatArray>, Int> {
-        val framesRead: Int = inputBuffer.size / _nChannels
-
-        val floatFrames = Array<FloatArray>(_nChannels) {
-            FloatArray(framesRead)
-        }
-
+    ) {
         if (fadeScalarBase != null)      // with fade
         {
-            for (i in 0 until framesRead) {
+            for (i in 0 until _nFramesToRequest) {
                 val fadeScalarForSample = fadeScalarBase + i.toDouble() * _fadeIncPerSample
                 for (c in 0 until _nChannels) {
                     val sample = (inputBuffer[i * _nChannels + c].toFloat() / 32767.0f)
@@ -146,54 +166,65 @@ class StretchySong(playSpec: SongPlaySpec) {
             }
         } else    // no fade
         {
-            for (i in 0 until framesRead) {
+            for (i in 0 until _nFramesToRequest) {
                 for (c in 0 until _nChannels) {
                     val sample = (inputBuffer[i * _nChannels + c].toFloat() / 32767.0f)
                     floatFrames[c][i] = sample
                 }
             }
         }
-
-        return Pair(floatFrames, framesRead)
     }
 
-    private fun getMoreFrames(): Pair<Boolean,Double> {
+    private fun getMoreFrames(): Pair<Boolean, Double> {
 
-        var fadeScalarBase: Double? = null
-        val sampleTime = _decoder.sampleTime
-        val startPos = _playSpec.startFrom - _playSpec.prerollLength
-        val posAfterStart = Math.max(sampleTime - startPos, 0.0)
+        var sampleTime = 0.0
+        var needMoreSamplesForStretcher = true
+        var finalBlock = false
+        while (needMoreSamplesForStretcher && !_decoder.finished) {
 
-        // Are we in a fade?
-        if (posAfterStart >= 0.0 && posAfterStart < _fadeTime) {
-            val posAfterStartInFrames = posAfterStart * _decoder.sampleRate.toDouble()
-            fadeScalarBase = Math.max(0.0, posAfterStartInFrames * _fadeIncPerSample)
-        }
+            var fadeScalarBase: Double? = null
+            val curSampleIndex = _decoder.curFramePosition
+            sampleTime = curSampleIndex.toDouble() / _decoder.sampleRate.toDouble()
+            val startPos = _playSpec.startOffset - _playSpec.prerollLength
+            val posAfterStart = Math.max(sampleTime - startPos, 0.0)
 
-        val nFramesRequested = 4410
-        val nSamplesRequested = nFramesRequested * 2  // num channels
-        val shortArray = ShortArray(nSamplesRequested)
+            // Are we in a fade?
+            if (posAfterStart >= 0.0 && posAfterStart < _fadeTime) {
+                val posAfterStartInFrames = posAfterStart * _decoder.sampleRate.toDouble()
+                fadeScalarBase = Math.max(0.0, posAfterStartInFrames * _fadeIncPerSample)
+            }
 
-        var needMoreSamples = true
-        while (needMoreSamples && !_decoder.finished) {
+            _decoder.readSamples(_framesShortArray)
 
-            _decoder.readSamples(shortArray)
+            convertToFloatFrames(_floatFrames, _framesShortArray, fadeScalarBase)
 
-            val (floaties, framesRead) = convertToFloatFrames(shortArray, fadeScalarBase)
-
-            _nSamplesExtracted += framesRead
+            _nSamplesExtracted += _nFramesToRequest
 
             if (_bypassStretcher) {
 
 //                Log.d("LIZARD", "  PRODUCED $framesRead")
-                _stretchedFrames = floaties
-                _nStretchedFrames = framesRead
+                _stretchedFrames = _floatFrames
+                _nStretchedFrames = _nFramesToRequest
                 _stretchedFramesReadIndex = 0
                 return Pair(_decoder.finished, sampleTime)
             }
 
+            var nSamplesToFeedToStretcher = _nFramesToRequest
+
+            // Try to implement the end logic
+            if (curSampleIndex + nSamplesToFeedToStretcher > _lastFrameIndex) {
+                nSamplesToFeedToStretcher = Math.max(0, (_lastFrameIndex - curSampleIndex).toInt())
+                finalBlock = true
+                Log.d("LIZARD", " triggered!!!!")
+            }
+
             // NOT bypassing the stretcher!!
-            needMoreSamples = _stretcher!!.addSourceSamples(floaties, framesRead)
+            needMoreSamplesForStretcher =
+                _stretcher!!.addSourceSamples(_floatFrames, nSamplesToFeedToStretcher, finalBlock)
+
+            if (finalBlock) {
+                break
+            }
         }
 
         val (numOutputFrames, stretchedFrames) = _stretcher!!.getStretchedFrames()
@@ -201,7 +232,7 @@ class StretchySong(playSpec: SongPlaySpec) {
         _nStretchedFrames = numOutputFrames
         _stretchedFramesReadIndex = 0
 
-        return Pair(_decoder.finished, sampleTime)
+        return Pair(finalBlock || _decoder.finished, sampleTime)
     }
 
     fun getFrames(flatFloatBuffer: FloatArray, nRequiredFrames: Int): Pair<Boolean, Double> {
@@ -228,7 +259,7 @@ class StretchySong(playSpec: SongPlaySpec) {
 
             // Only ask for more frames if we've already dumped all we had
             if (!finished && nStretchedFramesLeft <= 0) {
-                val (a,b) = getMoreFrames()
+                val (a, b) = getMoreFrames()
                 finished = a
                 _curDecoderTime = b
             }

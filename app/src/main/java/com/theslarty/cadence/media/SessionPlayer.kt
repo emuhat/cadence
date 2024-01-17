@@ -277,13 +277,6 @@ class SessionPlayer(ctx: Context) {
 
     fun playSession(session: Session) {
         Log.d("LIZARD", "PlaySession!!!")
-        if (session.playSpec != null) {
-            Log.d("LIZARD", "  startfom ${session.playSpec!!.startFrom}")
-
-        }
-        if (session.bpm != null) {
-            Log.d("LIZARD", "  bpm ${session.bpm}")
-        }
         _session = session
         UT_startPlaying()
     }

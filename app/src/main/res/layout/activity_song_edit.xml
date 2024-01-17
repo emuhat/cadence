@@ -409,28 +409,28 @@
                         android:text="P" />
 
                     <Button
-                        android:id="@+id/start_preoffset_minus"
+                        android:id="@+id/start_preroll_minus"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1.0"
                         android:text="s-" />
 
                     <Button
-                        android:id="@+id/start_preoffset_plus"
+                        android:id="@+id/start_preroll_plus"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1.0"
                         android:text="s+" />
 
                     <Button
-                        android:id="@+id/start_preoffset_beat_minus"
+                        android:id="@+id/start_preroll_beat_minus"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1.0"
                         android:text="b-" />
 
                     <Button
-                        android:id="@+id/start_preoffset_beat_plus"
+                        android:id="@+id/start_preroll_beat_plus"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1.0"
@@ -438,7 +438,7 @@
 
                 </LinearLayout>
 
-                <CheckBox android:id="@+id/start_preoffset_fade_cb"
+                <CheckBox android:id="@+id/start_preroll_fade_cb"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Fade Preroll"/>
@@ -515,11 +515,13 @@
             </LinearLayout>
 
             <!-- Hidden panel -->
+            <!-- Hidden panel -->
             <LinearLayout
                 android:id="@+id/end_offset_hidden_panel"
                 android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
+
 
                 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
                     xmlns:tools="http://schemas.android.com/tools"
@@ -557,6 +559,11 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
 
+                    <TextView
+                        android:layout_width="20dp"
+                        android:layout_height="wrap_content"
+                        android:text="O" />
+
                     <Button
                         android:id="@+id/end_offset_minus"
                         android:layout_width="0dp"
@@ -593,6 +600,52 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
 
+                    <TextView
+                        android:layout_width="20dp"
+                        android:layout_height="wrap_content"
+                        android:text="P" />
+
+                    <Button
+                        android:id="@+id/end_postroll_minus"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.0"
+                        android:text="s-" />
+
+                    <Button
+                        android:id="@+id/end_postroll_plus"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.0"
+                        android:text="s+" />
+
+                    <Button
+                        android:id="@+id/end_postroll_beat_minus"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.0"
+                        android:text="b-" />
+
+                    <Button
+                        android:id="@+id/end_postroll_beat_plus"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.0"
+                        android:text="b+" />
+
+                </LinearLayout>
+
+                <CheckBox android:id="@+id/end_postroll_fade_cb"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Fade Postroll"/>
+
+                <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+                    xmlns:tools="http://schemas.android.com/tools"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
                     <Button
                         android:id="@+id/end_offset_set"
                         android:layout_width="0dp"
@@ -613,6 +666,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1.0"
                         android:text="Tick" />
+
 
                 </LinearLayout>
 

@@ -13,7 +13,6 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.channels.FileChannel
-import java.util.concurrent.atomic.AtomicReference
 
 // ~/Android/Sdk/platform-tools/adb pull /storage/emulated/0/Documents/derp.wav
 
@@ -110,7 +109,7 @@ class Mixer() {
     fun loadSongFromPlaySpec(playSpec: SongPlaySpec, clickerBPM: Float?) {
 
         if (playSpec != null) {
-            Log.d("LIZARD", "  loadSongFromPlaySpec  startfrom ${playSpec!!.startFrom}")
+            Log.d("LIZARD", "  loadSongFromPlaySpec  startfrom ${playSpec!!.startOffset}")
 
         }
         if (clickerBPM != null) {

@@ -38,10 +38,6 @@ public class MP3Decoder {
         return getCurSamplePosition() / _nChannels;
     }
 
-    public double getSampleTime() {
-        return (double)getCurFramePosition() / (double)_sampleRate;
-    }
-
     public int getSampleRate() {
         return _sampleRate;
     }
