@@ -39,8 +39,6 @@ public class MP3Decoder {
     }
 
     public double getSampleTime() {
-        long curframe = getCurFramePosition();
-//        Log.d("LIZARD", "sample pos " + getCurSamplePosition());
         return (double)getCurFramePosition() / (double)_sampleRate;
     }
 

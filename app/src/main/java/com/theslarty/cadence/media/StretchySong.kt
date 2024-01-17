@@ -17,7 +17,7 @@ import com.theslarty.cadence.types.SongPlaySpec
 class StretchySong(playSpec: SongPlaySpec) {
 
     private var _playSpec = playSpec
-    private var _stretchy: AudioStretcher? = null
+    private var _stretcher: AudioStretcher? = null
 
     private var _outputIndexAnchor = 0
     private var _inputSecondsAnchor = 0.0
@@ -38,17 +38,18 @@ class StretchySong(playSpec: SongPlaySpec) {
 
     private var _nSamplesExtracted = 0
     private var _nSamplesRequested = 0
+    private var _curDecoderTime = 0.0
 
     init {
         _decoder = MP3Decoder(playSpec.source)
         _nChannels = _decoder.numChannels
 
-        _stretchy = AudioStretcher(
+        _stretcher = AudioStretcher(
             _decoder.sampleRate, _nChannels, 1.0 / _speedScalar.toDouble()
         )
 
         // Get the first chunks of audio ready
-        _outputIndexAnchor = _stretchy!!.preferredStartPad() * _nChannels
+        _outputIndexAnchor = _stretcher!!.preferredStartPad() * _nChannels
 
         // seek to the right spot in the file to start
         val startPos = playSpec.startFrom - playSpec.prerollLength
@@ -89,12 +90,12 @@ class StretchySong(playSpec: SongPlaySpec) {
     }
 
     fun seekTo(seekToPos: Float) {
-        _stretchy!!.reset()
+        _stretcher!!.reset()
         _decoder.seekTo(seekToPos)
     }
 
     fun handleSpeedChange(speedScalar: Float) {
-        _stretchy!!.setSpeed(speedScalar)
+        _stretcher!!.setSpeed(speedScalar)
 
         _speedScalar = speedScalar
 
@@ -156,7 +157,7 @@ class StretchySong(playSpec: SongPlaySpec) {
         return Pair(floatFrames, framesRead)
     }
 
-    private fun getMoreFrames(): Boolean {
+    private fun getMoreFrames(): Pair<Boolean,Double> {
 
         var fadeScalarBase: Double? = null
         val sampleTime = _decoder.sampleTime
@@ -188,22 +189,22 @@ class StretchySong(playSpec: SongPlaySpec) {
                 _stretchedFrames = floaties
                 _nStretchedFrames = framesRead
                 _stretchedFramesReadIndex = 0
-                return _decoder.finished
+                return Pair(_decoder.finished, sampleTime)
             }
 
             // NOT bypassing the stretcher!!
-            needMoreSamples = _stretchy!!.addSourceSamples(floaties, framesRead)
+            needMoreSamples = _stretcher!!.addSourceSamples(floaties, framesRead)
         }
 
-        val (numOutputFrames, stretchedFrames) = _stretchy!!.getStretchedFrames()
+        val (numOutputFrames, stretchedFrames) = _stretcher!!.getStretchedFrames()
         _stretchedFrames = stretchedFrames
         _nStretchedFrames = numOutputFrames
         _stretchedFramesReadIndex = 0
 
-        return _decoder.finished
+        return Pair(_decoder.finished, sampleTime)
     }
 
-    fun getFrames(flatFloatBuffer: FloatArray, nRequiredFrames: Int): Boolean {
+    fun getFrames(flatFloatBuffer: FloatArray, nRequiredFrames: Int): Pair<Boolean, Double> {
 
         // TODO deal with ignored frames here too
 
@@ -227,7 +228,9 @@ class StretchySong(playSpec: SongPlaySpec) {
 
             // Only ask for more frames if we've already dumped all we had
             if (!finished && nStretchedFramesLeft <= 0) {
-                finished = getMoreFrames()
+                val (a,b) = getMoreFrames()
+                finished = a
+                _curDecoderTime = b
             }
 
             val nFramesToDumpThisIteration = Math.min(nRequiredFramesLeft, nStretchedFramesLeft)
@@ -256,14 +259,14 @@ class StretchySong(playSpec: SongPlaySpec) {
             )
         }
 
-        return finished
+        return Pair(finished, _curDecoderTime)
     }
 
 
     fun release() {
         _decoder.dispose()
 
-        _stretchy!!.release()
-        _stretchy = null
+        _stretcher!!.release()
+        _stretcher = null
     }
 }

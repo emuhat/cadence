@@ -147,6 +147,7 @@ class SongEditActivity : AppCompatActivity() {
             R.id.start_offset_step_inc_minus,
             R.id.start_offset_step_inc_plus,
             R.id.start_offset_step_inc_amount_text,
+            R.id.start_offset_set,
             R.id.start_offset_play,
             R.id.start_offset_tick_play,
             R.id.start_offset_minus,
@@ -226,7 +227,7 @@ class SongEditActivity : AppCompatActivity() {
 
             override fun onStopTrackingTouch(slider: Slider) {
 //                if (isPlayingFromHere()) {
-                    DataManager.shared.sessionPlayer.seekTo(slider.value)
+                DataManager.shared.sessionPlayer.seekTo(slider.value)
 //                }
             }
         })
@@ -380,7 +381,7 @@ class SongEditActivity : AppCompatActivity() {
         editor: TransitionEditor,
         mainLabelID: Int,
         incMinusID: Int, incPlusID: Int, incLabelID: Int,
-        offsetPlayID: Int, tickPlayID: Int,
+        offsetSetID: Int, offsetPlayID: Int, tickPlayID: Int,
         stepMinusID: Int, stepPlusID: Int,
         beatMinusID: Int, beatPlusID: Int,
         rollStepMinusID: Int, rollStepPlusID: Int,
@@ -388,6 +389,7 @@ class SongEditActivity : AppCompatActivity() {
         fadeRollCheckboxID: Int,
     ) {
         val db = DataManager.shared.db
+        val player = DataManager.shared.sessionPlayer
 
         editor._offsetLabel = findViewById<TextView>(mainLabelID)
         editor._stepIncrementLabel = findViewById<TextView>(incLabelID)
@@ -406,14 +408,18 @@ class SongEditActivity : AppCompatActivity() {
         }
         fadeRollCheckbox.isChecked = db.isPrerollFadeEnabledForSongID(_songID)
 
-        findViewById<Button>(tickPlayID).setOnClickListener(View.OnClickListener {
-            stopPlaying()
-            startPlayingWithClickBPM(_bpm)
+        findViewById<Button>(offsetSetID).setOnClickListener(View.OnClickListener {
+            editor.setOffset(player.curPos)
         })
 
         findViewById<Button>(offsetPlayID).setOnClickListener(View.OnClickListener {
             stopPlaying()
             startPlayingWithClickBPM(null)
+        })
+
+        findViewById<Button>(tickPlayID).setOnClickListener(View.OnClickListener {
+            stopPlaying()
+            startPlayingWithClickBPM(_bpm)
         })
 
         findViewById<Button>(stepMinusID).setOnClickListener(View.OnClickListener {
@@ -529,8 +535,7 @@ class SongEditActivity : AppCompatActivity() {
         }
     }
 
-    private fun makeNotifications() : SessionPlayer.Notifications
-    {
+    private fun makeNotifications(): SessionPlayer.Notifications {
         var notifications = SessionPlayer.Notifications()
 
 //        notifications.onSongStarted = { song: Song ->
@@ -566,7 +571,7 @@ class SongEditActivity : AppCompatActivity() {
     private fun seekBy(amt: Float) {
         Log.d("LIZARD", "seek by " + amt)
 //        if (isPlayingFromHere()) {
-//            DataManager.shared.sessionPlayer.seekTo(_posSlider.value + amt)
+        DataManager.shared.sessionPlayer.seekTo(_posSlider.value + amt)
 //        }
     }
 
@@ -599,15 +604,15 @@ class SongEditActivity : AppCompatActivity() {
     fun stopPlaying() {
 //        if (isPlayingFromHere())
 //        {
-            DataManager.shared.sessionPlayer.apply {
-                stopPlaying()
-            }
+        DataManager.shared.sessionPlayer.apply {
+            stopPlaying()
+        }
 //        }
     }
 
     fun pauseOrResume() {
 //        if (isPlayingFromHere()) {
-            DataManager.shared.sessionPlayer.pauseOrResume()
+        DataManager.shared.sessionPlayer.pauseOrResume()
 //        }
     }
 

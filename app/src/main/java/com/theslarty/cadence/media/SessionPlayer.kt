@@ -182,8 +182,9 @@ class SessionPlayer(ctx: Context) {
                     PT_handlePossibleSpeedChange()
 
                     // this is all fake right now...
-                    finished = _mixer!!.pumpIt()
-//                    PT_updatePosition(i.toFloat() * 0.1f)
+                    val (a, b) = _mixer!!.pumpIt()
+                    finished = a
+                    PT_updatePosition(b.toFloat())
                 }
 
                 Log.d("LIZARD", "Session Player out of loop")
@@ -277,7 +278,7 @@ class SessionPlayer(ctx: Context) {
     fun playSession(session: Session) {
         Log.d("LIZARD", "PlaySession!!!")
         if (session.playSpec != null) {
-            Log.d("LIZARD", "  startfrom ${session.playSpec!!.startFrom}")
+            Log.d("LIZARD", "  startfom ${session.playSpec!!.startFrom}")
 
         }
         if (session.bpm != null) {

@@ -99,12 +99,12 @@ class Mixer() {
         Log.d("LIZARD", "Mixer release END")
     }
 
-    fun pumpIt() : Boolean {
-        val finished = decodeAndQueueSomeAudio()
+    fun pumpIt() : Pair<Boolean,Double> {
+        val (finished, decoderPos) = decodeAndQueueSomeAudio()
         if (finished) {
             Log.d("LIZARD", "Mixer: $_numOutputFramesQueued total frames queued")
         }
-        return finished
+        return Pair(finished, decoderPos)
     }
 
     fun loadSongFromPlaySpec(playSpec: SongPlaySpec, clickerBPM: Float?) {
@@ -195,12 +195,12 @@ class Mixer() {
         _stretchySong!!.handleSpeedChange(speedScalar)
     }
 
-    private fun decodeAndQueueSomeAudio(): Boolean {
+    private fun decodeAndQueueSomeAudio(): Pair<Boolean, Double> {
         var floaties = _flatFloatArray!!
         floaties.fill(0.0f)
 
 //        Log.d("LIZARD", "DECODE $_nFramesRequired")
-        val finished = _stretchySong!!.getFrames(floaties, _nFramesRequired)
+        val (finished, curDecoderPos) = _stretchySong!!.getFrames(floaties, _nFramesRequired)
 
         if (_clicker != null) {
             _clicker!!.getFrames(floaties, _nFramesRequired)
@@ -220,7 +220,7 @@ class Mixer() {
 
         writeAudioFrames(outputByteBuffer, _nFramesRequired)
 
-        return finished
+        return Pair(finished, curDecoderPos)
     }
 
     private fun writeAudioFrames(buffer: ByteBuffer, numFrames: Int) {
