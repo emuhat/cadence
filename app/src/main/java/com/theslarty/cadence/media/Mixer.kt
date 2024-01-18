@@ -5,6 +5,7 @@ import android.media.AudioManager
 import android.media.AudioTrack
 import android.os.Environment
 import android.util.Log
+import com.theslarty.cadence.types.ClickerSpec
 import com.theslarty.cadence.types.Settings
 import com.theslarty.cadence.types.SongPlaySpec
 import java.io.File
@@ -106,14 +107,15 @@ class Mixer() {
         return Pair(finished, decoderPos)
     }
 
-    fun loadSongFromPlaySpec(playSpec: SongPlaySpec, clickerBPM: Float?) {
+    fun loadSongFromPlaySpec(playSpec: SongPlaySpec, clickerSpec: ClickerSpec?) {
 
         if (playSpec != null) {
             Log.d("LIZARD", "  loadSongFromPlaySpec  startfrom ${playSpec!!.startOffset}")
 
         }
-        if (clickerBPM != null) {
-            _clicker = Clicker(clickerBPM, playSpec.prerollLength)
+        if (clickerSpec != null) {
+            clickerSpec.prerolLLength = playSpec.prerollLength
+            _clicker = Clicker(clickerSpec)
         }
 
         _stretchySong = StretchySong(playSpec)

@@ -1,57 +1,62 @@
 package com.theslarty.cadence.media
 
 import android.util.Log
+import com.theslarty.cadence.types.ClickerSpec
+import com.theslarty.cadence.types.Settings
 
-class Clicker(bpm: Float?, prerollLen: Float) {
+class Clicker(clickerSpec: ClickerSpec) {
 
     private var _sampleRate = 44100
 
     private var _ifreq = 800
-    private lateinit var _generatedTickMonoSamples: FloatArray
+    private lateinit var _generatedClickMonoSamples: FloatArray
 
-    private val _nTickFrames = 3603
+    private val _nClickFrames = 3603
     private var _nSilenceFrames = 0
-    private var _bpm = 150.0f
+    private var _bpm = clickerSpec.bpm
 
     private var _remainingPrerollFrames = 0
 
     private var _totalFramesWritten = 0
 
     private enum class What {
-        TICK, SILENCE
+        CLICK, SILENCE
     }
 
-    private var _writingWhat = What.TICK
+    private var _clicking = true
+    private var _writingWhat = What.CLICK
     private var _nSourceFramesLeftToWrite = 0
-    private var _tickReadSampleIndex = 0
+    private var _clickReadSampleIndex = 0
+
+    private val _stopAfterFrames : Int
 
     init {
 
-        if (bpm != null) {
-            _bpm = bpm
-        }
+        _stopAfterFrames = (sampleRate().toDouble() * clickerSpec.playForSec.toDouble()).toInt()
+
+        Log.d("LIZARD", "StopAfterFrames: ${clickerSpec.playForSec} -> $_stopAfterFrames")
+
+        _remainingPrerollFrames = (_sampleRate.toDouble() * clickerSpec.prerolLLength.toDouble()).toInt()
 
         computeNumSilenceFramesForBPM()
 
         // Can do this up front, because it never changes
-        genTick()
+        genClick()
 
-        // on first run, we'll write the tick
-        _writingWhat = What.TICK
-        _nSourceFramesLeftToWrite = _generatedTickMonoSamples.size
-        _tickReadSampleIndex = 0
-
-        _remainingPrerollFrames = (_sampleRate.toDouble() * prerollLen.toDouble()).toInt()
+        // on first run, we'll write the click
+        _writingWhat = What.CLICK
+        _nSourceFramesLeftToWrite = _generatedClickMonoSamples.size
+        _clickReadSampleIndex = 0
 
         Log.d("LIZARD", "Remaining preroll frames: $_remainingPrerollFrames")
     }
 
     fun channelCount(): Int {
-        return 2
+        return Settings.supportedChannelCount()
     }
 
     fun sampleRate(): Int {
-        return 44100
+        return Settings.supportedSampleRate()
     }
 
     fun release() {
@@ -60,18 +65,18 @@ class Clicker(bpm: Float?, prerollLen: Float) {
     private fun computeNumSilenceFramesForBPM() {
         val nFramesInMinute = _sampleRate * 60
         val nFramesInBeat = (nFramesInMinute.toFloat() / _bpm).toInt()
-        _nSilenceFrames = nFramesInBeat - _nTickFrames
+        _nSilenceFrames = nFramesInBeat - _nClickFrames
     }
 
-    fun genTick() {
+    fun genClick() {
 
         // We're generating a single sample for ALL channels, so here, samples == frames
-        _generatedTickMonoSamples = FloatArray(_nTickFrames)
+        _generatedClickMonoSamples = FloatArray(_nClickFrames)
 
         // gen sine wave
-        for (i in 0 until _generatedTickMonoSamples.size) {
+        for (i in 0 until _generatedClickMonoSamples.size) {
             val sample = (Math.sin(2 * Math.PI * i / (_sampleRate / _ifreq)) * 0.8f).toFloat()
-            _generatedTickMonoSamples[i] = sample
+            _generatedClickMonoSamples[i] = sample
         }
     }
 
@@ -81,6 +86,10 @@ class Clicker(bpm: Float?, prerollLen: Float) {
     }
 
     fun getFrames(flatFloatBuffer: FloatArray, nRequiredFrames: Int): Boolean {
+
+        if (!_clicking) {   // If this is set, we're no longer making clicks
+            return true
+        }
 
         val nChannels = channelCount()
         var nDestFramesStillNeeded = nRequiredFrames
@@ -98,42 +107,46 @@ class Clicker(bpm: Float?, prerollLen: Float) {
             _remainingPrerollFrames -= prerollFramesToWrite
             _totalFramesWritten += prerollFramesToWrite
 
-            if (_remainingPrerollFrames <= 0)
-            {
-                Log.d("LIZARD", "done with preroll frames $_remainingPrerollFrames -- starting tick at $_totalFramesWritten")
+            if (_remainingPrerollFrames <= 0) {
+                Log.d(
+                    "LIZARD",
+                    "done with preroll frames $_remainingPrerollFrames -- starting click at $_totalFramesWritten"
+                )
             }
         }
 
         while (nDestFramesStillNeeded > 0) {
 
-            // We're writing ticks!!!
-            if (_writingWhat == What.TICK) {
+            // Figure out how many frames need to be written in THIS iteration of the loop
+            val nFramesToWriteThisIteration =
+                Math.min(nDestFramesStillNeeded, _nSourceFramesLeftToWrite)
+            val switchModesAfterWrite = (_nSourceFramesLeftToWrite <= nDestFramesStillNeeded)
 
-                // Figure out how many frames need to be written in THIS iteration of the loop
-                val nFramesToWriteThisIteration =
-                    Math.min(nDestFramesStillNeeded, _nSourceFramesLeftToWrite)
-                val switchModesAfterWrite = (_nSourceFramesLeftToWrite <= nDestFramesStillNeeded)
+            // We're writing clicks!!!
+            if (_writingWhat == What.CLICK) {
 
-//                Log.d("LIZARD", "     [Tick] _nSourceFramesLeftToWrite=$_nSourceFramesLeftToWrite, nDestFramesStillNeeded=$nDestFramesStillNeeded, nFramesToWriteThisIteration=$nFramesToWriteThisIteration")
+//                Log.d("LIZARD", "     [Click] _nSourceFramesLeftToWrite=$_nSourceFramesLeftToWrite, nDestFramesStillNeeded=$nDestFramesStillNeeded, nFramesToWriteThisIteration=$nFramesToWriteThisIteration")
                 for (i in 0 until nFramesToWriteThisIteration) {
 
-                    // Using the same tick sample for ALL channels
-                    val tickSample = _generatedTickMonoSamples[_tickReadSampleIndex]
+                    // Using the same click sample for ALL channels
+                    val clickSample = _generatedClickMonoSamples[_clickReadSampleIndex]
 
                     for (c in 0 until nChannels) {
-                        flatFloatBuffer[writeSampleIndex++] += tickSample
+                        flatFloatBuffer[writeSampleIndex++] += clickSample
                     }
-                    _tickReadSampleIndex++  // move to the next tick sample
+                    _clickReadSampleIndex++  // move to the next click sample
                 }
 
                 nDestFramesStillNeeded -= nFramesToWriteThisIteration
                 _nSourceFramesLeftToWrite -= nFramesToWriteThisIteration
                 _totalFramesWritten += nFramesToWriteThisIteration
 
-                // If we exhausted the tick frames on this pass, then switch modes
+                // If we exhausted the click frames on this pass, then switch modes
                 if (switchModesAfterWrite) {
                     _writingWhat = What.SILENCE
                     _nSourceFramesLeftToWrite = _nSilenceFrames
+
+                    Log.d("LIZARD", "   post CLICK: $_totalFramesWritten of $_stopAfterFrames")
                 }
 
                 continue
@@ -141,11 +154,6 @@ class Clicker(bpm: Float?, prerollLen: Float) {
 
             // We're "writing" silence!!!
             if (_writingWhat == What.SILENCE) {
-
-                // Figure out how many frames need to be written in THIS iteration of the loop
-                val nFramesToWriteThisIteration =
-                    Math.min(nDestFramesStillNeeded, _nSourceFramesLeftToWrite)
-                val switchModesAfterWrite = (_nSourceFramesLeftToWrite <= nDestFramesStillNeeded)
 
                 // Not actually writing anything here... because it's silence. Advance the writeIndex as if we did write stuff though.
                 val nSamplesToWrite = nFramesToWriteThisIteration * nChannels
@@ -157,9 +165,17 @@ class Clicker(bpm: Float?, prerollLen: Float) {
 
                 // If we exhausted the silence frames on this pass, then switch modes
                 if (switchModesAfterWrite) {
-                    _writingWhat = What.TICK
-                    _nSourceFramesLeftToWrite = _generatedTickMonoSamples.size
-                    _tickReadSampleIndex = 0
+                    _writingWhat = What.CLICK
+                    _nSourceFramesLeftToWrite = _generatedClickMonoSamples.size
+                    _clickReadSampleIndex = 0
+
+                    Log.d("LIZARD", "   post SLNCE: $_totalFramesWritten of $_stopAfterFrames")
+
+                    if (_totalFramesWritten >= _stopAfterFrames) {
+                        Log.d("LIZARD", "      ding!!!")
+                        _clicking = false
+                        return true
+                    }
                 }
 
                 continue

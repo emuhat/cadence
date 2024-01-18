@@ -14,5 +14,9 @@ class Settings {
         fun supportedSampleRate(): Int {
             return 44100
         }
+
+        fun defaultCadence(): Float {
+            return 170.0f
+        }
     }
 }

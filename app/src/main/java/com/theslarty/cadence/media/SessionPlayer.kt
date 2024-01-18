@@ -123,7 +123,7 @@ class SessionPlayer(ctx: Context) {
             )
         )
 
-        _mixer!!.loadSongFromPlaySpec(playSpec, _session!!.bpm)
+        _mixer!!.loadSongFromPlaySpec(playSpec, _session!!.clickerSpec)
     }
 
     private fun PT_startPlayingNextSong() {

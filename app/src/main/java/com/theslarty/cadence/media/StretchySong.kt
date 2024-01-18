@@ -35,8 +35,8 @@ class StretchySong(playSpec: SongPlaySpec) {
     private var _nStretchedFrames = 0
     private var _stretchedFramesReadIndex = 0
 
-    private val _fadeTime: Double
-    private val _fadeIncPerSample: Double
+    private val _fadeInTime: Double
+    private val _fadeInIncPerSample: Double
 
     private val _bypassStretcher = false
 
@@ -44,7 +44,7 @@ class StretchySong(playSpec: SongPlaySpec) {
     private var _nSamplesRequested = 0
     private var _curDecoderTime = 0.0
 
-    private var _lastFrameIndex = 0L
+    private var _finalFrameIndex = 0L
 
 
     init {
@@ -62,13 +62,12 @@ class StretchySong(playSpec: SongPlaySpec) {
             _decoder.sampleRate, _nChannels, 1.0 / _speedScalar.toDouble()
         )
 
-        // Get the first chunks of audio ready
 //        _outputIndexAnchor = _stretcher!!.preferredStartPad() * _nChannels
 
-        var endTimePosSec = playSpec.duration - playSpec.endOffset
-        _lastFrameIndex = (endTimePosSec * _decoder.sampleRate.toDouble()).toLong()
+        var endTimePosSec = playSpec.duration - playSpec.endOffset + playSpec.postrollLength
+        _finalFrameIndex = (endTimePosSec * _decoder.sampleRate.toDouble()).toLong()
 
-        Log.d("LIZARD", "last frame index $_lastFrameIndex")
+        Log.d("LIZARD", "last frame index $_finalFrameIndex")
 
         // seek to the right spot in the file to start
         val startPos = if (playSpec.playStartOffset != null) {
@@ -82,11 +81,11 @@ class StretchySong(playSpec: SongPlaySpec) {
             seekTo(startPos)
         }
 
-        _fadeTime = if (playSpec.fadePreroll) playSpec.prerollLength.toDouble() else 0.0
+        _fadeInTime = if (playSpec.fadePreroll) playSpec.prerollLength.toDouble() else 0.0
 
 //        Log.d("LIZARD", "FadeTime $_fadeTime")
 
-        _fadeIncPerSample = 1.0 / (_decoder.sampleRate.toDouble() * _fadeTime)
+        _fadeInIncPerSample = 1.0 / (_decoder.sampleRate.toDouble() * _fadeInTime)
     }
 
     fun sampleRate(): Int {
@@ -158,7 +157,7 @@ class StretchySong(playSpec: SongPlaySpec) {
         if (fadeScalarBase != null)      // with fade
         {
             for (i in 0 until _nFramesToRequest) {
-                val fadeScalarForSample = fadeScalarBase + i.toDouble() * _fadeIncPerSample
+                val fadeScalarForSample = fadeScalarBase + i.toDouble() * _fadeInIncPerSample
                 for (c in 0 until _nChannels) {
                     val sample = (inputBuffer[i * _nChannels + c].toFloat() / 32767.0f)
                     floatFrames[c][i] = sample * fadeScalarForSample.toFloat()
@@ -180,7 +179,7 @@ class StretchySong(playSpec: SongPlaySpec) {
         var sampleTime = 0.0
         var needMoreSamplesForStretcher = true
         var finalBlock = false
-        while (needMoreSamplesForStretcher && !_decoder.finished) {
+        while (needMoreSamplesForStretcher && !finalBlock && !_decoder.finished) {
 
             var fadeScalarBase: Double? = null
             val curSampleIndex = _decoder.curFramePosition
@@ -189,9 +188,9 @@ class StretchySong(playSpec: SongPlaySpec) {
             val posAfterStart = Math.max(sampleTime - startPos, 0.0)
 
             // Are we in a fade?
-            if (posAfterStart >= 0.0 && posAfterStart < _fadeTime) {
+            if (posAfterStart >= 0.0 && posAfterStart < _fadeInTime) {
                 val posAfterStartInFrames = posAfterStart * _decoder.sampleRate.toDouble()
-                fadeScalarBase = Math.max(0.0, posAfterStartInFrames * _fadeIncPerSample)
+                fadeScalarBase = Math.max(0.0, posAfterStartInFrames * _fadeInIncPerSample)
             }
 
             _decoder.readSamples(_framesShortArray)
@@ -200,9 +199,8 @@ class StretchySong(playSpec: SongPlaySpec) {
 
             _nSamplesExtracted += _nFramesToRequest
 
+            // Debug mode to skip the stretching altogether
             if (_bypassStretcher) {
-
-//                Log.d("LIZARD", "  PRODUCED $framesRead")
                 _stretchedFrames = _floatFrames
                 _nStretchedFrames = _nFramesToRequest
                 _stretchedFramesReadIndex = 0
@@ -212,8 +210,8 @@ class StretchySong(playSpec: SongPlaySpec) {
             var nSamplesToFeedToStretcher = _nFramesToRequest
 
             // Try to implement the end logic
-            if (curSampleIndex + nSamplesToFeedToStretcher > _lastFrameIndex) {
-                nSamplesToFeedToStretcher = Math.max(0, (_lastFrameIndex - curSampleIndex).toInt())
+            if (curSampleIndex + nSamplesToFeedToStretcher >= _finalFrameIndex) {
+                nSamplesToFeedToStretcher = Math.max(0, (_finalFrameIndex - curSampleIndex).toInt())
                 finalBlock = true
                 Log.d("LIZARD", " triggered!!!!")
             }
@@ -221,10 +219,6 @@ class StretchySong(playSpec: SongPlaySpec) {
             // NOT bypassing the stretcher!!
             needMoreSamplesForStretcher =
                 _stretcher!!.addSourceSamples(_floatFrames, nSamplesToFeedToStretcher, finalBlock)
-
-            if (finalBlock) {
-                break
-            }
         }
 
         val (numOutputFrames, stretchedFrames) = _stretcher!!.getStretchedFrames()

@@ -59,7 +59,11 @@ class AudioStretcher(sampleRate: Int, channelCount: Int, stretch: Double) {
         return Pair(interFloat, framesRead)
     }
 
-    fun addSourceSamples(floaties: Array<FloatArray>, framesRead: Int, finalBlock: Boolean): Boolean {
+    fun addSourceSamples(
+        floaties: Array<FloatArray>,
+        framesRead: Int,
+        finalBlock: Boolean,
+    ): Boolean {
         val samplesRequired = _rubber.samplesRequired
 
         // we might need to pre-pad the input with some samples
@@ -75,15 +79,6 @@ class AudioStretcher(sampleRate: Int, channelCount: Int, stretch: Double) {
     fun release() {
     }
 
-    fun hasSamples(): Boolean {
-        return _rubber.available() > 0
-    }
-
-    fun derp(): String {
-//        Log.d("LIZARD", "derp! " + _rubber.latency + " " + _rubber.getpre)
-        return _rubber.latency.toString() + " " + _rubber.preferredStartPad.toString() + " " + _rubber.startDelay.toString()
-    }
-
     fun preferredStartPad(): Int {
         return _rubber.preferredStartPad
     }
@@ -93,24 +88,17 @@ class AudioStretcher(sampleRate: Int, channelCount: Int, stretch: Double) {
     }
 
     fun reset() {
-//        _rubber.samplesRequired
-//        _rubber.startD
         _rubber.reset()
         _needsFrontPadding = true
         _ignoreSamples = _rubber.startDelay
     }
 
     fun getStretchedFrames(): Pair<Int, Array<FloatArray>> {
-
         var framesToWrite = _rubber.available()
-
         val outputFloatBuffer = Array<FloatArray>(_channelCount) {
             FloatArray(framesToWrite)
         }
-
         _rubber.retrieve(outputFloatBuffer)
-
-
 
         return Pair(framesToWrite, outputFloatBuffer)
     }

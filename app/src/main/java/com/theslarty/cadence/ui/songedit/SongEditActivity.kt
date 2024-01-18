@@ -23,20 +23,19 @@ import com.google.android.material.slider.Slider.OnSliderTouchListener
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.media.AudioDataExtractor
+import com.theslarty.cadence.media.Clicker
 import com.theslarty.cadence.media.SessionPlayer
+import com.theslarty.cadence.types.ClickerSpec
 import com.theslarty.cadence.types.Session
 import com.theslarty.cadence.types.SongID
 import com.theslarty.cadence.types.Status
+import com.theslarty.cadence.types.TransitionType
 import java.text.DecimalFormat
 
 
 class SongEditActivity : AppCompatActivity() {
 
     data class GroupBox(val button: Button, val layout: LinearLayout)
-
-    enum class TransitionType {
-        START, END
-    }
 
     class TransitionEditor(type: TransitionType, songID: SongID, durationSec: Float) {
 
@@ -304,7 +303,7 @@ class SongEditActivity : AppCompatActivity() {
 
             Log.d("LIZARD", "click!!!, curstate = " + state.ordinal)
             if (state == SessionPlayer.State.STOPPED) {
-                startPlayingFromTransition(TransitionType.START, null)
+                startPlayingFromTransition(null, false)
             } else {
                 pauseOrResume()
             }
@@ -451,12 +450,14 @@ class SongEditActivity : AppCompatActivity() {
 
         findViewById<Button>(offsetPlayID).setOnClickListener(View.OnClickListener {
             stopPlaying()
-            startPlayingFromTransition(editor.type, null)
+            startPlayingFromTransition(editor.type, false)
         })
 
         findViewById<Button>(tickPlayID).setOnClickListener(View.OnClickListener {
             stopPlaying()
-            startPlayingFromTransition(editor.type, _bpm)
+            if (_bpm != null) {
+                startPlayingFromTransition(editor.type, true)
+            }
         })
 
         findViewById<Button>(stepMinusID).setOnClickListener(View.OnClickListener {
@@ -560,29 +561,46 @@ class SongEditActivity : AppCompatActivity() {
         return true
     }
 
-    private fun startPlayingFromTransition(type: TransitionType?, bpm: Float?) {
+    private fun startPlayingFromTransition(transitionType: TransitionType?, withClicker: Boolean) {
         val db = DataManager.shared.db
         var playStartOffset: Float? = null
+        val pre_transition_leadin_sec = 3.0f
 
         // Ending transition
-        if (type != null && type == TransitionType.END) {
-            val pre_transition_leadin_sec = 2.0f
+        if (transitionType != null && transitionType == TransitionType.END) {
             playStartOffset =
-                _durationSec - db.getEndOffsetForSongID(_songID) - pre_transition_leadin_sec
+                _durationSec - (db.getEndOffsetForSongID(_songID)) - pre_transition_leadin_sec
         }
 
-        var playSpec = DataManager.shared.db.playSpecForSongID(_songID, playStartOffset)
+        var clickerSpec : ClickerSpec? = null
+        if (withClicker && _bpm != null) {
+            clickerSpec = ClickerSpec(_bpm!!)
+
+            // For ending transitions, only play through until the end offset (not through the postroll)
+            if (transitionType != null && transitionType == TransitionType.END) {
+                clickerSpec.playForSec = pre_transition_leadin_sec
+            }
+        }
+
+        var applyStartTransition = transitionType != null && transitionType == TransitionType.START
+        var applyEndTransition = transitionType != null && transitionType == TransitionType.END
+        var playSpec = DataManager.shared.db.playSpecForSongID(
+            _songID,
+            applyStartTransition,
+            applyEndTransition,
+            playStartOffset
+        )
 
         Log.d("LIZARD", "starting the song... " + isPlayingFromHere())
 
         DataManager.shared.sessionPlayer.apply {
 
-            if (bpm != null) {
+            if (clickerSpec != null) {
                 Log.d("LIZARD", "starting with song and bpm")
-                playSession(Session.fromSongAndBPM(playSpec, bpm))
+                playSession(Session.fromPlaySpecAndClickerSpec(playSpec, clickerSpec))
             } else {
                 Log.d("LIZARD", "starting with song")
-                playSession(Session.fromSong(playSpec))
+                playSession(Session.fromPlaySpec(playSpec))
             }
         }
     }

@@ -13,7 +13,6 @@ import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.media.SessionPlayer
 import com.theslarty.cadence.databinding.FragmentSessionPlayerBinding
 import com.theslarty.cadence.types.Session
-import com.theslarty.cadence.types.SongID
 
 class SessionPlayerFragment : Fragment() {
 
@@ -60,8 +59,8 @@ class SessionPlayerFragment : Fragment() {
             var id = db.randomSong()
 
             if (id != null) {
-                val playSpec = db.playSpecForSongID(id!!, null)
-                sessionPlayer.playSession(Session.fromSong(playSpec))
+                val playSpec = db.playSpecForSongID(id!!, false, false, null)
+                sessionPlayer.playSession(Session.fromPlaySpec(playSpec))
             } else {
                 val toast = Toast.makeText(context, "No Song!", Toast.LENGTH_SHORT) // in Activity
                 toast.show()

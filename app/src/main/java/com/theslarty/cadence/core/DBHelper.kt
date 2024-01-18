@@ -15,6 +15,7 @@ import com.theslarty.cadence.types.SongFilter
 import com.theslarty.cadence.types.SongID
 import com.theslarty.cadence.types.SongPlaySpec
 import com.theslarty.cadence.types.Status
+import com.theslarty.cadence.types.TransitionType
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -397,17 +398,22 @@ class DBHelper(
         return 0.0f
     }
 
-    fun playSpecForSongID(id: SongID, playStartOffset: Float?): SongPlaySpec {
+    fun playSpecForSongID(
+        id: SongID,
+        applyStartTransition: Boolean,
+        applyEndTransition: Boolean,
+        playStartOffset: Float?,
+    ): SongPlaySpec {
         return SongPlaySpec(
             id,
             getFilenameForSongID(id),
             getDurationForSongID(id),
-            getStartOffsetForSongID(id),
-            getPrerollLengthForSongID(id),
-            isPrerollFadeEnabledForSongID(id),
-            getEndOffsetForSongID(id),
-            getPostrollLengthForSongID(id),
-            isPostrollFadeEnabledForSongID(id),
+            if (applyStartTransition) getStartOffsetForSongID(id) else 0.0f,
+            if (applyStartTransition) getPrerollLengthForSongID(id) else 0.0f,
+            if (applyStartTransition) isPrerollFadeEnabledForSongID(id) else false,
+            if (applyEndTransition) getEndOffsetForSongID(id) else 0.0f,
+            if (applyEndTransition) getPostrollLengthForSongID(id) else 0.0f,
+            if (applyEndTransition) isPostrollFadeEnabledForSongID(id) else false,
             playStartOffset
         )
     }
