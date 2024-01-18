@@ -683,4 +683,68 @@ class DBHelper(
             toast.show()
         }
     }
+
+    fun getSmartDeleteList(): MutableList<SongID> {
+        var dupesList = getSongs(SongFilter.DUPES)
+        var deleteList = arrayListOf<SongID>()
+
+        fun isDupe(i: Int, j: Int): Boolean {
+            var iTitle = getTitleForSongID(dupesList[i])
+            var jTitle = getTitleForSongID(dupesList[j])
+            if (iTitle != jTitle) return false
+            var iArtist = getArtistForSongID(dupesList[i])
+            var jArtist = getArtistForSongID(dupesList[j])
+            if (iArtist != jArtist) return false
+            return true
+        }
+
+        fun figureOut(i: Int, count: Int) {
+            Log.d("LIZARD", "i $i  count $count")
+
+            // See if any of these are active
+            var activeIndex: Int? = null
+            for (c in 0 until count) {
+                var status = getStatusForSongID(dupesList[i + c])
+
+                if (status == Status.ACTIVE) {
+                    activeIndex = c
+                    break
+                }
+            }
+
+            if (activeIndex == null) activeIndex = 0
+
+            Log.d("LIZARD", "      keep $activeIndex")
+            for (c in 0 until count) {
+                if (c == activeIndex) continue;
+                var deleteSongID = dupesList[i + c]
+                var deleteSongTitle = getTitleForSongID(deleteSongID)
+                var deleteSongStatus = getStatusForSongID(deleteSongID)
+                Log.d("LIZARD", "   delete! $deleteSongID $deleteSongStatus $deleteSongTitle")
+                deleteList.add(deleteSongID)
+            }
+        }
+
+        var i = 0
+        Log.d("LIZARD", "SmartDupe StART")
+        while (i < dupesList.size) {
+
+            var j = i + 1
+            while (j < dupesList.size && isDupe(i, j)) {
+                j++
+            }
+
+            figureOut(i, j - i)
+            i = j
+        }
+        Log.d("LIZARD", "SmartDupe END")
+
+        return deleteList
+    }
+
+    fun deleteSongsFromList(deleteList: MutableList<SongID>) {
+        for (c in deleteList) {
+            deleteSong(c)
+        }
+    }
 }

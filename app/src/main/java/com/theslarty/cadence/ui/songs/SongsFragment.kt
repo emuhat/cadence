@@ -1,6 +1,8 @@
 package com.theslarty.cadence.ui.songs
 
+import android.app.AlertDialog
 import android.content.Context
+import android.content.DialogInterface
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.Menu
@@ -18,6 +20,7 @@ import androidx.viewpager.widget.ViewPager
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayout.MODE_SCROLLABLE
 import com.theslarty.cadence.R
+import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.databinding.FragmentSongsBinding
 import com.theslarty.cadence.types.SongFilter
 import com.theslarty.cadence.ui.songlist.SongListFragment
@@ -59,6 +62,8 @@ class SongsFragment : Fragment(), MenuProvider {
         _pager.adapter = SampleAdapter(getActivity(), getChildFragmentManager())
         _tabs.setupWithViewPager(_pager)
 
+        setHasOptionsMenu(true)
+
         return root
     }
 
@@ -72,13 +77,25 @@ class SongsFragment : Fragment(), MenuProvider {
     }
 
     override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
-        // Do stuff...
         return false
     }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        if (item.itemId == R.id.smart_delete_dupes) {
+            var deleteList = DataManager.shared.db.getSmartDeleteList()
+
+            AlertDialog.Builder(getActivity()).setTitle("Delete Songs")
+                .setMessage("Are you sure you want to delete ${deleteList.size} songs?")
+                .setPositiveButton("Delete", DialogInterface.OnClickListener { dialog, which ->
+                    DataManager.shared.db.deleteSongsFromList(deleteList)
+                }).setNegativeButton("Cancel", null).show()
+        }
+        return true  // this line
+    }
+
 }
 
-class SampleAdapter(ctxt: Context?, mgr: FragmentManager?) :
-    FragmentPagerAdapter(mgr!!) {
+class SampleAdapter(ctxt: Context?, mgr: FragmentManager?) : FragmentPagerAdapter(mgr!!) {
     var ctxt: Context? = null
     private var _tabNames = tabNames()
 
