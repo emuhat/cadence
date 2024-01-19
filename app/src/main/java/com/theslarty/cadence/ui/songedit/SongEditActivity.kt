@@ -23,7 +23,6 @@ import com.google.android.material.slider.Slider.OnSliderTouchListener
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.media.AudioDataExtractor
-import com.theslarty.cadence.media.Clicker
 import com.theslarty.cadence.media.SessionPlayer
 import com.theslarty.cadence.types.ClickerSpec
 import com.theslarty.cadence.types.Session
@@ -572,7 +571,7 @@ class SongEditActivity : AppCompatActivity() {
                 _durationSec - (db.getEndOffsetForSongID(_songID)) - pre_transition_leadin_sec
         }
 
-        var clickerSpec : ClickerSpec? = null
+        var clickerSpec: ClickerSpec? = null
         if (withClicker && _bpm != null) {
             clickerSpec = ClickerSpec(_bpm!!)
 
@@ -737,8 +736,22 @@ class SongEditActivity : AppCompatActivity() {
                 AlertDialog.Builder(this).setTitle("Delete Song")
                     .setMessage("Are you sure you want to delete this song?")
                     .setPositiveButton("Delete", DialogInterface.OnClickListener { dialog, which ->
-                        DataManager.shared.db.deleteSong(_songID)
-                        finish()
+                        val wasDeleted = DataManager.shared.db.deleteSong(_songID)
+
+                        if (wasDeleted) {
+                            val toast = Toast.makeText(
+                                this,
+                                "Successfully deleted song.",
+                                Toast.LENGTH_SHORT
+                            )
+                            toast.show()
+                            finish()
+                        } else {
+                            val toast =
+                                Toast.makeText(this, "Could not delete song!", Toast.LENGTH_SHORT)
+                            toast.show()
+                        }
+
                     }).setNegativeButton("Cancel", null).show()
 
                 return true;

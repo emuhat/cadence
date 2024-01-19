@@ -10,6 +10,7 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
 import androidx.fragment.app.Fragment
@@ -36,6 +37,8 @@ class SongsFragment : Fragment(), MenuProvider {
         var filter = songFilter
     }
 
+    private lateinit var _pageAdapter: PageAdapter
+
     private var _binding: FragmentSongsBinding? = null
 
     // This property is only valid between onCreateView and
@@ -50,6 +53,7 @@ class SongsFragment : Fragment(), MenuProvider {
         _binding = FragmentSongsBinding.inflate(inflater, container, false)
         val root: View = binding.root
 
+
         _tabs = root.findViewById<TabLayout>(R.id.tabs)
         var tabs = _tabs!!
         tabs.setTabMode(MODE_SCROLLABLE)
@@ -59,7 +63,8 @@ class SongsFragment : Fragment(), MenuProvider {
         val menuHost: MenuHost = requireActivity()
         menuHost.addMenuProvider(this, viewLifecycleOwner, Lifecycle.State.RESUMED)
 
-        _pager.adapter = SampleAdapter(getActivity(), getChildFragmentManager())
+        _pageAdapter = PageAdapter(getActivity(), getChildFragmentManager())
+        _pager.adapter = _pageAdapter
         _tabs.setupWithViewPager(_pager)
 
         setHasOptionsMenu(true)
@@ -82,12 +87,32 @@ class SongsFragment : Fragment(), MenuProvider {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == R.id.smart_delete_dupes) {
-            var deleteList = DataManager.shared.db.getSmartDeleteList()
+            val db = DataManager.shared.db
+            var deleteList = db.getSmartDeleteList()
+
+            var builder = StringBuilder()
+            builder.append("About to delete ${deleteList.size} songs:\n\n")
+            for (c in deleteList) {
+                val title = db.getTitleForSongID(c)
+                val artist = db.getArtistForSongID(c)
+                builder.append("$title - $artist\n")
+            }
+
 
             AlertDialog.Builder(getActivity()).setTitle("Delete Songs")
-                .setMessage("Are you sure you want to delete ${deleteList.size} songs?")
-                .setPositiveButton("Delete", DialogInterface.OnClickListener { dialog, which ->
-                    DataManager.shared.db.deleteSongsFromList(deleteList)
+                .setMessage(builder.toString())
+                .setPositiveButton("Delete All", DialogInterface.OnClickListener { dialog, which ->
+                    val nFailed = DataManager.shared.db.deleteSongsFromList(deleteList)
+
+                    if (nFailed > 0) {
+                        val toast = Toast.makeText(
+                            context, "Failed to delete $nFailed songs!", Toast.LENGTH_SHORT
+                        )
+                        toast.show()
+                    }
+
+                    var page = _pageAdapter.getCurrentFragment() as SongListFragment
+                    page.refresh()
                 }).setNegativeButton("Cancel", null).show()
         }
         return true  // this line
@@ -95,12 +120,24 @@ class SongsFragment : Fragment(), MenuProvider {
 
 }
 
-class SampleAdapter(ctxt: Context?, mgr: FragmentManager?) : FragmentPagerAdapter(mgr!!) {
-    var ctxt: Context? = null
+class PageAdapter(ctxt: Context?, mgr: FragmentManager?) : FragmentPagerAdapter(mgr!!) {
+    private var _ctx: Context? = null
     private var _tabNames = tabNames()
+    private var _currentFragment: Fragment? = null
+
+    fun getCurrentFragment(): Fragment? {
+        return _currentFragment
+    }
+
+    override fun setPrimaryItem(container: ViewGroup, position: Int, `object`: Any) {
+        if (getCurrentFragment() !== `object`) {
+            _currentFragment = `object` as Fragment
+        }
+        super.setPrimaryItem(container!!, position, `object`)
+    }
 
     init {
-        this.ctxt = ctxt
+        this._ctx = ctxt
     }
 
     override fun getCount(): Int {
@@ -125,7 +162,6 @@ class SampleAdapter(ctxt: Context?, mgr: FragmentManager?) : FragmentPagerAdapte
                 SongsFragment.Thinger("New", SongFilter.NEW),
                 SongsFragment.Thinger("Marked", SongFilter.MARKED),
                 SongsFragment.Thinger("Active", SongFilter.ACTIVE),
-                SongsFragment.Thinger("New Dupes", SongFilter.NEW_DUPES),
                 SongsFragment.Thinger("Dupes", SongFilter.DUPES),
                 SongsFragment.Thinger("Ignored", SongFilter.IGNORED),
                 SongsFragment.Thinger("All", SongFilter.ALL)

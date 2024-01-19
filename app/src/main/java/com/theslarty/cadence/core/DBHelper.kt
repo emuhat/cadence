@@ -531,20 +531,19 @@ class DBHelper(
         db.close()
     }
 
-    fun deleteSong(id: SongID) {
+    fun deleteSong(id: SongID) : Boolean {
+        val filename = getFilenameForSongID(id)
+
+        val fdelete: File = File(filename)
+        if (!fdelete.delete()) {
+            return false
+        }
+
         val db = this.writableDatabase
         db.delete(TABLE_SONGS, "_id=?", arrayOf<String>(id.value.toString()))
         db.close()
 
-        val filename = getFilenameForSongID(id)
-        val fdelete: File = File(filename)
-        if (fdelete.delete()) {
-            val toast = Toast.makeText(_context, "DELETED.", Toast.LENGTH_SHORT)
-            toast.show()
-        } else {
-            val toast = Toast.makeText(_context, "NOT DELETED.", Toast.LENGTH_SHORT)
-            toast.show()
-        }
+        return true
     }
 
     private fun getSongIDFromCursor(cursor: Cursor): SongID {
@@ -748,9 +747,13 @@ class DBHelper(
         return deleteList
     }
 
-    fun deleteSongsFromList(deleteList: MutableList<SongID>) {
+    fun deleteSongsFromList(deleteList: MutableList<SongID>): Int {
+        var nFailed = 0
         for (c in deleteList) {
-            deleteSong(c)
+            if (!deleteSong(c)) {
+                nFailed++
+            }
         }
+        return nFailed
     }
 }
