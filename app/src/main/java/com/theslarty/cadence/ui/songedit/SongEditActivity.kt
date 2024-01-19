@@ -242,8 +242,8 @@ class SongEditActivity : AppCompatActivity() {
             if (isChecked) {
 
                 when (checkedId) {
-                    R.id.status_button_new -> DataManager.shared.db.updateStatusForSongID(
-                        _songID, Status.NEW
+                    R.id.status_button_todo -> DataManager.shared.db.updateStatusForSongID(
+                        _songID, Status.TODO
                     )
 
                     R.id.status_button_active -> DataManager.shared.db.updateStatusForSongID(
@@ -259,7 +259,7 @@ class SongEditActivity : AppCompatActivity() {
 
         val curStatus = db.getStatusForSongID(_songID)
         when (curStatus) {
-            Status.NEW -> _statusButtonGroup.check(R.id.status_button_new)
+            Status.TODO -> _statusButtonGroup.check(R.id.status_button_todo)
             Status.ACTIVE -> _statusButtonGroup.check(R.id.status_button_active)
             Status.IGNORED -> _statusButtonGroup.check(R.id.status_button_ignored)
         }

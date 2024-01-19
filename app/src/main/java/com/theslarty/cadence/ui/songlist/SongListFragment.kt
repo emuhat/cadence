@@ -133,8 +133,8 @@ class SongListFragment() : Fragment() {
             holder.songArtist.text = db.getArtistForSongID(id)
 
             when (status) {
-                Status.NEW -> {
-                    holder.tag.text = "N"
+                Status.TODO -> {
+                    holder.tag.text = "T"
                     holder.tag.setBackgroundResource(R.drawable.rounded_corner_green)
                 }
 

@@ -43,12 +43,12 @@
             android:layout_height="wrap_content">
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/status_button_new"
+                android:id="@+id/status_button_todo"
                 style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1.0"
-                android:text="New" />
+                android:text="Todo" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/status_button_active"

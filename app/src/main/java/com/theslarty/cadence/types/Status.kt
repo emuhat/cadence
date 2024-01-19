@@ -1,7 +1,7 @@
 package com.theslarty.cadence.types
 
 enum class Status(val value: Int) {
-    NEW(0),
+    TODO(0),
     ACTIVE(1),
     IGNORED(2);
 

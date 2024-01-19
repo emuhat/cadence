@@ -15,7 +15,6 @@ import com.theslarty.cadence.types.SongFilter
 import com.theslarty.cadence.types.SongID
 import com.theslarty.cadence.types.SongPlaySpec
 import com.theslarty.cadence.types.Status
-import com.theslarty.cadence.types.TransitionType
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -135,11 +134,11 @@ class DBHelper(
         val query = when (songFilter) {
             SongFilter.ALL -> getBasicSongSelectQuery("order by title COLLATE NOCASE asc")
             SongFilter.MARKED -> getBasicSongSelectQuery("where title not like '%150%' order by title COLLATE NOCASE asc")
-            SongFilter.NEW -> getBasicSongSelectQuery("where status = ${Status.NEW.value} order by title COLLATE NOCASE asc")
+            SongFilter.TODO -> getBasicSongSelectQuery("where status = ${Status.TODO.value} order by title COLLATE NOCASE asc")
             SongFilter.ACTIVE -> getBasicSongSelectQuery("where status = ${Status.ACTIVE.value} order by title COLLATE NOCASE asc")
             SongFilter.IGNORED -> getBasicSongSelectQuery("where status = ${Status.IGNORED.value} order by title COLLATE NOCASE asc")
             SongFilter.DUPES -> getDuplicateSongsQuery(" order by title COLLATE NOCASE asc, status desc")
-            SongFilter.NEW_DUPES -> getDuplicateSongsQuery("where a.status = ${Status.NEW.value} order by title COLLATE NOCASE asc, status desc")
+            SongFilter.NEW_DUPES -> getDuplicateSongsQuery("where a.status = ${Status.TODO.value} order by title COLLATE NOCASE asc, status desc")
         }
 
         val db = this.readableDatabase
@@ -321,7 +320,7 @@ class DBHelper(
         if (cursor.moveToNext()) {
             return Status.fromInt(cursor.getInt(0))
         }
-        return Status.NEW
+        return Status.TODO
     }
 
     fun getStartOffsetForSongID(id: SongID): Float {

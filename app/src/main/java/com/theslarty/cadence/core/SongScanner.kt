@@ -91,7 +91,7 @@ class SongScanner {
                         null,
                         0.0f,
                         0.0f,
-                        Status.NEW.value,
+                        Status.TODO.value,
                         0
                     )
 
