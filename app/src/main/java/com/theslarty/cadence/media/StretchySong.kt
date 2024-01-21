@@ -1,8 +1,10 @@
 package com.theslarty.cadence.media
 
 import android.util.Log
+import com.breakfastquay.rubberband.RubberBandStretcher
 import com.theslarty.cadence.mp3.MP3Decoder
 import com.theslarty.cadence.types.SongPlaySpec
+import java.nio.ByteBuffer
 
 
 // https://www.silisoftware.com/tools/db.php
@@ -21,7 +23,6 @@ class StretchySong(playSpec: SongPlaySpec) {
     private val _floatFrames: Array<FloatArray>
 
     private var _playSpec = playSpec
-    private var _stretcher: AudioStretcher? = null
 
     private var _outputIndexAnchor = 0
     private var _inputSecondsAnchor = 0.0
@@ -46,6 +47,12 @@ class StretchySong(playSpec: SongPlaySpec) {
 
     private var _finalFrameIndex = 0L
 
+    private var _rubber: RubberBandStretcher
+
+    private var _stretchFactor = 1.0
+    private var _needsFrontPadding = true
+//    private var _ignoreSamples = 0
+
 
     init {
         _decoder = MP3Decoder(playSpec.source)
@@ -58,8 +65,12 @@ class StretchySong(playSpec: SongPlaySpec) {
             FloatArray(_nFramesToRequest)
         }
 
-        _stretcher = AudioStretcher(
-            _decoder.sampleRate, _nChannels, 1.0 / _speedScalar.toDouble()
+        _rubber = RubberBandStretcher(
+            _decoder.sampleRate,
+            _nChannels,
+            RubberBandStretcher.OptionProcessRealTime or RubberBandStretcher.OptionTransientsCrisp or RubberBandStretcher.OptionThreadingNever,
+            _stretchFactor,
+            1.0
         )
 
 //        _outputIndexAnchor = _stretcher!!.preferredStartPad() * _nChannels
@@ -114,12 +125,12 @@ class StretchySong(playSpec: SongPlaySpec) {
     }
 
     fun seekTo(seekToPos: Float) {
-        _stretcher!!.reset()
+        reset()
         _decoder.seekTo(seekToPos)
     }
 
     fun handleSpeedChange(speedScalar: Float) {
-        _stretcher!!.setSpeed(speedScalar)
+        setSpeed(speedScalar)
 
         _speedScalar = speedScalar
 
@@ -149,7 +160,7 @@ class StretchySong(playSpec: SongPlaySpec) {
 
     }
 
-    fun convertToFloatFrames(
+    private fun convertToFloatFrames(
         floatFrames: Array<FloatArray>,
         inputBuffer: ShortArray,
         fadeScalarBase: Double?,
@@ -218,10 +229,10 @@ class StretchySong(playSpec: SongPlaySpec) {
 
             // NOT bypassing the stretcher!!
             needMoreSamplesForStretcher =
-                _stretcher!!.addSourceSamples(_floatFrames, nSamplesToFeedToStretcher, finalBlock)
+                addSourceSamples(_floatFrames, nSamplesToFeedToStretcher, finalBlock)
         }
 
-        val (numOutputFrames, stretchedFrames) = _stretcher!!.getStretchedFrames()
+        val (numOutputFrames, stretchedFrames) = getStretchedFrames()
         _stretchedFrames = stretchedFrames
         _nStretchedFrames = numOutputFrames
         _stretchedFramesReadIndex = 0
@@ -290,8 +301,75 @@ class StretchySong(playSpec: SongPlaySpec) {
 
     fun release() {
         _decoder.dispose()
+        _rubber.dispose()
+    }
 
-        _stretcher!!.release()
-        _stretcher = null
+    private fun setSpeed(speed: Float) {
+        _rubber.timeRatio = (1.0f / speed).toDouble()
+    }
+
+
+    private fun addStartPaddingSamples() {
+        val framesRequired = _rubber.preferredStartPad
+        val interFloat = Array<FloatArray>(_nChannels) {
+            FloatArray(framesRequired)
+        }
+
+        // Fill out the floats with zeros
+        for (i in 0 until framesRequired) for (c in 0 until _nChannels) {
+            interFloat[c][i] = 0.0f
+        }
+        _rubber.process(interFloat, false)
+        _needsFrontPadding = false
+    }
+
+    private fun convertShortsToFloats(byteBuffer: ByteBuffer): Pair<Array<FloatArray>, Int> {
+        var shortBuffer = byteBuffer.asShortBuffer()
+        val framesRead: Int = shortBuffer.remaining() / _nChannels
+        val inputBuffer = ShortArray(framesRead * _nChannels)
+        val interFloat = Array<FloatArray>(_nChannels) {
+            FloatArray(framesRead)
+        }
+        shortBuffer.get(inputBuffer)
+
+        // Convert the shorts to floats
+        for (i in 0 until framesRead) for (c in 0 until _nChannels) {
+            interFloat[c][i] = (inputBuffer[i * _nChannels + c].toFloat() / 32767.0f)
+        }
+
+        return Pair(interFloat, framesRead)
+    }
+
+    private fun addSourceSamples(
+        floaties: Array<FloatArray>,
+        framesRead: Int,
+        finalBlock: Boolean,
+    ): Boolean {
+        val samplesRequired = _rubber.samplesRequired
+
+        // we might need to pre-pad the input with some samples
+        if (_needsFrontPadding) {
+            addStartPaddingSamples()
+        }
+
+        _rubber.process(floaties, finalBlock)
+
+        return framesRead < samplesRequired
+    }
+
+    fun reset() {
+        _rubber.reset()
+        _needsFrontPadding = true
+//        _ignoreSamples = _rubber.startDelay
+    }
+
+    private fun getStretchedFrames(): Pair<Int, Array<FloatArray>> {
+        var framesToWrite = _rubber.available()
+        val outputFloatBuffer = Array<FloatArray>(_nChannels) {
+            FloatArray(framesToWrite)
+        }
+        _rubber.retrieve(outputFloatBuffer)
+
+        return Pair(framesToWrite, outputFloatBuffer)
     }
 }
