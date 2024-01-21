@@ -18,7 +18,7 @@ import java.nio.ByteBuffer
 
 class StretchySong(playSpec: SongPlaySpec) {
 
-    private val _nFramesToRequest = 4410
+    private val _nFramesToRequestEachIteration = 4410
     private val _framesShortArray: ShortArray
     private val _floatFrames: Array<FloatArray>
 
@@ -51,18 +51,18 @@ class StretchySong(playSpec: SongPlaySpec) {
 
     private var _stretchFactor = 1.0
     private var _needsFrontPadding = true
-//    private var _ignoreSamples = 0
+    private var _nFramesLeftToIgnore = 0
 
 
     init {
         _decoder = MP3Decoder(playSpec.source)
         _nChannels = _decoder.numChannels
 
-        val nSamplesToRequest = _nFramesToRequest * _nChannels
+        val nSamplesToRequest = _nFramesToRequestEachIteration * _nChannels
         _framesShortArray = ShortArray(nSamplesToRequest)
 
         _floatFrames = Array<FloatArray>(_nChannels) {
-            FloatArray(_nFramesToRequest)
+            FloatArray(_nFramesToRequestEachIteration)
         }
 
         _rubber = RubberBandStretcher(
@@ -86,6 +86,8 @@ class StretchySong(playSpec: SongPlaySpec) {
         } else {
             playSpec.startOffset - playSpec.prerollLength
         }
+
+        _nFramesLeftToIgnore = _rubber.startDelay
 
         Log.d("LIZARD", "startPos $startPos")
         if (startPos > 0.0f) {
@@ -167,7 +169,7 @@ class StretchySong(playSpec: SongPlaySpec) {
     ) {
         if (fadeScalarBase != null)      // with fade
         {
-            for (i in 0 until _nFramesToRequest) {
+            for (i in 0 until _nFramesToRequestEachIteration) {
                 val fadeScalarForSample = fadeScalarBase + i.toDouble() * _fadeInIncPerSample
                 for (c in 0 until _nChannels) {
                     val sample = (inputBuffer[i * _nChannels + c].toFloat() / 32767.0f)
@@ -176,7 +178,7 @@ class StretchySong(playSpec: SongPlaySpec) {
             }
         } else    // no fade
         {
-            for (i in 0 until _nFramesToRequest) {
+            for (i in 0 until _nFramesToRequestEachIteration) {
                 for (c in 0 until _nChannels) {
                     val sample = (inputBuffer[i * _nChannels + c].toFloat() / 32767.0f)
                     floatFrames[c][i] = sample
@@ -208,17 +210,17 @@ class StretchySong(playSpec: SongPlaySpec) {
 
             convertToFloatFrames(_floatFrames, _framesShortArray, fadeScalarBase)
 
-            _nSamplesExtracted += _nFramesToRequest
+            _nSamplesExtracted += _nFramesToRequestEachIteration
 
             // Debug mode to skip the stretching altogether
             if (_bypassStretcher) {
                 _stretchedFrames = _floatFrames
-                _nStretchedFrames = _nFramesToRequest
+                _nStretchedFrames = _nFramesToRequestEachIteration
                 _stretchedFramesReadIndex = 0
                 return Pair(_decoder.finished, sampleTime)
             }
 
-            var nSamplesToFeedToStretcher = _nFramesToRequest
+            var nSamplesToFeedToStretcher = _nFramesToRequestEachIteration
 
             // Try to implement the end logic
             if (curSampleIndex + nSamplesToFeedToStretcher >= _finalFrameIndex) {
@@ -240,52 +242,59 @@ class StretchySong(playSpec: SongPlaySpec) {
         return Pair(finalBlock || _decoder.finished, sampleTime)
     }
 
-    fun getFrames(flatFloatBuffer: FloatArray, nRequiredFrames: Int): Pair<Boolean, Double> {
-
-        // TODO deal with ignored frames here too
-
-        var nDumpedFramesSoFar = 0
+    fun getFrames(flatFloatBuffer: FloatArray, nRequiredFramesInput: Int): Pair<Boolean, Double> {
+        var nHandledFramesSoFar = 0
         var finished = false
 
-        _nSamplesRequested += nRequiredFrames
-//        Log.d("LIZARD", "Stretcher NEEDS $nRequiredFrames")
+        // Make sure nRequiredFrames is at LEAST nFramesLeftToIgnore. This ensures we'll burn through
+        // all the frames we need to ignore in this function call.
+        var nRequiredFrames = Math.max(nRequiredFramesInput, _nFramesLeftToIgnore)
 
-        // Dump frames until we run out of data, or we saturate the buffer
-        while (!finished && nDumpedFramesSoFar < nRequiredFrames) {
+        _nSamplesRequested += nRequiredFrames
+
+        // Handle frames until we run out of data, or we saturate the buffer
+        while (!finished && nHandledFramesSoFar < nRequiredFrames) {
 
             // num required frames left to write in the buffer
-            val nRequiredFramesLeft = nRequiredFrames - nDumpedFramesSoFar
+            val nRequiredFramesLeft = nRequiredFrames - nHandledFramesSoFar
 
             // num source frames left from the stretcher
             val nStretchedFramesLeft = _nStretchedFrames - _stretchedFramesReadIndex
 
-//            Log.d("LIZARD", "   nStretchedFramesLeft = $nStretchedFramesLeft")
-//            Log.d("LIZARD", "   nRequiredFramesLeft = $nRequiredFrames")
-
-            // Only ask for more frames if we've already dumped all we had
+            // Only ask for more frames if we've already handled all we had
             if (!finished && nStretchedFramesLeft <= 0) {
                 val (a, b) = getMoreFrames()
                 finished = a
                 _curDecoderTime = b
             }
 
-            val nFramesToDumpThisIteration = Math.min(nRequiredFramesLeft, nStretchedFramesLeft)
+            // This is all the frames we'll be "handling" (writing or ignoring) this iteration
+            val nFramesToHandleThisIteration = Math.min(nRequiredFramesLeft, nStretchedFramesLeft)
 
-//            Log.d("LIZARD", "   nRequiredFramesLeft = $nRequiredFrames")
+            // This is the number of frames we're ignoring this iteration.
+            val nFramesToIgnoreThisIteration = Math.min(nFramesToHandleThisIteration, _nFramesLeftToIgnore)
 
-            var writeIndex = nDumpedFramesSoFar * _nChannels
-            for (i in 0 until nFramesToDumpThisIteration) {
-                val readFrameIndex = _stretchedFramesReadIndex + i
+            // Whatever frames we're *not* ignoring, we're writing.
+            val nFramesToWriteThisIteration = nFramesToHandleThisIteration - nFramesToIgnoreThisIteration
 
-                for (c in 0 until _nChannels) {
-                    val sample = _stretchedFrames[c][readFrameIndex]
-                    // this is also where we apply gain/fade...
-                    flatFloatBuffer[writeIndex++] += sample
+            // If we're writing any frames, then write them into the buffer
+            if (nFramesToWriteThisIteration > 0)
+            {
+                var writeIndex = nHandledFramesSoFar * _nChannels
+                for (i in 0 until nFramesToWriteThisIteration) {
+                    val readFrameIndex = _stretchedFramesReadIndex + i
+
+                    for (c in 0 until _nChannels) {
+                        val sample = _stretchedFrames[c][readFrameIndex]
+                        // this is also where we apply gain/fade...
+                        flatFloatBuffer[writeIndex++] += sample
+                    }
                 }
             }
 
-            nDumpedFramesSoFar += nFramesToDumpThisIteration
-            _stretchedFramesReadIndex += nFramesToDumpThisIteration
+            _stretchedFramesReadIndex += nFramesToHandleThisIteration
+            _nFramesLeftToIgnore -= nFramesToIgnoreThisIteration
+            nHandledFramesSoFar += nFramesToHandleThisIteration
         }
 
         if (finished) {
@@ -360,7 +369,7 @@ class StretchySong(playSpec: SongPlaySpec) {
     fun reset() {
         _rubber.reset()
         _needsFrontPadding = true
-//        _ignoreSamples = _rubber.startDelay
+        _nFramesLeftToIgnore = _rubber.startDelay
     }
 
     private fun getStretchedFrames(): Pair<Int, Array<FloatArray>> {
