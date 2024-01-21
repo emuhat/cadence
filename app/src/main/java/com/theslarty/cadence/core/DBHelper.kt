@@ -605,19 +605,21 @@ class DBHelper(
         try {
             val mutableList = mutableListOf<SongData>()
             val all_songs = getSongs(SongFilter.ALL)
-            for (song in all_songs) {
+            for (songID in all_songs) {
                 val sdat_song = SongData(
-                    getFilenameForSongID(song),
-                    getTitleForSongID(song),
-                    getArtistForSongID(song),
-                    getAlbumForSongID(song),
-                    getDurationForSongID(song),
-                    getBPMForSongID(song),
-                    getTrackLoudnessForSongID(song),
-                    getStartOffsetForSongID(song),
-                    getEndOffsetForSongID(song),
-                    getStatusForSongID(song).value,
-                    getFlagsForSongID(song)
+                    getFilenameForSongID(songID),
+                    getTitleForSongID(songID),
+                    getArtistForSongID(songID),
+                    getAlbumForSongID(songID),
+                    getDurationForSongID(songID),
+                    getBPMForSongID(songID),
+                    getTrackLoudnessForSongID(songID),
+                    getStartOffsetForSongID(songID),
+                    getPrerollLengthForSongID(songID),
+                    getEndOffsetForSongID(songID),
+                    getPostrollLengthForSongID(songID),
+                    getStatusForSongID(songID).value,
+                    getFlagsForSongID(songID)
                 )
                 mutableList.add(sdat_song)
             }
@@ -650,10 +652,12 @@ class DBHelper(
         updateBasicsForSongID(
             id, sdat.filename, sdat.title, sdat.artist, sdat.album, sdat.duration
         )
-        updateTrackLoudnessForSongID(id, sdat.track_loudness)
+        updateTrackLoudnessForSongID(id, sdat.trackLoudness)
         updateBPMForSongID(id, sdat.bpm)
-        updateStartOffsetForSongID(id, sdat.start_offset)
-        updateEndOffsetForSongID(id, sdat.end_offset)
+        updateStartOffsetForSongID(id, sdat.startOffset)
+        updatePrerollLengthForSongID(id, sdat.prerollLength)
+        updateEndOffsetForSongID(id, sdat.endOffset)
+        updatePostrollLengthForSongID(id, sdat.postrollLength)
         updateStatusForSongID(id, Status.fromInt(sdat.status))
         updateFlagsForSongID(id, sdat.flags)
     }

@@ -14,9 +14,11 @@ data class SongData(
 
     // this is the stuff we expect to update
     val bpm: Float?,
-    val track_loudness: Float?,
-    val start_offset: Float,
-    val end_offset: Float,
+    val trackLoudness: Float?,
+    val startOffset: Float,
+    val prerollLength: Float,
+    val endOffset: Float,
+    val postrollLength: Float,
     var status: Int,
     var flags: Int,
 )
