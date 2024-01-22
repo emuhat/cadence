@@ -28,15 +28,17 @@ class Clicker(clickerSpec: ClickerSpec) {
     private var _nSourceFramesLeftToWrite = 0
     private var _clickReadSampleIndex = 0
 
-    private val _stopAfterFrames : Int
+    private var _stopAfterFrames : Int? = null
 
     init {
 
-        _stopAfterFrames = (sampleRate().toDouble() * clickerSpec.playForSec.toDouble()).toInt()
+        if (clickerSpec.playForSec != null) {
+            _stopAfterFrames = (sampleRate().toDouble() * clickerSpec.playForSec!!.toDouble()).toInt()
+        }
 
         Log.d("LIZARD", "StopAfterFrames: ${clickerSpec.playForSec} -> $_stopAfterFrames")
 
-        _remainingPrerollFrames = (_sampleRate.toDouble() * clickerSpec.prerolLLength.toDouble()).toInt()
+        _remainingPrerollFrames = (_sampleRate.toDouble() * clickerSpec.prerollLength.toDouble()).toInt()
 
         computeNumSilenceFramesForBPM()
 
@@ -146,7 +148,12 @@ class Clicker(clickerSpec: ClickerSpec) {
                     _writingWhat = What.SILENCE
                     _nSourceFramesLeftToWrite = _nSilenceFrames
 
-                    Log.d("LIZARD", "   post CLICK: $_totalFramesWritten of $_stopAfterFrames")
+
+                    var thetime = _totalFramesWritten.toDouble() / _sampleRate.toDouble()
+
+                    if (_stopAfterFrames != null) {
+//                        Log.d("LIZARD", "   post CLICK: $_totalFramesWritten ($thetime) of $_stopAfterFrames")
+                    }
                 }
 
                 continue
@@ -169,9 +176,10 @@ class Clicker(clickerSpec: ClickerSpec) {
                     _nSourceFramesLeftToWrite = _generatedClickMonoSamples.size
                     _clickReadSampleIndex = 0
 
-                    Log.d("LIZARD", "   post SLNCE: $_totalFramesWritten of $_stopAfterFrames")
+                    var thetime = _totalFramesWritten.toDouble() / _sampleRate.toDouble()
+//                    Log.d("LIZARD", "   post SLNCE: $_totalFramesWritten ($thetime) of $_stopAfterFrames")
 
-                    if (_totalFramesWritten >= _stopAfterFrames) {
+                    if (_stopAfterFrames != null && _totalFramesWritten >= _stopAfterFrames!!) {
                         Log.d("LIZARD", "      ding!!!")
                         _clicking = false
                         return true

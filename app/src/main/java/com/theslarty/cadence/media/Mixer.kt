@@ -40,6 +40,8 @@ class Mixer() {
     private var _debugChannel: FileChannel? = null
     private var _numDebugBytes = 0
 
+    private var _curDecoderPos = 0.0
+
     init {
         Log.d("LIZARD", "Mixer init start")
 
@@ -75,8 +77,7 @@ class Mixer() {
     fun release() {
         Log.d("LIZARD", "Mixer release START")
 
-        if (_audioTrack != null)
-        {
+        if (_audioTrack != null) {
             _audioTrack!!.pause()
             _audioTrack!!.flush()
 
@@ -84,11 +85,7 @@ class Mixer() {
             _audioTrack = null
         }
 
-        if (_stretchySong != null) {
-            _stretchySong!!.release()
-            _stretchySong = null
-        }
-
+        releaseSong()
 
         if (_clicker != null) {
             _clicker!!.release()
@@ -99,12 +96,56 @@ class Mixer() {
         Log.d("LIZARD", "Mixer release END")
     }
 
-    fun pumpIt() : Pair<Boolean,Double> {
-        val (finished, decoderPos) = decodeAndQueueSomeAudio()
-        if (finished) {
-            Log.d("LIZARD", "Mixer: $_numOutputFramesQueued total frames queued")
+    private fun releaseSong() {
+        if (_stretchySong != null) {
+            _stretchySong!!.release()
+            _stretchySong = null
         }
-        return Pair(finished, decoderPos)
+    }
+
+    fun pumpIt(): Pair<Boolean, Double> {
+        var floaties = _flatFloatArray!!
+        floaties.fill(0.0f)
+
+//        Log.d("LIZARD", "DECODE $_nFramesRequired")
+
+        var overallFinished = true
+
+        if (_stretchySong != null) {
+            val (songFinished, curDecoderPos) = _stretchySong!!.getFrames(
+                floaties,
+                _nFramesRequired
+            )
+            _curDecoderPos = curDecoderPos
+
+            // if we're all done, release the song
+            if (songFinished) {
+                releaseSong()
+            }
+
+            overallFinished = songFinished
+        }
+
+        if (_clicker != null) {
+            val clickerFinished = _clicker!!.getFrames(floaties, _nFramesRequired)
+            overallFinished = overallFinished && clickerFinished    // they both need to be finished
+        }
+
+        var numSamplesForOutputBuffer = _nFramesRequired * Settings.supportedChannelCount()
+        var numBytesForOutputBuffer = numSamplesForOutputBuffer * 2     // 2 bytes per short sample
+        var outputByteBuffer =
+            ByteBuffer.allocateDirect(numBytesForOutputBuffer).order(ByteOrder.nativeOrder())
+
+        var outputShortBuffer = outputByteBuffer.asShortBuffer()
+
+        // TODO Do overall gain control here
+        for (i in 0 until numSamplesForOutputBuffer) {
+            outputShortBuffer.put(normToShort(floaties[i]))
+        }
+
+        writeAudioFrames(outputByteBuffer, _nFramesRequired)
+
+        return Pair(overallFinished, _curDecoderPos)
     }
 
     fun loadSongFromPlaySpec(playSpec: SongPlaySpec, clickerSpec: ClickerSpec?) {
@@ -114,7 +155,7 @@ class Mixer() {
 
         }
         if (clickerSpec != null) {
-            clickerSpec.prerolLLength = playSpec.prerollLength
+            clickerSpec.prerollLength = playSpec.prerollLength
             _clicker = Clicker(clickerSpec)
         }
 
@@ -188,47 +229,23 @@ class Mixer() {
     }
 
     fun seekTo(pos: Float) {
-        _stretchySong!!.seekTo(pos)
+        if (_stretchySong != null) {
+            _stretchySong!!.seekTo(pos)
+        }
     }
 
     fun setSpeedScalar(speedScalar: Float) {
         _speedScalar = speedScalar
-        _stretchySong!!.handleSpeedChange(speedScalar)
-    }
-
-    private fun decodeAndQueueSomeAudio(): Pair<Boolean, Double> {
-        var floaties = _flatFloatArray!!
-        floaties.fill(0.0f)
-
-//        Log.d("LIZARD", "DECODE $_nFramesRequired")
-        val (finished, curDecoderPos) = _stretchySong!!.getFrames(floaties, _nFramesRequired)
-
-        if (_clicker != null) {
-            _clicker!!.getFrames(floaties, _nFramesRequired)
+        if (_stretchySong != null) {
+            _stretchySong!!.handleSpeedChange(speedScalar)
         }
-
-        var numSamplesForOutputBuffer = _nFramesRequired * _stretchySong!!.channelCount()
-        var numBytesForOutputBuffer = numSamplesForOutputBuffer * 2     // 2 bytes per short sample
-        var outputByteBuffer =
-            ByteBuffer.allocateDirect(numBytesForOutputBuffer).order(ByteOrder.nativeOrder())
-
-        var outputShortBuffer = outputByteBuffer.asShortBuffer()
-
-        // TODO Do overall gain control here
-        for (i in 0 until numSamplesForOutputBuffer) {
-            outputShortBuffer.put(normToShort(floaties[i]))
-        }
-
-        writeAudioFrames(outputByteBuffer, _nFramesRequired)
-
-        return Pair(finished, curDecoderPos)
     }
 
     private fun writeAudioFrames(buffer: ByteBuffer, numFrames: Int) {
         if (numFrames > 0) {
 
             _numOutputFramesQueued += numFrames
-            val numSamples = numFrames * _stretchySong!!.channelCount()
+            val numSamples = numFrames * Settings.supportedChannelCount()
             var numBytes = numSamples * 2     // 2 bytes per short sample
 
             if (_debugWriter != null && _debugChannel != null) {
