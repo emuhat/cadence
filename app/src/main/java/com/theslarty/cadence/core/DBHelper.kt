@@ -20,6 +20,7 @@ import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStreamWriter
+import kotlin.system.measureTimeMillis
 
 
 class DBHelper(
@@ -410,7 +411,7 @@ class DBHelper(
             if (applyStartTransition) getStartOffsetForSongID(id) else 0.0f,
             if (applyStartTransition) getPrerollLengthForSongID(id) else 0.0f,
             if (applyStartTransition) isPrerollFadeEnabledForSongID(id) else false,
-            if (applyEndTransition) getEndOffsetForSongID(id) else 0.0f,
+            if (applyEndTransition) getEndOffsetForSongID(id) else getDurationForSongID(id),
             if (applyEndTransition) getPostrollLengthForSongID(id) else 0.0f,
             if (applyEndTransition) isPostrollFadeEnabledForSongID(id) else false,
             playStartOffset
@@ -604,25 +605,31 @@ class DBHelper(
     fun export() {
         try {
             val mutableList = mutableListOf<SongData>()
-            val all_songs = getSongs(SongFilter.ALL)
-            for (songID in all_songs) {
-                val sdat_song = SongData(
-                    getFilenameForSongID(songID),
-                    getTitleForSongID(songID),
-                    getArtistForSongID(songID),
-                    getAlbumForSongID(songID),
-                    getDurationForSongID(songID),
-                    getBPMForSongID(songID),
-                    getTrackLoudnessForSongID(songID),
-                    getStartOffsetForSongID(songID),
-                    getPrerollLengthForSongID(songID),
-                    getEndOffsetForSongID(songID),
-                    getPostrollLengthForSongID(songID),
-                    getStatusForSongID(songID).value,
-                    getFlagsForSongID(songID)
-                )
-                mutableList.add(sdat_song)
+
+            val timeInMills = measureTimeMillis {
+
+                val all_songs = getSongs(SongFilter.ALL)
+                for (songID in all_songs) {
+                    val sdat_song = SongData(
+                        getFilenameForSongID(songID),
+                        getTitleForSongID(songID),
+                        getArtistForSongID(songID),
+                        getAlbumForSongID(songID),
+                        getDurationForSongID(songID),
+                        getBPMForSongID(songID),
+                        getTrackLoudnessForSongID(songID),
+                        getStartOffsetForSongID(songID),
+                        getPrerollLengthForSongID(songID),
+                        getEndOffsetForSongID(songID),
+                        getPostrollLengthForSongID(songID),
+                        getStatusForSongID(songID).value,
+                        getFlagsForSongID(songID)
+                    )
+                    mutableList.add(sdat_song)
+                }
+
             }
+
 
             val serializedString = Json.encodeToString(mutableList)
 
@@ -635,7 +642,7 @@ class DBHelper(
             w.write("\n")
             w.close()
 
-            val text = "Exported " + mutableList.size
+            val text = "Exported " + mutableList.size + " -- $timeInMills ms"
             val duration = Toast.LENGTH_SHORT
             val toast = Toast.makeText(_context, text, duration)
             toast.show()
@@ -671,16 +678,18 @@ class DBHelper(
             val importedStr = File(path, fileName).readText()
             val imported_list = Json.decodeFromString<List<SongData>>(importedStr)
 
-            for (sdat in imported_list) {
-                var maybe_id = getIDForFilename(sdat.filename)
-                if (maybe_id == null) {
-                    maybe_id = insertBlankSong()
-                }
+            val timeInMills = measureTimeMillis {
+                for (sdat in imported_list) {
+                    var maybe_id = getIDForFilename(sdat.filename)
+                    if (maybe_id == null) {
+                        maybe_id = insertBlankSong()
+                    }
 
-                updateDataForSongID(maybe_id, sdat)
+                    updateDataForSongID(maybe_id, sdat)
+                }
             }
 
-            val text = "Imported " + imported_list.size
+            val text = "Imported " + imported_list.size + " -- $timeInMills ms"
             val duration = Toast.LENGTH_SHORT
             val toast = Toast.makeText(_context, text, duration)
             toast.show()

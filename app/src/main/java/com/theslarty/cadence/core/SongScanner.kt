@@ -91,7 +91,7 @@ class SongScanner {
                         null,
                         0.0f,
                         0.0f,
-                        0.0f,
+                        fDuration,      // ending offset is the same as duration
                         0.0f,
                         Status.TODO.value,
                         0

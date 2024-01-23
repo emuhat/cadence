@@ -75,10 +75,10 @@ class StretchySong(playSpec: SongPlaySpec) {
 
 //        _outputIndexAnchor = _stretcher!!.preferredStartPad() * _nChannels
 
-        var endTimePosSec = playSpec.duration - playSpec.endOffset + playSpec.postrollLength
+        var endTimePosSec = playSpec.endOffset + playSpec.postrollLength
         _finalFrameIndex = (endTimePosSec * _decoder.sampleRate.toDouble()).toLong()
 
-        Log.d("LIZARD", "last frame index $_finalFrameIndex")
+        Log.d("LIZARD", "endoffset ${playSpec.endOffset} postroll ${playSpec.postrollLength} emdTime $endTimePosSec last frame index $_finalFrameIndex")
 
         // seek to the right spot in the file to start
         val startPos = if (playSpec.playStartOffset != null) {
@@ -226,7 +226,7 @@ class StretchySong(playSpec: SongPlaySpec) {
             if (curSampleIndex + nSamplesToFeedToStretcher >= _finalFrameIndex) {
                 nSamplesToFeedToStretcher = Math.max(0, (_finalFrameIndex - curSampleIndex).toInt())
                 finalBlock = true
-                Log.d("LIZARD", " triggered!!!!")
+                Log.d("LIZARD", " end logic triggered!!!!")
             }
 
             // NOT bypassing the stretcher!!

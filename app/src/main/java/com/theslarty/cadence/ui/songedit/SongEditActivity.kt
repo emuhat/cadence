@@ -440,15 +440,19 @@ class SongEditActivity : AppCompatActivity() {
         fadeRollCheckbox.isChecked = db.isPrerollFadeEnabledForSongID(_songID)
 
         findViewById<Button>(offsetSetID).setOnClickListener(View.OnClickListener {
-            if (editor.type == TransitionType.START) {
-                editor.setOffset(player.curPos)
-            } else {
-                editor.setOffset(_durationSec - player.curPos)
-            }
+            editor.setOffset(player.curPos)
         })
 
         findViewById<Button>(offsetPlayID).setOnClickListener(View.OnClickListener {
             stopPlaying()
+
+            val db = DataManager.shared.db
+            Log.i("LIZARD", "StartOffset " + db.getStartOffsetForSongID(_songID))
+            Log.i("LIZARD", "Preroll " + db.getPrerollLengthForSongID(_songID))
+            Log.i("LIZARD", "Duration " + db.getDurationForSongID(_songID))
+            Log.i("LIZARD", "EndOffset " + db.getEndOffsetForSongID(_songID))
+            Log.i("LIZARD", "Postroll " + db.getPostrollLengthForSongID(_songID))
+
             startPlayingFromTransition(editor.type, false)
         })
 
@@ -568,7 +572,7 @@ class SongEditActivity : AppCompatActivity() {
         // Ending transition
         if (transitionType != null && transitionType == TransitionType.END) {
             playStartOffset =
-                _durationSec - (db.getEndOffsetForSongID(_songID)) - pre_transition_leadin_sec
+                db.getEndOffsetForSongID(_songID) - pre_transition_leadin_sec
         }
 
         var clickerSpec: ClickerSpec? = null
