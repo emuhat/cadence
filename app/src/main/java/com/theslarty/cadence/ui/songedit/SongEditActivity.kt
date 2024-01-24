@@ -427,7 +427,11 @@ class SongEditActivity : AppCompatActivity() {
 
         var fadeRollCheckbox = findViewById<CheckBox>(fadeRollCheckboxID)
         fadeRollCheckbox.setOnCheckedChangeListener { buttonView, isChecked ->
-            db.setIsPrerollFadeEnabledForSongID(_songID, isChecked)
+            if (editor.type == TransitionType.START) {
+                db.setIsPrerollFadeEnabledForSongID(_songID, isChecked)
+            } else {
+                db.setIsPostrollFadeEnabledForSongID(_songID, isChecked)
+            }
         }
         fadeRollCheckbox.isChecked = db.isPrerollFadeEnabledForSongID(_songID)
 
