@@ -123,7 +123,6 @@ class SongEditActivity : AppCompatActivity() {
     private var _df = DecimalFormat("0.00")
     private lateinit var _songID: SongID
     private lateinit var _posSlider: Slider
-    private lateinit var _endAtSlider: Slider
     private lateinit var _songSpeedSlider: Slider
     private lateinit var _playbackPosition: TextView
     private lateinit var _playbackDuration: TextView
@@ -132,19 +131,10 @@ class SongEditActivity : AppCompatActivity() {
     private lateinit var _playSpeedText: TextView
     private lateinit var _trackLoudnessText: TextView
 
-    private lateinit var _endOffsetLabel: TextView
-    private lateinit var _endOffsetSetButton: Button
-    private lateinit var _endOffsetPlayButton: Button
-    private lateinit var _endOffsetTickButton: Button
-    private lateinit var _endOffsetStepIncrementLabel: TextView
-    private var _endOffsetValue = 0.0f
-    private var _endOffsetStepIncrement = 0.5f
-
     private lateinit var _startOffsetEditor: TransitionEditor
     private lateinit var _endOffsetEditor: TransitionEditor
 
     private lateinit var _statusButtonGroup: MaterialButtonToggleGroup
-
 
     private var _mediaNotifications: SessionPlayer.Notifications? = null
 
@@ -161,6 +151,7 @@ class SongEditActivity : AppCompatActivity() {
     private lateinit var _infoGroup: GroupBox
 
     private var _durationSec = 0.0f
+    private var _isPlayingFromHere = false
 
     private fun isPlayingFromHere(): Boolean {
 //        var state = DataManager.shared.sessionPlayer.currentState
@@ -298,12 +289,13 @@ class SongEditActivity : AppCompatActivity() {
 
         _playPauseButton = findViewById<Button>(R.id.play_button)
         _playPauseButton.setOnClickListener(View.OnClickListener {
-            var state = DataManager.shared.sessionPlayer.curState
+            val state = DataManager.shared.sessionPlayer.curState
 
-            Log.d("LIZARD", "click!!!, curstate = " + state.ordinal)
-            if (state == SessionPlayer.State.STOPPED) {
+            if (!_isPlayingFromHere || state == SessionPlayer.State.STOPPED) {
                 startPlayingFromTransition(null, false)
+//                Log.i("LIZARD", "Number ONE ")
             } else {
+//                Log.i("LIZARD", "Number TWO $_isPlayingFromHere $state")
                 pauseOrResume()
             }
         })
@@ -606,6 +598,8 @@ class SongEditActivity : AppCompatActivity() {
                 playSession(Session.fromPlaySpec(playSpec))
             }
         }
+
+        _isPlayingFromHere = true
     }
 
     private fun makeNotifications(): SessionPlayer.Notifications {
