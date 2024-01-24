@@ -1,6 +1,6 @@
 package com.theslarty.cadence.types
 
-class SongPlaySpec(
+class SongSpec(
     val id: SongID,
     val source: String,
     val duration: Float,
@@ -10,5 +10,6 @@ class SongPlaySpec(
     val endOffset: Float,
     val postrollLength: Float,
     val fadePostroll: Boolean,
-    val playStartOffset: Float? = null
+    val playStartOffset: Float? = null,
+    val speedScalar : Float = 1.0f
 ) {}

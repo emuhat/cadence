@@ -159,7 +159,12 @@ class Mixer() {
     fun setPrimarySongAndClicker(songAndClicker: SongAndClicker) {
         _primarySong = songAndClicker.song
         _clicker = songAndClicker.clicker
-        Log.d("LIZARD", "Loaded song from playSpec")
+        Log.d("LIZARD", "Loaded cur song from playSpec")
+    }
+
+    fun setNextSong(songAndClicker: SongAndClicker) {
+        _nextSong = songAndClicker.song
+        Log.d("LIZARD", "Loaded next song from playSpec")
     }
 
     fun setNextSong(nextSong: StretchySong) {

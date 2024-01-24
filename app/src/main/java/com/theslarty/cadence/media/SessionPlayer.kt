@@ -3,7 +3,6 @@ package com.theslarty.cadence.media
 import android.content.Context
 import android.os.Handler
 import android.util.Log
-import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.types.SongAndClicker
 import com.theslarty.cadence.types.SongAndClickerSpec
 import com.theslarty.cadence.types.SongID
@@ -110,25 +109,24 @@ class SessionPlayer(ctx: Context) {
         }
 
         // TODO this is not thread safe... we're accessing _session from a PT method
-        var nextSpec = _session!!.getNextSpec()
-        // Need to handle this in the loader thread?
-
-        if (nextSpec == null) {
+        var curSpec = _session!!.getCurSpec()       // Need to handle this in the loader thread?
+        if (curSpec == null) {
             return
         }
 
-        if (nextSpec.songSpec != null) {
-            Log.d(
-                "LIZARD",
-                "Session Player PT_prepareSongForNextPlay " + DataManager.shared.db.getTitleForSongID(
-                    nextSpec.songSpec!!.id
-                )
-            )
+        var curSongAndClicker = Util_loadFromSpecs(curSpec)
+        if (curSongAndClicker != null) {
+            _mixer!!.setPrimarySongAndClicker(curSongAndClicker)
         }
 
-        var songAndClicker = Util_loadFromSpecs(nextSpec)
-        if (songAndClicker != null) {
-            _mixer!!.setPrimarySongAndClicker(songAndClicker)
+
+        // TODO this is not thread safe... we're accessing _session from a PT method
+        var nextSpec = _session!!.getNextSpec()       // Need to handle this in the loader thread?
+        if (nextSpec != null) {
+            var nextSongAndClicker = Util_loadFromSpecs(nextSpec)
+            if (nextSongAndClicker != null) {
+                _mixer!!.setNextSong(nextSongAndClicker)
+            }
         }
     }
 
@@ -280,7 +278,12 @@ class SessionPlayer(ctx: Context) {
         _seekToPosUpdate.set(pos)
     }
 
-    fun playSession(session: Session) {
+    fun playSession(session: Session?) {
+        if (session == null) {
+            _session = null
+            return
+        }
+
         Log.d("LIZARD", "PlaySession!!!")
         _session = session
         UT_startPlaying()
@@ -318,7 +321,12 @@ class SessionPlayer(ctx: Context) {
                     clicker = Clicker(spec.clickerSpec!!)
                 }
 
-                return SongAndClicker(StretchySong(spec.songSpec!!), clicker)
+                var stretchySong: StretchySong? = null
+                if (spec.songSpec != null) {
+                    stretchySong = StretchySong(spec.songSpec!!)
+                }
+
+                return SongAndClicker(stretchySong, clicker)
 
             } catch (e: Exception) {
                 // fall through

@@ -14,7 +14,6 @@ import com.theslarty.cadence.types.SongData
 import com.theslarty.cadence.types.SongDisplayInfo
 import com.theslarty.cadence.types.SongFilter
 import com.theslarty.cadence.types.SongID
-import com.theslarty.cadence.types.SongPlaySpec
 import com.theslarty.cadence.types.Status
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json

@@ -3,7 +3,7 @@ package com.theslarty.cadence.media
 import android.util.Log
 import com.breakfastquay.rubberband.RubberBandStretcher
 import com.theslarty.cadence.mp3.MP3Decoder
-import com.theslarty.cadence.types.SongPlaySpec
+import com.theslarty.cadence.types.SongSpec
 import com.theslarty.cadence.types.TransitionType
 import java.nio.ByteBuffer
 
@@ -17,7 +17,7 @@ import java.nio.ByteBuffer
 //}
 
 
-class StretchySong(playSpec: SongPlaySpec) {
+class StretchySong(playSpec: SongSpec) {
 
     private val _nFramesToRequestEachIteration = 4410
     private val _framesShortArray: ShortArray
@@ -52,11 +52,10 @@ class StretchySong(playSpec: SongPlaySpec) {
 
     private var _rubber: RubberBandStretcher
 
-    private var _stretchFactor = 1.0
+    private var _stretchFactor = 1.0 / playSpec.speedScalar.toDouble()
     private var _needsFrontPadding = true
     private var _nFramesLeftToIgnore = 0
     private var _startPos: Float
-
 
     init {
         _decoder = MP3Decoder(playSpec.source)
@@ -82,7 +81,10 @@ class StretchySong(playSpec: SongPlaySpec) {
         var endTimePosSec = playSpec.endOffset + playSpec.postrollLength
         _finalFrameIndex = (endTimePosSec * _decoder.sampleRate.toDouble()).toLong()
 
-        Log.d("LIZARD", "endoffset ${playSpec.endOffset} postroll ${playSpec.postrollLength} emdTime $endTimePosSec last frame index $_finalFrameIndex")
+        Log.d(
+            "LIZARD",
+            "endoffset ${playSpec.endOffset} postroll ${playSpec.postrollLength} emdTime $endTimePosSec last frame index $_finalFrameIndex"
+        )
 
         // seek to the right spot in the file to start
         val startPos = if (playSpec.playStartOffset != null) {
@@ -100,10 +102,12 @@ class StretchySong(playSpec: SongPlaySpec) {
 
         _startPos = _playSpec.startOffset - _playSpec.prerollLength
         _fadeInPosSec = playSpec.prerollLength.toDouble()
-        _fadeInIncPerSample = 1.0 / (_decoder.sampleRate.toDouble() * playSpec.prerollLength.toDouble())
+        _fadeInIncPerSample =
+            1.0 / (_decoder.sampleRate.toDouble() * playSpec.prerollLength.toDouble())
 
         _fadeOutEndPosSec = _playSpec.endOffset + _playSpec.postrollLength.toDouble()
-        _fadeOutIncPerSample = 1.0 / (_decoder.sampleRate.toDouble() * _playSpec.postrollLength.toDouble())
+        _fadeOutIncPerSample =
+            1.0 / (_decoder.sampleRate.toDouble() * _playSpec.postrollLength.toDouble())
 
         Log.i("LIZARD", "Hiya!!! fade postroll ${_playSpec.fadePostroll}")
         Log.i("LIZARD", "Hiya!!! _fadeOutEndPosSec ${_fadeOutEndPosSec}")
@@ -175,11 +179,12 @@ class StretchySong(playSpec: SongPlaySpec) {
         floatFrames: Array<FloatArray>,
         inputBuffer: ShortArray,
         fadeScalarBase: Double?,
-        transitionType: TransitionType?
+        transitionType: TransitionType?,
     ) {
         if (fadeScalarBase != null)      // with fade
         {
-            val fadeInc = if (transitionType == TransitionType.START) _fadeInIncPerSample else _fadeOutIncPerSample
+            val fadeInc =
+                if (transitionType == TransitionType.START) _fadeInIncPerSample else _fadeOutIncPerSample
             for (i in 0 until _nFramesToRequestEachIteration) {
                 var fadeScalarForSample = fadeScalarBase + i.toDouble() * fadeInc
 
@@ -221,10 +226,9 @@ class StretchySong(playSpec: SongPlaySpec) {
                 val posAfterFadeStartInFrames = posAfterStart * _decoder.sampleRate.toDouble()
                 fadeScalarBase = Math.max(0.0, posAfterFadeStartInFrames * _fadeInIncPerSample)
                 transType = TransitionType.START
-            }
-
-            else if (_playSpec.fadePostroll && sampleTime >= _playSpec.endOffset && sampleTime < _fadeOutEndPosSec) {
-                val posAfterFadeStartInFrames = (sampleTime - _playSpec.endOffset) * _decoder.sampleRate.toDouble()
+            } else if (_playSpec.fadePostroll && sampleTime >= _playSpec.endOffset && sampleTime < _fadeOutEndPosSec) {
+                val posAfterFadeStartInFrames =
+                    (sampleTime - _playSpec.endOffset) * _decoder.sampleRate.toDouble()
                 fadeScalarBase = Math.max(0.0, posAfterFadeStartInFrames * _fadeOutIncPerSample)
                 transType = TransitionType.END
             }
@@ -295,14 +299,15 @@ class StretchySong(playSpec: SongPlaySpec) {
             val nFramesToHandleThisIteration = Math.min(nRequiredFramesLeft, nStretchedFramesLeft)
 
             // This is the number of frames we're ignoring this iteration.
-            val nFramesToIgnoreThisIteration = Math.min(nFramesToHandleThisIteration, _nFramesLeftToIgnore)
+            val nFramesToIgnoreThisIteration =
+                Math.min(nFramesToHandleThisIteration, _nFramesLeftToIgnore)
 
             // Whatever frames we're *not* ignoring, we're writing.
-            val nFramesToWriteThisIteration = nFramesToHandleThisIteration - nFramesToIgnoreThisIteration
+            val nFramesToWriteThisIteration =
+                nFramesToHandleThisIteration - nFramesToIgnoreThisIteration
 
             // If we're writing any frames, then write them into the buffer
-            if (nFramesToWriteThisIteration > 0)
-            {
+            if (nFramesToWriteThisIteration > 0) {
                 var writeIndex = nHandledFramesSoFar * _nChannels
                 for (i in 0 until nFramesToWriteThisIteration) {
                     val readFrameIndex = _stretchedFramesReadIndex + i

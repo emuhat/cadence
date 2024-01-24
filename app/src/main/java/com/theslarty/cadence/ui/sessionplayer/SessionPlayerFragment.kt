@@ -6,14 +6,12 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
-import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.theslarty.cadence.core.DataManager
-import com.theslarty.cadence.media.SessionPlayer
 import com.theslarty.cadence.databinding.FragmentSessionPlayerBinding
 import com.theslarty.cadence.media.Session
-import com.theslarty.cadence.types.SongID
+import com.theslarty.cadence.media.SessionPlayer
 
 class SessionPlayerFragment : Fragment() {
 
@@ -63,16 +61,18 @@ class SessionPlayerFragment : Fragment() {
                 player.stopPlaying()
                 return@OnClickListener
             }
-//
-            var id = SongID(54) //db.randomSong()
 
-            if (id != null) {
-                val session = Session.singleSongSessionWithOptions(id)
-                sessionPlayer.playSession(session)
-            } else {
-                val toast = Toast.makeText(context, "No Song!", Toast.LENGTH_SHORT) // in Activity
-                toast.show()
-            }
+            sessionPlayer.playSession(Session.awesomeDemoSession())
+//
+//            var id = SongID(54) //db.randomSong()
+//
+//            if (id != null) {
+//                val session = Session.singleSongSessionWithOptions(id)
+//                sessionPlayer.playSession(session)
+//            } else {
+//                val toast = Toast.makeText(context, "No Song!", Toast.LENGTH_SHORT) // in Activity
+//                toast.show()
+//            }
         })
 
 

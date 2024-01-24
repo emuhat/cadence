@@ -1,4 +1,4 @@
 package com.theslarty.cadence.types
 
-class SongAndClickerSpec(var songSpec: SongPlaySpec? = null, var clickerSpec: ClickerSpec? = null) {
+class SongAndClickerSpec(var songSpec: SongSpec? = null, var clickerSpec: ClickerSpec? = null) {
 }

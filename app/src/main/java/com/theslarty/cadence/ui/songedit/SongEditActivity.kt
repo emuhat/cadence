@@ -587,6 +587,7 @@ class SongEditActivity : AppCompatActivity() {
             _songID,
             applyStartTransition,
             applyEndTransition,
+            1.0f,
             if (withClicker && _bpm != null) _bpm!! else null,
             clickerPlayForSec,
             playStartOffset,
