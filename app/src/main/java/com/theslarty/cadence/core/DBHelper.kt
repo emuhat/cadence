@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.core.database.getFloatOrNull
 import androidx.core.database.getStringOrNull
 import com.theslarty.cadence.types.SongData
+import com.theslarty.cadence.types.SongDisplayInfo
 import com.theslarty.cadence.types.SongFilter
 import com.theslarty.cadence.types.SongID
 import com.theslarty.cadence.types.SongPlaySpec
@@ -360,6 +361,26 @@ class DBHelper(
         return 0.0f
     }
 
+    fun getSongDisplayInfoForSongID(songID: SongID): SongDisplayInfo {
+
+        val query =
+            "SELECT $COLUMN_SONG_STATUS, $COLUMN_SONG_TITLE, $COLUMN_SONG_ARTIST from $TABLE_SONGS WHERE $COLUMN_ID =" + songID.value
+        val db = this.readableDatabase
+        val cursor = db.rawQuery(query, null)
+
+        if (cursor.moveToNext()) {
+            val status = Status.fromInt(cursor.getInt(0))
+            val title = cursor.getStringOrNull(1)
+            val artist = cursor.getStringOrNull(2)
+            return SongDisplayInfo(
+                songID, status,
+                if (title != null) title else "",
+                if (artist != null) artist else ""
+            )
+        }
+        return SongDisplayInfo(songID)
+    }
+
     fun updateStartOffsetForSongID(id: SongID, startOffset: Float) {
         val values = ContentValues()
         values.put(COLUMN_SONG_OFFSET_START, startOffset)
@@ -531,7 +552,7 @@ class DBHelper(
         db.close()
     }
 
-    fun deleteSong(id: SongID) : Boolean {
+    fun deleteSong(id: SongID): Boolean {
         val filename = getFilenameForSongID(id)
 
         val fdelete: File = File(filename)

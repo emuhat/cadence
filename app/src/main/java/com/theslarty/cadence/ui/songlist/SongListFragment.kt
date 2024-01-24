@@ -128,9 +128,10 @@ class SongListFragment() : Fragment() {
         override fun onBindViewHolder(holder: SongViewHolder, position: Int) {
             val db = DataManager.shared.db
             val id = _items[position]
-            val status = db.getStatusForSongID(id)
-            holder.songName.text = db.getTitleForSongID(id)
-            holder.songArtist.text = db.getArtistForSongID(id)
+            val info = db.getSongDisplayInfoForSongID(id)
+            val status = info.status
+            holder.songName.text = info.title
+            holder.songArtist.text = info.artist
 
             when (status) {
                 Status.TODO -> {
