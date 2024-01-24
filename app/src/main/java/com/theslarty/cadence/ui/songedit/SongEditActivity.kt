@@ -25,7 +25,8 @@ import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.media.AudioDataExtractor
 import com.theslarty.cadence.media.SessionPlayer
 import com.theslarty.cadence.types.ClickerSpec
-import com.theslarty.cadence.types.Session
+import com.theslarty.cadence.media.Session
+import com.theslarty.cadence.types.SongAndClickerSpec
 import com.theslarty.cadence.types.SongID
 import com.theslarty.cadence.types.Status
 import com.theslarty.cadence.types.TransitionType
@@ -594,7 +595,7 @@ class SongEditActivity : AppCompatActivity() {
 
             if (clickerSpec != null) {
                 Log.d("LIZARD", "starting with song and bpm")
-                playSession(Session.fromPlaySpecAndClickerSpec(playSpec, clickerSpec))
+                playSession(Session.fromPlaySpecAndClickerSpec(SongAndClickerSpec(playSpec, clickerSpec)))
             } else {
                 Log.d("LIZARD", "starting with song")
                 playSession(Session.fromPlaySpec(playSpec))

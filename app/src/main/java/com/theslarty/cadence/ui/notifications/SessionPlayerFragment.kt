@@ -12,7 +12,7 @@ import androidx.lifecycle.ViewModelProvider
 import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.media.SessionPlayer
 import com.theslarty.cadence.databinding.FragmentSessionPlayerBinding
-import com.theslarty.cadence.types.Session
+import com.theslarty.cadence.media.Session
 
 class SessionPlayerFragment : Fragment() {
 

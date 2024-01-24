@@ -4,7 +4,8 @@ import android.content.Context
 import android.os.Handler
 import android.util.Log
 import com.theslarty.cadence.core.DataManager
-import com.theslarty.cadence.types.Session
+import com.theslarty.cadence.types.SongAndClicker
+import com.theslarty.cadence.types.SongAndClickerSpec
 import com.theslarty.cadence.types.SongID
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
@@ -107,23 +108,28 @@ class SessionPlayer(ctx: Context) {
         if (_session == null) {
             return
         }
-
+        
         // TODO this is not thread safe... we're accessing _session from a PT method
+        var nextSpec = _session!!.getNextSpec()
         // Need to handle this in the loader thread?
-        var playSpec = _session!!.playSpec
 
-        if (playSpec == null) {
+        if (nextSpec == null) {
             return
         }
 
-        Log.d(
-            "LIZARD",
-            "Session Player PT_prepareSongForNextPlay " + DataManager.shared.db.getTitleForSongID(
-                playSpec.id
+        if (nextSpec.songSpec != null) {
+            Log.d(
+                "LIZARD",
+                "Session Player PT_prepareSongForNextPlay " + DataManager.shared.db.getTitleForSongID(
+                    nextSpec.songSpec!!.id
+                )
             )
-        )
+        }
 
-        _mixer!!.loadSongFromPlaySpec(playSpec, _session!!.clickerSpec)
+        var songAndClicker = Util_loadFromSpecs(nextSpec)
+        if (songAndClicker != null) {
+            _mixer!!.setSongAndClicker(songAndClicker)
+        }
     }
 
     private fun PT_startPlayingNextSong() {
@@ -270,8 +276,7 @@ class SessionPlayer(ctx: Context) {
         }
     }
 
-    fun seekTo(pos: Float)
-    {
+    fun seekTo(pos: Float) {
         _seekToPosUpdate.set(pos)
     }
 
@@ -291,5 +296,35 @@ class SessionPlayer(ctx: Context) {
 
     fun removeObserver(notifications: Notifications) {
         _observers.remove(notifications)
+    }
+
+    companion object {
+        fun Util_loadFromSpecs(
+            spec: SongAndClickerSpec,
+        ): SongAndClicker? {
+
+            try {
+
+                if (spec.songSpec != null) {
+                    Log.d(
+                        "LIZARD",
+                        "  loadSongFromPlaySpec  startfrom ${spec.songSpec!!.startOffset}"
+                    )
+                }
+
+                var clicker: Clicker? = null
+                if (spec.clickerSpec != null && spec.songSpec != null) {
+                    spec.clickerSpec!!.prerollLength = spec.songSpec!!.prerollLength
+                    clicker = Clicker(spec.clickerSpec!!)
+                }
+
+                return SongAndClicker(StretchySong(spec.songSpec!!), clicker)
+
+            } catch (e: Exception) {
+                // fall through
+            }
+
+            return null
+        }
     }
 }

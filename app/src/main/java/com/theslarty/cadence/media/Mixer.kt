@@ -7,6 +7,7 @@ import android.os.Environment
 import android.util.Log
 import com.theslarty.cadence.types.ClickerSpec
 import com.theslarty.cadence.types.Settings
+import com.theslarty.cadence.types.SongAndClicker
 import com.theslarty.cadence.types.SongPlaySpec
 import java.io.File
 import java.io.FileOutputStream
@@ -148,18 +149,9 @@ class Mixer() {
         return Pair(overallFinished, _curDecoderPos)
     }
 
-    fun loadSongFromPlaySpec(playSpec: SongPlaySpec, clickerSpec: ClickerSpec?) {
-
-        if (playSpec != null) {
-            Log.d("LIZARD", "  loadSongFromPlaySpec  startfrom ${playSpec!!.startOffset}")
-
-        }
-        if (clickerSpec != null) {
-            clickerSpec.prerollLength = playSpec.prerollLength
-            _clicker = Clicker(clickerSpec)
-        }
-
-        _stretchySong = StretchySong(playSpec)
+    fun setSongAndClicker(songAndClicker: SongAndClicker) {
+        _stretchySong = songAndClicker.song
+        _clicker = songAndClicker.clicker
         Log.d("LIZARD", "Loaded song from playSpec")
     }
 
