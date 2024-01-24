@@ -23,9 +23,9 @@ import com.google.android.material.slider.Slider.OnSliderTouchListener
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.media.AudioDataExtractor
+import com.theslarty.cadence.media.Session
 import com.theslarty.cadence.media.SessionPlayer
 import com.theslarty.cadence.types.ClickerSpec
-import com.theslarty.cadence.media.Session
 import com.theslarty.cadence.types.SongAndClickerSpec
 import com.theslarty.cadence.types.SongID
 import com.theslarty.cadence.types.Status
@@ -432,7 +432,11 @@ class SongEditActivity : AppCompatActivity() {
                 db.setIsPostrollFadeEnabledForSongID(_songID, isChecked)
             }
         }
-        fadeRollCheckbox.isChecked = db.isPrerollFadeEnabledForSongID(_songID)
+        fadeRollCheckbox.isChecked = if (editor.type == TransitionType.START) {
+            db.isPrerollFadeEnabledForSongID(_songID)
+        } else {
+            db.isPostrollFadeEnabledForSongID(_songID)
+        }
 
         findViewById<Button>(offsetSetID).setOnClickListener(View.OnClickListener {
             editor.setOffset(player.curPos)
@@ -595,7 +599,14 @@ class SongEditActivity : AppCompatActivity() {
 
             if (clickerSpec != null) {
                 Log.d("LIZARD", "starting with song and bpm")
-                playSession(Session.fromPlaySpecAndClickerSpec(SongAndClickerSpec(playSpec, clickerSpec)))
+                playSession(
+                    Session.fromPlaySpecAndClickerSpec(
+                        SongAndClickerSpec(
+                            playSpec,
+                            clickerSpec
+                        )
+                    )
+                )
             } else {
                 Log.d("LIZARD", "starting with song")
                 playSession(Session.fromPlaySpec(playSpec))
