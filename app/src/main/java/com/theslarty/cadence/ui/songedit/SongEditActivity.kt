@@ -261,10 +261,8 @@ class SongEditActivity : AppCompatActivity() {
 //        foo.setAlpha(.5f)
 //        foo.setClickable(false)
 
-
-        val artistString = db.getArtistForSongID(_songID)
-        val artistView = findViewById<TextView>(R.id.text_artist)
-        artistView.text = artistString
+        findViewById<TextView>(R.id.text_artist).text = "Artist: " + db.getArtistForSongID(_songID)
+        findViewById<TextView>(R.id.text_song_id).text = "SongID: " + _songID.value.toString()
 
         _posSlider = findViewById<Slider>(R.id.pos_slider)
         _posSlider.valueFrom = 0.0f
