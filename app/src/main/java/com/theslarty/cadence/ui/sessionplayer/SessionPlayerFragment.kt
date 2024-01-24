@@ -13,6 +13,7 @@ import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.media.SessionPlayer
 import com.theslarty.cadence.databinding.FragmentSessionPlayerBinding
 import com.theslarty.cadence.media.Session
+import com.theslarty.cadence.types.SongID
 
 class SessionPlayerFragment : Fragment() {
 
@@ -56,11 +57,18 @@ class SessionPlayerFragment : Fragment() {
 
         playPauseButton.setOnClickListener(View.OnClickListener {
             var db = DataManager.shared.db
-            var id = db.randomSong()
+            var player = DataManager.shared.sessionPlayer
+
+            if (player.curState == SessionPlayer.State.PLAYING) {
+                player.stopPlaying()
+                return@OnClickListener
+            }
+//
+            var id = SongID(54) //db.randomSong()
 
             if (id != null) {
-                val playSpec = db.playSpecForSongID(id!!, false, false, null)
-                sessionPlayer.playSession(Session.fromPlaySpec(playSpec))
+                val session = Session.singleSongSessionWithOptions(id)
+                sessionPlayer.playSession(session)
             } else {
                 val toast = Toast.makeText(context, "No Song!", Toast.LENGTH_SHORT) // in Activity
                 toast.show()

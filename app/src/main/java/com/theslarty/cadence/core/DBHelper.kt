@@ -419,26 +419,6 @@ class DBHelper(
         return 0.0f
     }
 
-    fun playSpecForSongID(
-        id: SongID,
-        applyStartTransition: Boolean,
-        applyEndTransition: Boolean,
-        playStartOffset: Float?,
-    ): SongPlaySpec {
-        return SongPlaySpec(
-            id,
-            getFilenameForSongID(id),
-            getDurationForSongID(id),
-            if (applyStartTransition) getStartOffsetForSongID(id) else 0.0f,
-            if (applyStartTransition) getPrerollLengthForSongID(id) else 0.0f,
-            if (applyStartTransition) isPrerollFadeEnabledForSongID(id) else false,
-            if (applyEndTransition) getEndOffsetForSongID(id) else getDurationForSongID(id),
-            if (applyEndTransition) getPostrollLengthForSongID(id) else 0.0f,
-            if (applyEndTransition) isPostrollFadeEnabledForSongID(id) else false,
-            playStartOffset
-        )
-    }
-
     fun updateEndOffsetForSongID(id: SongID, endOffset: Float) {
         val values = ContentValues()
         values.put(COLUMN_SONG_OFFSET_END, endOffset)
