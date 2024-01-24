@@ -108,7 +108,7 @@ class SessionPlayer(ctx: Context) {
         if (_session == null) {
             return
         }
-        
+
         // TODO this is not thread safe... we're accessing _session from a PT method
         var nextSpec = _session!!.getNextSpec()
         // Need to handle this in the loader thread?
@@ -128,7 +128,7 @@ class SessionPlayer(ctx: Context) {
 
         var songAndClicker = Util_loadFromSpecs(nextSpec)
         if (songAndClicker != null) {
-            _mixer!!.setSongAndClicker(songAndClicker)
+            _mixer!!.setPrimarySongAndClicker(songAndClicker)
         }
     }
 
