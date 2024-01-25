@@ -1,8 +1,10 @@
 package com.theslarty.cadence.ui.debug
 
+import android.app.AlertDialog
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
+import android.content.DialogInterface
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -156,11 +158,19 @@ class HomeFragment : Fragment() {
 
 
         exportButton.setOnClickListener(View.OnClickListener {
-            DataManager.shared.db.export()
+            AlertDialog.Builder(getContext()).setTitle("Export Songs")
+                .setMessage("Are you sure you want to export?")
+                .setPositiveButton("Export", DialogInterface.OnClickListener { dialog, which ->
+                    DataManager.shared.db.export()
+                }).setNegativeButton("Cancel", null).show()
         })
 
         importButton.setOnClickListener(View.OnClickListener {
-            DataManager.shared.db.import()
+            AlertDialog.Builder(getContext()).setTitle("Import Songs")
+                .setMessage("Are you sure you want to import?")
+                .setPositiveButton("Import", DialogInterface.OnClickListener { dialog, which ->
+                    DataManager.shared.db.import()
+                }).setNegativeButton("Cancel", null).show()
         })
 
         tapButton.setOnClickListener(View.OnClickListener {

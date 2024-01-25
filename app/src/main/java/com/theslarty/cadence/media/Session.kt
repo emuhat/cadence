@@ -58,7 +58,7 @@ class Session() {
                 specWithOptions(nextSongID, true, true, nextSongSpeedScalar, null, null, null)
 
             var session = Session()
-            session.setSingleSpec(curSongSpec)
+                session.setSingleSpec(curSongSpec)
             session.setNextSpec(nextSongSpec)
             return session
         }
