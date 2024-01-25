@@ -8,8 +8,7 @@ import com.theslarty.cadence.types.SongAndClickerSpec
 import com.theslarty.cadence.types.SongID
 import com.theslarty.cadence.types.SongSpec
 
-class Session() {
-
+class Session(val cadence: Float? = null) {
     var _curSpec: SongAndClickerSpec? = null
     var _nextSpec: SongAndClickerSpec? = null
 
@@ -46,19 +45,24 @@ class Session() {
                 return null
             }
 
-            var curSongSpeedScalar = Settings.defaultCadence() / curSongBPM
+            val cadence = Settings.defaultCadence()
+
+            var curSongSpeedScalar = cadence / curSongBPM
             Log.i("LIZARD", "CUR $curSongBPM => songSpeedScalar $curSongSpeedScalar")
 
-            var nextSongSpeedScalar = Settings.defaultCadence() / nextSongBPM
+            var nextSongSpeedScalar = cadence / nextSongBPM
             Log.i("LIZARD", "NXT $nextSongBPM => songSpeedScalar $nextSongSpeedScalar")
 
+
+            val startPlaySec = db.getEndOffsetForSongID(curSongID) - 5.0f
+
             val curSongSpec =
-                specWithOptions(curSongID, true, true, curSongSpeedScalar, null, null, null)
+                specWithOptions(curSongID, true, true, curSongSpeedScalar, null, null, startPlaySec)
             val nextSongSpec =
                 specWithOptions(nextSongID, true, true, nextSongSpeedScalar, null, null, null)
 
-            var session = Session()
-                session.setSingleSpec(curSongSpec)
+            var session = Session(cadence)
+            session.setSingleSpec(curSongSpec)
             session.setNextSpec(nextSongSpec)
             return session
         }

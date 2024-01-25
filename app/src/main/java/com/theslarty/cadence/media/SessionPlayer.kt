@@ -3,6 +3,7 @@ package com.theslarty.cadence.media
 import android.content.Context
 import android.os.Handler
 import android.util.Log
+import com.theslarty.cadence.types.Settings
 import com.theslarty.cadence.types.SongAndClicker
 import com.theslarty.cadence.types.SongAndClickerSpec
 import com.theslarty.cadence.types.SongID
@@ -73,7 +74,6 @@ class SessionPlayer(ctx: Context) {
                 it.onStateChanged?.let { it(curState) }
             }
         }
-        Log.d("LIZARD", "UT_updateState END")
     }
 
     private fun UT_updatePosition(newPos: Float) {
@@ -125,7 +125,7 @@ class SessionPlayer(ctx: Context) {
         if (nextSpec != null) {
             var nextSongAndClicker = Util_loadFromSpecs(nextSpec)
             if (nextSongAndClicker != null) {
-                _mixer!!.setNextSong(nextSongAndClicker)
+                _mixer!!.setNextSong(nextSongAndClicker, _session!!.cadence)
             }
         }
     }
@@ -188,7 +188,10 @@ class SessionPlayer(ctx: Context) {
                     // this is all fake right now...
                     val (a, b) = _mixer!!.pumpIt()
                     finished = a
-                    PT_updatePosition(b.toFloat())
+
+                    // convert frames -> seconds for display
+                    val position = (b.toDouble() / Settings.supportedSampleRate().toDouble()).toFloat()
+                    PT_updatePosition(position)
                 }
 
                 Log.d("LIZARD", "Session Player out of loop")
@@ -212,7 +215,6 @@ class SessionPlayer(ctx: Context) {
                 _session = null
                 PT_shutdownMixerIfExists()
                 PT_updateState(State.STOPPED)
-                Log.d("LIZARD", "Session Player update state to STOPPED END")
 
             } catch (e: Exception) {
                 Log.d("LIZARD", "Session Player Main Loop ... exception!!!")

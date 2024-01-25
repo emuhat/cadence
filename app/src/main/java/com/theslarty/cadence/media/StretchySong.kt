@@ -5,7 +5,6 @@ import com.breakfastquay.rubberband.RubberBandStretcher
 import com.theslarty.cadence.mp3.MP3Decoder
 import com.theslarty.cadence.types.SongSpec
 import com.theslarty.cadence.types.TransitionType
-import java.nio.ByteBuffer
 
 
 // https://www.silisoftware.com/tools/db.php
@@ -18,6 +17,12 @@ import java.nio.ByteBuffer
 
 
 class StretchySong(playSpec: SongSpec) {
+
+    class StretchedFramesInfo(
+        val songFinished: Boolean,
+        val curDecoderFrame: Long,
+        val nFramesUntilTransition: Long? = null,
+    ) {}
 
     private val _nFramesToRequestEachIteration = 4410
     private val _framesShortArray: ShortArray
@@ -46,8 +51,9 @@ class StretchySong(playSpec: SongSpec) {
 
     private var _nSamplesExtracted = 0
     private var _nSamplesRequested = 0
-    private var _curDecoderTime = 0.0
+    private var _curDecoderFrame = 0L
 
+    private var _transitionFrameIndex = 0L
     private var _finalFrameIndex = 0L
 
     private var _rubber: RubberBandStretcher
@@ -56,6 +62,8 @@ class StretchySong(playSpec: SongSpec) {
     private var _needsFrontPadding = true
     private var _nFramesLeftToIgnore = 0
     private var _startPos: Float
+
+    val playSpec = _playSpec
 
     init {
         _decoder = MP3Decoder(playSpec.source)
@@ -78,8 +86,11 @@ class StretchySong(playSpec: SongSpec) {
 
 //        _outputIndexAnchor = _stretcher!!.preferredStartPad() * _nChannels
 
-        var endTimePosSec = playSpec.endOffset + playSpec.postrollLength
+        val endTimePosSec = playSpec.endOffset + playSpec.postrollLength
         _finalFrameIndex = (endTimePosSec * _decoder.sampleRate.toDouble()).toLong()
+
+        val transitionTimePosSec = playSpec.endOffset
+        _transitionFrameIndex = (transitionTimePosSec * _decoder.sampleRate.toDouble()).toLong()
 
         Log.d(
             "LIZARD",
@@ -109,17 +120,13 @@ class StretchySong(playSpec: SongSpec) {
         _fadeOutIncPerSample =
             1.0 / (_decoder.sampleRate.toDouble() * _playSpec.postrollLength.toDouble())
 
-        Log.i("LIZARD", "Hiya!!! fade postroll ${_playSpec.fadePostroll}")
-        Log.i("LIZARD", "Hiya!!! _fadeOutEndPosSec ${_fadeOutEndPosSec}")
-        Log.i("LIZARD", "Hiya!!! _fadeOutIncPerSample ${_fadeOutIncPerSample}")
+//        Log.i("LIZARD", "Hiya!!! fade postroll ${_playSpec.fadePostroll}")
+//        Log.i("LIZARD", "Hiya!!! _fadeOutEndPosSec ${_fadeOutEndPosSec}")
+//        Log.i("LIZARD", "Hiya!!! _fadeOutIncPerSample ${_fadeOutIncPerSample}")
     }
 
     fun sampleRate(): Int {
         return _decoder.sampleRate
-    }
-
-    fun channelCount(): Int {
-        return _nChannels
     }
 
     private fun sourceTimestampToAudioTrackPosition(timestamp: Double): Int {
@@ -208,16 +215,17 @@ class StretchySong(playSpec: SongSpec) {
         }
     }
 
-    private fun getMoreFrames(): Pair<Boolean, Double> {
+    private fun getMoreFrames(): StretchedFramesInfo {
 
-        var sampleTime = 0.0
+        var curDecoderFrame = 0L
         var needMoreSamplesForStretcher = true
         var finalBlock = false
+        var nFramesUntilTransition: Long? = null
         while (needMoreSamplesForStretcher && !finalBlock && !_decoder.finished) {
 
             var fadeScalarBase: Double? = null
-            val curSampleIndex = _decoder.curFramePosition
-            sampleTime = curSampleIndex.toDouble() / _decoder.sampleRate.toDouble()
+            curDecoderFrame = _decoder.curFramePosition
+            var sampleTime = curDecoderFrame.toDouble() / _decoder.sampleRate.toDouble()
             val posAfterStart = Math.max(sampleTime - _startPos, 0.0)
             var transType: TransitionType? = null
 
@@ -244,16 +252,27 @@ class StretchySong(playSpec: SongSpec) {
                 _stretchedFrames = _floatFrames
                 _nStretchedFrames = _nFramesToRequestEachIteration
                 _stretchedFramesReadIndex = 0
-                return Pair(_decoder.finished, sampleTime)
+                return StretchedFramesInfo(_decoder.finished, curDecoderFrame)
             }
 
             var nSamplesToFeedToStretcher = _nFramesToRequestEachIteration
 
-            // Try to implement the end logic
-            if (curSampleIndex + nSamplesToFeedToStretcher >= _finalFrameIndex) {
-                nSamplesToFeedToStretcher = Math.max(0, (_finalFrameIndex - curSampleIndex).toInt())
+            // Are we about to transition the song?
+            if (curDecoderFrame < _transitionFrameIndex && curDecoderFrame + nSamplesToFeedToStretcher >= _transitionFrameIndex) {
+//                nSamplesToFeedToStretcher = Math.max(0, (_transitionFrameIndex - curSampleIndex).toInt())
+
+                // This is the number of frames until the transition
+                nFramesUntilTransition =
+                    (curDecoderFrame + nSamplesToFeedToStretcher - curDecoderFrame) + _rubber.startDelay
+
+                Log.d("LIZARD", " transition logic triggered!!!! $nFramesUntilTransition")
+            }
+
+            // Are we about to end the song??
+            if (curDecoderFrame + nSamplesToFeedToStretcher >= _finalFrameIndex) {
+                nSamplesToFeedToStretcher = Math.max(0, (_finalFrameIndex - curDecoderFrame).toInt())
                 finalBlock = true
-                Log.d("LIZARD", " end logic triggered!!!!")
+                Log.i("LIZARD", " end logic triggered!!!!")
             }
 
             // NOT bypassing the stretcher!!
@@ -266,12 +285,13 @@ class StretchySong(playSpec: SongSpec) {
         _nStretchedFrames = numOutputFrames
         _stretchedFramesReadIndex = 0
 
-        return Pair(finalBlock || _decoder.finished, sampleTime)
+        return StretchedFramesInfo(finalBlock || _decoder.finished, curDecoderFrame, nFramesUntilTransition)
     }
 
-    fun getFrames(flatFloatBuffer: FloatArray, nRequiredFramesInput: Int): Pair<Boolean, Double> {
+    fun getFrames(flatFloatBuffer: FloatArray, nRequiredFramesInput: Int): StretchedFramesInfo {
         var nHandledFramesSoFar = 0
         var finished = false
+        var nFramesUntilTransition : Long? = null
 
         // Make sure nRequiredFrames is at LEAST nFramesLeftToIgnore. This ensures we'll burn through
         // all the frames we need to ignore in this function call.
@@ -290,9 +310,12 @@ class StretchySong(playSpec: SongSpec) {
 
             // Only ask for more frames if we've already handled all we had
             if (!finished && nStretchedFramesLeft <= 0) {
-                val (a, b) = getMoreFrames()
-                finished = a
-                _curDecoderTime = b
+                val info = getMoreFrames()
+                finished = info.songFinished
+                _curDecoderFrame = info.curDecoderFrame
+                if (nFramesUntilTransition == null) {
+                    nFramesUntilTransition = info.nFramesUntilTransition
+                }
             }
 
             // This is all the frames we'll be "handling" (writing or ignoring) this iteration
@@ -332,7 +355,7 @@ class StretchySong(playSpec: SongSpec) {
             )
         }
 
-        return Pair(finished, _curDecoderTime)
+        return StretchedFramesInfo(finished, _curDecoderFrame, nFramesUntilTransition)
     }
 
 
@@ -358,23 +381,6 @@ class StretchySong(playSpec: SongSpec) {
         }
         _rubber.process(interFloat, false)
         _needsFrontPadding = false
-    }
-
-    private fun convertShortsToFloats(byteBuffer: ByteBuffer): Pair<Array<FloatArray>, Int> {
-        var shortBuffer = byteBuffer.asShortBuffer()
-        val framesRead: Int = shortBuffer.remaining() / _nChannels
-        val inputBuffer = ShortArray(framesRead * _nChannels)
-        val interFloat = Array<FloatArray>(_nChannels) {
-            FloatArray(framesRead)
-        }
-        shortBuffer.get(inputBuffer)
-
-        // Convert the shorts to floats
-        for (i in 0 until framesRead) for (c in 0 until _nChannels) {
-            interFloat[c][i] = (inputBuffer[i * _nChannels + c].toFloat() / 32767.0f)
-        }
-
-        return Pair(interFloat, framesRead)
     }
 
     private fun addSourceSamples(
