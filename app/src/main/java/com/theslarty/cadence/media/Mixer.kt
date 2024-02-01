@@ -53,7 +53,7 @@ class Mixer() {
     private var _clicker: Clicker? = null
     private var _numOutputFramesQueued = 0
 
-    private val _nFetchFrames = 2048
+    private val _nFramesToWrite = 2048
     private val _numSamplesForOutputBuffer: Int
     private var _intermediateFloatArray: FloatArray
     private var _outputByteBuffer: ByteBuffer
@@ -69,12 +69,15 @@ class Mixer() {
     private var _debugChannel: FileChannel? = null
     private var _numDebugBytes = 0
 
-    private var _transitionPtFrames: Long = 0
+    private var _transitionPtFrames: Long? = null
 //    private var _nFramesUntilTransition: Long? = null
 
-    private var _primarySong: LizardSong? = null
+
+    private var _activeSong: LizardSong? = null
 
     private var _nextSong: LizardSong? = null
+
+    private var _outgoingSong: LizardSong? = null
 
     private var _masterFramePos = 0L
     private var _nGapFramesLeft = 0L
@@ -105,7 +108,7 @@ class Mixer() {
         _intermediateFloatArray = FloatArray(nSamplesForOutputBuffer)
 
         // Allocate the 16-bit outbut buffer and its backing byte buffer
-        _numSamplesForOutputBuffer = _nFetchFrames * Settings.supportedChannelCount()
+        _numSamplesForOutputBuffer = _nFramesToWrite * Settings.supportedChannelCount()
         val numBytesForOutputBuffer = _numSamplesForOutputBuffer * 2     // 2 bytes per short sample
         _outputByteBuffer =
             ByteBuffer.allocateDirect(numBytesForOutputBuffer).order(ByteOrder.nativeOrder())
@@ -129,7 +132,7 @@ class Mixer() {
             _audioTrack = null
         }
 
-        releaseCurrentSong()
+        releaseActiveSong()
 
         if (_clicker != null) {
             _clicker!!.release()
@@ -137,121 +140,222 @@ class Mixer() {
         }
     }
 
-    private fun releaseCurrentSong() {
-        if (_primarySong != null) {
-            _primarySong!!.song.release()
-            _primarySong = null
+    private fun releaseActiveSong() {
+        if (_activeSong != null) {
+            _activeSong!!.song.release()
+            _activeSong = null
         }
     }
 
-    private fun writeGapFrames()
-    {
-        val nGapFramesToWrite = Math.min(_nGapFramesLeft, _nFetchFrames.toLong())
-        val nGapSamplesToWrite = nGapFramesToWrite * Settings.supportedChannelCount()
-        _nGapFramesLeft -= nGapFramesToWrite
+    private fun releaseOutgoingSong() {
+        if (_outgoingSong != null) {
+            _outgoingSong!!.song.release()
+            _outgoingSong = null
+        }
+    }
 
-        Log.d("LIZARD", "Writing $nGapFramesToWrite gap frames")
+    private fun writeOutgoingFrames(floaties: FloatArray): Boolean {
+        var nFramesWrittenSoFar = 0
 
-        // reset the buffer so we can put more stuff in it
-        _outputByteBuffer.rewind()
-        _outputShortBuffer.rewind()
-
-        // Write a bunch of zeros
-        for (i in 0 until nGapSamplesToWrite) {
-            _outputShortBuffer.put(0)
+        // No active song means we're finished
+        if (_outgoingSong == null) {
+            return true
         }
 
-        writeAudioFrames(_outputByteBuffer, nGapFramesToWrite.toInt())
+        // While we don't have nFetchFrames yet...
+        while (_outgoingSong != null && nFramesWrittenSoFar < _nFramesToWrite) {
+
+            // If the song is NOT finished (there are samples left)...
+            if (!_outgoingSong!!.song.finished) {
+
+                // Get frames for the song
+                assert(nFramesWrittenSoFar < _nFramesToWrite)
+                val nFramesLeftToWrite = _nFramesToWrite - nFramesWrittenSoFar
+                assert(nFramesLeftToWrite > 0)
+                val stretchedInfo = _outgoingSong!!.song.getFrames(
+                    floaties, nFramesWrittenSoFar, nFramesLeftToWrite
+                )
+
+                Log.i(
+                    "LIZARD",
+                    "[${stretchedInfo.curDecoderFrame}] Processed OUTGOING ${stretchedInfo.nFramesWritten} of $_nFramesToWrite, finished ${stretchedInfo.songFinished}"
+                )
+
+                _outgoingSong!!.decoderFrame = stretchedInfo.curDecoderFrame
+                nFramesWrittenSoFar += stretchedInfo.nFramesWritten
+
+                if (stretchedInfo.songFinished) {
+                    Log.i("LIZARD", "OUTGOING stretchedInfo.songFinished!!!! ")
+                }
+
+                // If that's the end of the outgoing frames, we're all done
+                if (stretchedInfo.songFinished) {
+                    releaseOutgoingSong()   // can release this now
+                    return true
+                }
+            }
+        }
+
+        return false    // if we got here, there are still more frames
+    }
+
+    private fun writeActiveFrames(floaties: FloatArray): Boolean {
+        var nFramesWrittenSoFar = 0
+        var songFinished = false
+
+        // No active song means we're finished
+        if (_activeSong == null) {
+            return true
+        }
+
+        // While we don't have nFetchFrames yet...
+        while (_activeSong != null && nFramesWrittenSoFar < _nFramesToWrite) {
+
+
+            // If there's an OUTGOING song, dump up to nFetchFrames into the sample buffer.
+            // This will happen concurrently with any other frames that get dumped here.
+            // If that finished off the outgoing song, then release it, but continue... we're not done yet
+
+
+            // If the ACTIVE song is NOT finished (there are samples left)...
+            if (!_activeSong!!.song.finished) {
+
+                // Get frames for the song
+                assert(nFramesWrittenSoFar < _nFramesToWrite)
+                val nFramesLeftToWrite = _nFramesToWrite - nFramesWrittenSoFar
+                assert(nFramesLeftToWrite > 0)
+                val stretchedInfo = _activeSong!!.song.getFrames(
+                    floaties, nFramesWrittenSoFar, nFramesLeftToWrite
+                )
+
+                Log.i(
+                    "LIZARD",
+                    "[${stretchedInfo.curDecoderFrame}] Processed ACTIVE ${stretchedInfo.nFramesWritten} of $_nFramesToWrite, finished ${stretchedInfo.songFinished}"
+                )
+
+                _activeSong!!.decoderFrame = stretchedInfo.curDecoderFrame
+                _masterFramePos = stretchedInfo.curDecoderFrame
+                nFramesWrittenSoFar += stretchedInfo.nFramesWritten
+
+                if (stretchedInfo.songFinished) {
+                    Log.i("LIZARD", "ACTIVE stretchedInfo.songFinished!!!! ")
+                }
+
+                // If that didn't finish it off (there are still samples left), we're done --
+                // break out of the loop so we can write the frames to the audio track
+                if (!stretchedInfo.songFinished) {
+                    break
+                }
+            }
+
+            // Check if the ACTIVE song IS finished and there are still frames left to write...
+            // (note that this not an else statement; it could have become true at this point)
+            if (_activeSong!!.song.finished && nFramesWrittenSoFar < _nFramesToWrite) {
+
+                val nFramesLeftToWrite = _nFramesToWrite - nFramesWrittenSoFar
+                val nGapFramesToWrite =
+                    Math.min(_nGapFramesLeft, nFramesLeftToWrite.toLong()).toInt()
+
+                // Writing gap frames is just a no-op, since the buffer is pre-inited to 0.0 anyway
+                if (nGapFramesToWrite > 0) {
+                    _nGapFramesLeft -= nGapFramesToWrite
+                    nFramesWrittenSoFar += nGapFramesToWrite
+                    Log.i("LIZARD", "Writing $nGapFramesToWrite gap frames ($_nGapFramesLeft left)")
+                }
+
+                // ... OK, so there's no gap frames left, AND the active song is finished. That means
+                // we're finally done with the active song, for realsies.
+                if (_nGapFramesLeft == 0L) {
+
+                    // Release the ACTIVE song.
+                    releaseActiveSong()
+                    Log.i("LIZARD", "RELEASE current song " + System.currentTimeMillis())
+
+
+                    // There IS a next song
+                    if (switchToNextSong()) {
+                        continue    // Jump back to the top of the loop, in case more samples are needed
+                    }
+
+                    // Failed to switch to next song (probably isn't one)
+                    else {
+                        songFinished = true     // Then the whole shebang is done.
+                        break
+                    }
+
+
+                }
+
+
+            }
+
+
+        }
+
+        return songFinished
+    }
+
+    private fun switchToNextSong(): Boolean {
+
+        if (_nextSong == null) {
+            return false
+        }
+
+        Log.i("LIZARD", "Next song YES")
+
+        // Do the transition
+        _activeSong = _nextSong
+        // TODO NotifyNewActiveSong()
+
+        return true
+    }
+
+    private fun checkForSongTransition() {
+        if (_activeSong != null && !_activeSong!!.song.finished && _transitionPtFrames != null) {
+            if (_transitionPtFrames!! >= _masterFramePos && _transitionPtFrames!! < (_masterFramePos + _nFramesToWrite)) {
+                Log.d("LIZARD", "Mixer Transition!!!!")
+
+                _transitionPtFrames = null      // TODO doesn't belong here
+                _outgoingSong = _activeSong // This is bad
+
+                switchToNextSong()
+            }
+        }
     }
 
     fun pumpIt(): Pair<Boolean, Long> {
         var floaties = _intermediateFloatArray!!
         floaties.fill(0.0f)
 
-
-        if (_nGapFramesLeft > 0) {
-            writeGapFrames()
-            return Pair(false, _masterFramePos)
-        }
-
-        var overallFinished = true
-
-        // The PRIMARY song
-        if (_primarySong != null) {
-            val stretchedInfo = _primarySong!!.song.getFrames(
-                floaties, _nFetchFrames
-            )
-            _primarySong!!.decoderFrame = stretchedInfo.curDecoderFrame
-            _masterFramePos = stretchedInfo.curDecoderFrame
-
-            overallFinished = stretchedInfo.songFinished
-
-//            if (_nextSong != null && stretchedInfo.nFramesUntilTransition != null) {
-//                _nFramesUntilTransition = stretchedInfo.nFramesUntilTransition!!
-//                Log.i("LIZARD", "HEEEEEYY TRANSITION!!!! {$_nFramesUntilTransition}")
-//            }
-
-            // if we're all done, release the song
-            if (stretchedInfo.songFinished) {
-                releaseCurrentSong()
-                Log.i("LIZARD", "RELEASE current song")
-            }
-        }
-
-        // _nFramesUntilTransition could be bigger than the number of _nFetchFrames, because the rubber
-        // band transition's delay is tacked on there too.
-//        if (_nFramesUntilTransition != null) {
-//            _nFramesUntilTransition = _nFramesUntilTransition!! - Math.min(
-//                _nFramesUntilTransition!!,
-//                _nFetchFrames.toLong()
-//            )
-//            val sadf = _nFramesUntilTransition!!
-//        }
-
-//        // The NEXT song
-//        if (_nFramesUntilTransition != null && _nFramesUntilTransition == 0L && _nextSong != null) {
-//            val stretchedInfo = _nextSong!!.getFrames(
-//                floaties,
-//                _nFetchFrames
-//            )
-////            _curDecoderPos = curDecoderPos
-//
-//            // if we're all done, release the song
-////            if (songFinished) {
-////                releaseSong()
-////            }
-//
-////            overallFinished = songFinished
-//        }
-
-        // The CLICKER
+        // First, deal with the clicker.
+        var clickerFinished = true  // default this to true in case there isn't one
         if (_clicker != null) {
-            val clickerFinished = _clicker!!.getFrames(floaties, _nFetchFrames)
-            overallFinished = overallFinished && clickerFinished    // they both need to be finished
+            clickerFinished = _clicker!!.getFrames(floaties, _nFramesToWrite)
         }
 
-        // reset the buffer so we can put more stuff in it
-        _outputByteBuffer.rewind()
-        _outputShortBuffer.rewind()
+        // Check to see if we'll be crossing the transition frame
+        checkForSongTransition()
 
-        // TODO Do overall gain control here
-        for (i in 0 until _numSamplesForOutputBuffer) {
-            _outputShortBuffer.put(normToShort(floaties[i]))
-        }
+        // Play any frames from the outgoing song (if present)
+        val outgoingFinished = writeOutgoingFrames(floaties)
 
-        writeAudioFrames(_outputByteBuffer, _nFetchFrames)
+        // Play the frames from the active and (possibly) next songs
+        val primaryFinished = writeActiveFrames(floaties)
 
+        // Write the frames to the AudioTrack
+        writeAudioFrames(floaties, _nFramesToWrite)
+
+        // these all need to be finished for us to be done
+        val overallFinished = primaryFinished && outgoingFinished && clickerFinished
         return Pair(overallFinished, _masterFramePos)
     }
 
     fun setPrimarySongAndClicker(songAndClicker: SongAndClicker) {
         if (songAndClicker.song != null) {
-            _primarySong = LizardSong(songAndClicker.song!!)
+            _activeSong = LizardSong(songAndClicker.song!!)
         }
         _clicker = songAndClicker.clicker
         Log.d("LIZARD", "Loaded cur song from playSpec")
-        
-//        _nGapFramesLeft = 44100 * 2
     }
 
     fun setNextSong(songAndClicker: SongAndClicker, cadenceBPM: Float?) {
@@ -262,27 +366,34 @@ class Mixer() {
 
         _nextSong = LizardSong(songAndClicker.song!!)
 
-        if (_primarySong == null) {
+//        _nGapFramesLeft = 44100 * 2 // Duh, this is obviously wrong
+
+        if (_activeSong == null) {
             Log.d("LIZARD", "No primary song. Weird.")
             return
         }
 
-        if (cadenceBPM != null) {
-            val singleBeatTimeSec = (60.0f / cadenceBPM)
-            val gapBetweenSongsSec = singleBeatTimeSec * 2.0f   // TODO
 
-            val transitionPtSec =
-                _primarySong!!.song.playSpec.endOffset + gapBetweenSongsSec - _nextSong!!.song.playSpec.prerollLength
-            _transitionPtFrames = (Settings.supportedSampleRate().toDouble() * transitionPtSec.toDouble()).toLong()
+        if (cadenceBPM != null) {
+//            val singleBeatTimeSec = (60.0f / cadenceBPM)
+//            val gapBetweenSongsSec = singleBeatTimeSec * 2.0f   // TODO
+
+//            val transitionPtSec =
+//                _activeSong!!.song.playSpec.endOffset + gapBetweenSongsSec - _nextSong!!.song.playSpec.prerollLength
+
+            val transitionPtSec = _activeSong!!.song.playSpec.endOffset
+
+            _transitionPtFrames =
+                (Settings.supportedSampleRate().toDouble() * transitionPtSec.toDouble()).toLong()
 
             Log.i("LIZARD", "TransitionPoint: $transitionPtSec")
             Log.i("LIZARD", "TransitionPointFrames: $_transitionPtFrames")
         }
 
         // If the cadence is null... we do stuff
-        else {
-            assert(false)
-        }
+//        else {
+//            assert(false)
+//        }
 
     }
 
@@ -347,31 +458,41 @@ class Mixer() {
     }
 
     fun seekTo(pos: Float) {
-        if (_primarySong != null) {
-            _primarySong!!.song.seekTo(pos)
+        if (_activeSong != null) {
+            _activeSong!!.song.seekTo(pos)
         }
     }
 
     fun setSpeedScalar(speedScalar: Float) {
         _speedScalar = speedScalar
-        if (_primarySong != null) {
-            _primarySong!!.song.handleSpeedChange(speedScalar)
+        if (_activeSong != null) {
+            _activeSong!!.song.handleSpeedChange(speedScalar)
         }
     }
 
-    private fun writeAudioFrames(buffer: ByteBuffer, numFrames: Int) {
+    private fun writeAudioFrames(floaties: FloatArray, numFrames: Int) {
         if (numFrames > 0) {
+
+            // reset the buffer so we can put more stuff in it
+            _outputByteBuffer.rewind()
+            _outputShortBuffer.rewind()
+
+            // TODO Do overall gain control here
+            for (i in 0 until _numSamplesForOutputBuffer) {
+                _outputShortBuffer.put(normToShort(floaties[i]))
+            }
 
             _numOutputFramesQueued += numFrames
             val numSamples = numFrames * Settings.supportedChannelCount()
             var numBytes = numSamples * 2     // 2 bytes per short sample
 
+            // DEBUG
             if (_debugWriter != null && _debugChannel != null) {
-                _debugChannel!!.write(buffer.duplicate())
+                _debugChannel!!.write(_outputByteBuffer.duplicate())
                 _numDebugBytes += numBytes
             }
 
-            _audioTrack!!.write(buffer, numBytes, AudioTrack.WRITE_BLOCKING)
+            _audioTrack!!.write(_outputByteBuffer, numBytes, AudioTrack.WRITE_BLOCKING)
         }
     }
 

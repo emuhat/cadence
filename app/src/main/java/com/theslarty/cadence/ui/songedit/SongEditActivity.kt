@@ -615,7 +615,6 @@ class SongEditActivity : AppCompatActivity() {
         }
 
         notifications.onStateChanged = { state: SessionPlayer.State ->
-            Log.d("LIZARD", "_mediaNotifications!!.onStateChanged START")
             if (state == SessionPlayer.State.PLAYING) {
                 _playPauseButton.text = "Pause"
             } else {
@@ -624,7 +623,6 @@ class SongEditActivity : AppCompatActivity() {
                     setPosInUI(0.0f)
                 }
             }
-            Log.d("LIZARD", "_mediaNotifications!!.onStateChanged END")
         }
 
         return notifications

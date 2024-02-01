@@ -20,8 +20,9 @@ class StretchySong(playSpec: SongSpec) {
 
     class StretchedFramesInfo(
         val songFinished: Boolean,
+        val nFramesWritten: Int,
         val curDecoderFrame: Long,
-        val nFramesUntilTransition: Long? = null,
+        val nFramesUntilTransition: Long? = null,   // TODO probably kill this
     ) {}
 
     private val _nFramesToRequestEachIteration = 4410
@@ -49,7 +50,6 @@ class StretchySong(playSpec: SongSpec) {
 
     private val _bypassStretcher = false
 
-    private var _nSamplesExtracted = 0
     private var _nSamplesRequested = 0
     private var _curDecoderFrame = 0L
 
@@ -62,6 +62,10 @@ class StretchySong(playSpec: SongSpec) {
     private var _needsFrontPadding = true
     private var _nFramesLeftToIgnore = 0
     private var _startPos: Float
+    private var _isFinished = false
+
+    val finished: Boolean
+        get() = _isFinished
 
     val playSpec = _playSpec
 
@@ -217,6 +221,11 @@ class StretchySong(playSpec: SongSpec) {
 
     private fun getMoreFrames(): StretchedFramesInfo {
 
+        if (_isFinished) {
+            // TODO nFramesUntilTransition is wrong here!
+            return StretchedFramesInfo(_isFinished, 0, _decoder.curFramePosition, 0)
+        }
+
         var curDecoderFrame = 0L
         var needMoreSamplesForStretcher = true
         var finalBlock = false
@@ -245,14 +254,14 @@ class StretchySong(playSpec: SongSpec) {
 
             convertToFloatFrames(_floatFrames, _framesShortArray, fadeScalarBase, transType)
 
-            _nSamplesExtracted += _nFramesToRequestEachIteration
-
             // Debug mode to skip the stretching altogether
             if (_bypassStretcher) {
                 _stretchedFrames = _floatFrames
                 _nStretchedFrames = _nFramesToRequestEachIteration
                 _stretchedFramesReadIndex = 0
-                return StretchedFramesInfo(_decoder.finished, curDecoderFrame)
+
+                // TODO not sure the count is correct here
+                return StretchedFramesInfo(_decoder.finished, _nStretchedFrames, curDecoderFrame)
             }
 
             var nSamplesToFeedToStretcher = _nFramesToRequestEachIteration
@@ -285,10 +294,11 @@ class StretchySong(playSpec: SongSpec) {
         _nStretchedFrames = numOutputFrames
         _stretchedFramesReadIndex = 0
 
-        return StretchedFramesInfo(finalBlock || _decoder.finished, curDecoderFrame, nFramesUntilTransition)
+        _isFinished = finalBlock || _decoder.finished
+        return StretchedFramesInfo(_isFinished, numOutputFrames, curDecoderFrame, nFramesUntilTransition)
     }
 
-    fun getFrames(flatFloatBuffer: FloatArray, nRequiredFramesInput: Int): StretchedFramesInfo {
+    fun getFrames(flatFloatBuffer: FloatArray, nStartFrame:Int, nRequiredFramesInput: Int): StretchedFramesInfo {
         var nHandledFramesSoFar = 0
         var finished = false
         var nFramesUntilTransition : Long? = null
@@ -331,7 +341,7 @@ class StretchySong(playSpec: SongSpec) {
 
             // If we're writing any frames, then write them into the buffer
             if (nFramesToWriteThisIteration > 0) {
-                var writeIndex = nHandledFramesSoFar * _nChannels
+                var writeIndex = (nStartFrame + nHandledFramesSoFar) * _nChannels
                 for (i in 0 until nFramesToWriteThisIteration) {
                     val readFrameIndex = _stretchedFramesReadIndex + i
 
@@ -348,14 +358,7 @@ class StretchySong(playSpec: SongSpec) {
             nHandledFramesSoFar += nFramesToHandleThisIteration
         }
 
-        if (finished) {
-            Log.d(
-                "LIZARD",
-                "SongStretcher: extracted $_nSamplesExtracted frames " + _nSamplesExtracted.toFloat() / 44100.0f
-            )
-        }
-
-        return StretchedFramesInfo(finished, _curDecoderFrame, nFramesUntilTransition)
+        return StretchedFramesInfo(finished, nHandledFramesSoFar, _curDecoderFrame, nFramesUntilTransition)
     }
 
 
@@ -408,6 +411,8 @@ class StretchySong(playSpec: SongSpec) {
 
     private fun getStretchedFrames(): Pair<Int, Array<FloatArray>> {
         var framesToWrite = _rubber.available()
+
+        // TODO lots of recreating and copying here
         val outputFloatBuffer = Array<FloatArray>(_nChannels) {
             FloatArray(framesToWrite)
         }

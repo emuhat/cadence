@@ -146,14 +146,16 @@ class HomeFragment : Fragment() {
 
 
         awesomeButton.setOnClickListener(View.OnClickListener {
+//            DataManager.shared.db.awesome()
+
             // https://medium.com/@engineermuse/foreground-services-in-android-e131a863a33d
-            try {
-                val myServiceIntent = Intent(context, MyForegroundService::class.java)
-                context.startForegroundService(myServiceIntent)
-            } catch (e: Exception) {
-                val toast = Toast.makeText(context, "Dangit", Toast.LENGTH_SHORT) // in Activity
-                toast.show()
-            }
+//            try {
+//                val myServiceIntent = Intent(context, MyForegroundService::class.java)
+//                context.startForegroundService(myServiceIntent)
+//            } catch (e: Exception) {
+//                val toast = Toast.makeText(context, "Dangit", Toast.LENGTH_SHORT) // in Activity
+//                toast.show()
+//            }
         })
 
 

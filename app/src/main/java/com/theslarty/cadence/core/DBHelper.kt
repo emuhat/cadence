@@ -768,4 +768,13 @@ class DBHelper(
         }
         return nFailed
     }
+
+//    fun awesome() {
+//        val values = ContentValues()
+//        values.put(COLUMN_SONG_STATUS, Status.TODO.value)
+//
+//        val db = this.writableDatabase
+//        db.update(TABLE_SONGS, values, "$COLUMN_SONG_STATUS = ?", arrayOf(Status.ACTIVE.value.toString()));
+//        db.close()
+//    }
 }

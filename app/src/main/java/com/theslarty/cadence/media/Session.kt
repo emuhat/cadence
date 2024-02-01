@@ -54,7 +54,7 @@ class Session(val cadence: Float? = null) {
             Log.i("LIZARD", "NXT $nextSongBPM => songSpeedScalar $nextSongSpeedScalar")
 
 
-            val startPlaySec = db.getEndOffsetForSongID(curSongID) - 5.0f
+            val startPlaySec = db.getEndOffsetForSongID(curSongID) - 5.0123f
 
             val curSongSpec =
                 specWithOptions(curSongID, true, true, curSongSpeedScalar, null, null, startPlaySec)
