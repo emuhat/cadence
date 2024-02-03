@@ -353,12 +353,12 @@ class SongEditActivity : AppCompatActivity() {
             }
         })
 
-        val bpm = db.getBPMForSongID(_songID)
+        val songBPM = db.getBPMForSongID(_songID)
         val track_loudness = db.getTrackLoudnessForSongID(_songID)
 
         _bpmGroup = setupGroupBox(R.id.bpm_lock_button,
             R.id.bpm_hidden_panel,
-            !(db.isBPMLockedForSongID(_songID) && bpm != null),
+            !(db.isBPMLockedForSongID(_songID) && songBPM.bpm != null),
             { curVis: Boolean ->
                 DataManager.shared.db.setIsBPMLockedForSongID(_songID, curVis)
             })
@@ -382,13 +382,13 @@ class SongEditActivity : AppCompatActivity() {
             false,  // never initially visible
             {})
 
-        var needBPM = (bpm == null)
-        var needTrackGain = (track_loudness == null)
+        val needBPM = (songBPM.bpm == null)
+        val needTrackGain = (track_loudness == null)
 
-        setBPM(bpm, false)
+        setBPM(songBPM.bpm, false)
         setTrackLoudness(track_loudness, false)
 
-        Log.d("LIZARD", ">>>>>>>>>> BPM $bpm  track loudness = $track_loudness")
+        Log.d("LIZARD", ">>>>>>>>>> BPM $songBPM  track loudness = $track_loudness")
 
         _mediaNotifications = makeNotifications()
         DataManager.shared.sessionPlayer.addObserver(_mediaNotifications!!)
@@ -587,7 +587,6 @@ class SongEditActivity : AppCompatActivity() {
             _songID,
             applyStartTransition,
             applyEndTransition,
-            1.0f,
             if (withClicker && _bpm != null) _bpm!! else null,
             clickerPlayForSec,
             playStartOffset,

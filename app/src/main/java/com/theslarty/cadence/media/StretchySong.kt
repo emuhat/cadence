@@ -58,7 +58,7 @@ class StretchySong(playSpec: SongSpec) {
 
     private var _rubber: RubberBandStretcher
 
-    private var _stretchFactor = 1.0 / playSpec.speedScalar.toDouble()
+    private var _stretchFactor = 1.0
     private var _needsFrontPadding = true
     private var _nFramesLeftToIgnore = 0
     private var _startPos: Float
@@ -78,6 +78,10 @@ class StretchySong(playSpec: SongSpec) {
 
         _floatFrames = Array<FloatArray>(_nChannels) {
             FloatArray(_nFramesToRequestEachIteration)
+        }
+
+        if (playSpec.targetBPM != null && playSpec.songBPM.bpm != null) {
+            _stretchFactor = playSpec.songBPM.bpm!!.toDouble() / playSpec.targetBPM.toDouble()
         }
 
         _rubber = RubberBandStretcher(

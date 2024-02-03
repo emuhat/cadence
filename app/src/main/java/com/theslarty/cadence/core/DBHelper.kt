@@ -10,6 +10,7 @@ import android.util.Log
 import android.widget.Toast
 import androidx.core.database.getFloatOrNull
 import androidx.core.database.getStringOrNull
+import com.theslarty.cadence.types.SongBPM
 import com.theslarty.cadence.types.SongData
 import com.theslarty.cadence.types.SongDisplayInfo
 import com.theslarty.cadence.types.SongFilter
@@ -506,15 +507,15 @@ class DBHelper(
         return 0
     }
 
-    fun getBPMForSongID(id: SongID): Float? {
+    fun getBPMForSongID(id: SongID): SongBPM {
         val query = "SELECT $COLUMN_SONG_BPM from $TABLE_SONGS WHERE $COLUMN_ID =" + id.value
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)
 
         if (cursor.moveToNext()) {
-            return cursor.getFloatOrNull(0)
+            return SongBPM(cursor.getFloatOrNull(0))
         }
-        return null
+        return SongBPM(null)
     }
 
     fun updateBPMForSongID(id: SongID, bpm: Float?) {
@@ -616,7 +617,7 @@ class DBHelper(
                         getArtistForSongID(songID),
                         getAlbumForSongID(songID),
                         getDurationForSongID(songID),
-                        getBPMForSongID(songID),
+                        getBPMForSongID(songID).bpm,
                         getTrackLoudnessForSongID(songID),
                         getStartOffsetForSongID(songID),
                         getPrerollLengthForSongID(songID),

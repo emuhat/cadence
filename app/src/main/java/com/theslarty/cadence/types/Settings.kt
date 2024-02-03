@@ -16,7 +16,15 @@ class Settings {
         }
 
         fun defaultCadence(): Float {
-            return 170.0f
+            return 145.0f
+        }
+
+        fun uncadencedSongGapSecs(): Float {
+            return 1.0f
+        }
+
+        fun beatsBetweenSongs(): Int {
+            return 4
         }
     }
 }

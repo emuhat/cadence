@@ -31,37 +31,29 @@ class Session(val cadence: Float? = null) {
     companion object {
 
         fun awesomeDemoSession(): Session? {
-            var db = DataManager.shared.db
+            val db = DataManager.shared.db
 
-            var curSongID = SongID(54) //db.randomSong()
-            var curSongBPM = db.getBPMForSongID(curSongID)
-            if (curSongBPM == null) {
+            val curSongID = SongID(72) //db.randomSong()
+            val curSongBPM = db.getBPMForSongID(curSongID)
+            if (curSongBPM.bpm == null) {
                 return null
             }
 
-            var nextSongID = SongID(5) //db.randomSong()
-            var nextSongBPM = db.getBPMForSongID(nextSongID)
-            if (nextSongBPM == null) {
+            val nextSongID = SongID(358) //db.randomSong()
+            val nextSongBPM = db.getBPMForSongID(nextSongID)
+            if (nextSongBPM.bpm == null) {
                 return null
             }
 
             val cadence = Settings.defaultCadence()
-
-            var curSongSpeedScalar = cadence / curSongBPM
-            Log.i("LIZARD", "CUR $curSongBPM => songSpeedScalar $curSongSpeedScalar")
-
-            var nextSongSpeedScalar = cadence / nextSongBPM
-            Log.i("LIZARD", "NXT $nextSongBPM => songSpeedScalar $nextSongSpeedScalar")
-
-
             val startPlaySec = db.getEndOffsetForSongID(curSongID) - 5.0123f
 
             val curSongSpec =
-                specWithOptions(curSongID, true, true, curSongSpeedScalar, null, null, startPlaySec)
+                specWithOptions(curSongID, true, true, cadence, null, null, startPlaySec)
             val nextSongSpec =
-                specWithOptions(nextSongID, true, true, nextSongSpeedScalar, null, null, null)
+                specWithOptions(nextSongID, true, true, cadence, null, null, null)
 
-            var session = Session(cadence)
+            val session = Session(cadence)
             session.setSingleSpec(curSongSpec)
             session.setNextSpec(nextSongSpec)
             return session
@@ -71,7 +63,6 @@ class Session(val cadence: Float? = null) {
             id: SongID,
             applyStartTransition: Boolean = true,
             applyEndTransition: Boolean = true,
-            speedScalar: Float = 1.0f,
             clickerBPM: Float? = null,
             clickerPlayForSec: Float? = null,
             playStartOffset: Float? = null,
@@ -80,7 +71,7 @@ class Session(val cadence: Float? = null) {
                 id,
                 applyStartTransition,
                 applyEndTransition,
-                speedScalar,
+                null,
                 clickerBPM,
                 clickerPlayForSec,
                 playStartOffset
@@ -94,13 +85,13 @@ class Session(val cadence: Float? = null) {
             id: SongID,
             applyStartTransition: Boolean,
             applyEndTransition: Boolean,
-            speedScalar: Float,
+            targetBPM: Float?,
             clickerBPM: Float?,
             clickerPlayForSec: Float?,
             playStartOffset: Float?,
         ): SongAndClickerSpec {
 
-            var db = DataManager.shared.db
+            val db = DataManager.shared.db
             var clickerSpec: ClickerSpec? = null
 
             val songSpec = SongSpec(
@@ -113,8 +104,9 @@ class Session(val cadence: Float? = null) {
                 if (applyEndTransition) db.getEndOffsetForSongID(id) else db.getDurationForSongID(id),
                 if (applyEndTransition) db.getPostrollLengthForSongID(id) else 0.0f,
                 if (applyEndTransition) db.isPostrollFadeEnabledForSongID(id) else false,
-                playStartOffset,
-                speedScalar
+                db.getBPMForSongID(id),
+                targetBPM,
+                playStartOffset
             )
 
             if (clickerBPM != null) {
