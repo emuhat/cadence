@@ -444,7 +444,7 @@ class Mixer() {
 
         Log.i("LIZARD", "-------------------------------------------")
 
-        val gapLenSecs_Wall = breakSecs_Wall - activePostrollSecs_Wall - nextPrerollSecs_Wall
+        var gapLenSecs_Wall = breakSecs_Wall - activePostrollSecs_Wall - nextPrerollSecs_Wall
         Log.i("LIZARD", "gapLenSecs_Wall $gapLenSecs_Wall")
 
         Log.i("LIZARD", "-------------------------------------------")
@@ -468,6 +468,14 @@ class Mixer() {
 
         // There's a gap -- compute the number of gap frames
         if (gapLenSecs_Wall > 0.0) {
+
+
+//            val breakSecs4_Wall = singleBeatTimeSec_Wall * 4.0f     // TODO HACK HACK
+//
+//            if (gapLenSecs_Wall > breakSecs4_Wall) {
+//                gapLenSecs_Wall -= breakSecs4_Wall
+//            }
+
             _nGapFramesLeft =
                 (Settings.supportedSampleRate().toDouble() * gapLenSecs_Wall.toDouble()).toLong()
         }

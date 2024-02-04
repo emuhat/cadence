@@ -570,8 +570,8 @@ class DBHelper(
         return null
     }
 
-    fun randomSong(): SongID? {
-        val query = getBasicSongSelectQuery("ORDER BY RANDOM() LIMIT 1")
+    fun randomActiveSong(): SongID? {
+        val query = getBasicSongSelectQuery("where status = ${Status.ACTIVE.value} ORDER BY RANDOM() LIMIT 1")
 
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)

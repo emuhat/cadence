@@ -16,7 +16,7 @@ class Settings {
         }
 
         fun defaultCadence(): Float {
-            return 145.0f
+            return 165.0f
         }
 
         fun uncadencedSongGapSecs(): Float {

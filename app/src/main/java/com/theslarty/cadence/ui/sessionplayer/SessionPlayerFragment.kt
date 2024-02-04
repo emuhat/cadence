@@ -12,6 +12,7 @@ import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.databinding.FragmentSessionPlayerBinding
 import com.theslarty.cadence.media.Session
 import com.theslarty.cadence.media.SessionPlayer
+import com.theslarty.cadence.types.SongID
 
 class SessionPlayerFragment : Fragment() {
 
@@ -62,7 +63,13 @@ class SessionPlayerFragment : Fragment() {
                 return@OnClickListener
             }
 
-            sessionPlayer.playSession(Session.awesomeDemoSession())
+            val fromSongID = db.randomActiveSong() //SongID(72)
+            val toSongID = db.randomActiveSong() // SongID(358)
+
+            if (fromSongID != null && toSongID != null) {
+                sessionPlayer.playSession(Session.awesomeDemoSession(fromSongID, toSongID))
+            }
+
 //
 //            var id = SongID(54) //db.randomSong()
 //

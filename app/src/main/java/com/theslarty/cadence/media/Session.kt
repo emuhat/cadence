@@ -30,16 +30,14 @@ class Session(val cadence: Float? = null) {
 
     companion object {
 
-        fun awesomeDemoSession(): Session? {
+        fun awesomeDemoSession(curSongID:SongID, nextSongID:SongID): Session? {
             val db = DataManager.shared.db
 
-            val curSongID = SongID(72) //db.randomSong()
             val curSongBPM = db.getBPMForSongID(curSongID)
             if (curSongBPM.bpm == null) {
                 return null
             }
 
-            val nextSongID = SongID(358) //db.randomSong()
             val nextSongBPM = db.getBPMForSongID(nextSongID)
             if (nextSongBPM.bpm == null) {
                 return null
