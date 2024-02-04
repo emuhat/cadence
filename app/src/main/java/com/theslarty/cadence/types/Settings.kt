@@ -24,7 +24,7 @@ class Settings {
         }
 
         fun beatsBetweenSongs(): Int {
-            return 4
+            return 8
         }
     }
 }

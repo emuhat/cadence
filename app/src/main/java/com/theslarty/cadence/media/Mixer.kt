@@ -237,6 +237,10 @@ class Mixer() {
                 _masterFramePos = stretchedInfo.curDecoderFrame
                 nFramesWrittenSoFar += stretchedInfo.nFramesWritten
 
+//                if (_transitionPtFrames != null) {
+//                    Log.d("LIZARD", "Trans frame ${_transitionPtFrames} decoder frame $_masterFramePos")
+//                }
+
                 if (stretchedInfo.songFinished) {
                     Log.i("LIZARD", "ACTIVE stretchedInfo.songFinished!!!! ")
                 }
@@ -311,8 +315,20 @@ class Mixer() {
     }
 
     private fun checkForSongTransition() {
+
+        if (_transitionPtFrames == null) return
+
+//        val a = _activeSong != null
+//        val b = !_activeSong!!.song.finished
+//        val c = _transitionPtFrames != null
+//        val d = _transitionPtFrames!! >= _masterFramePos
+//        val e = _transitionPtFrames!! < (_masterFramePos + _nFramesToWrite)
+//
+//        Log.i("LIZARD", "Transition check $a $b $c $d $e")
+
         if (_activeSong != null && !_activeSong!!.song.finished && _transitionPtFrames != null) {
-            if (_transitionPtFrames!! >= _masterFramePos && _transitionPtFrames!! < (_masterFramePos + _nFramesToWrite)) {
+//            if (_transitionPtFrames!! >= _masterFramePos && _transitionPtFrames!! < (_masterFramePos + _nFramesToWrite)) {
+            if (_masterFramePos > _transitionPtFrames!!) {
                 Log.d("LIZARD", "Mixer Transition!!!!")
 
                 _transitionPtFrames = null      // TODO doesn't belong here
@@ -385,64 +401,119 @@ class Mixer() {
         val activePlaySpec = _activeSong!!.song.playSpec
         val nextPlaySpec = _nextSong!!.song.playSpec
 
-        val singleBeatTimeSec = (60.0f / targetBPM)
-        val cadencedSongGapSecs = singleBeatTimeSec * Settings.beatsBetweenSongs().toFloat()
 
 //        var curSongSpeedScalar = cadence / curSongBPM
 
-        val activeDurationScalar = activePlaySpec.songBPM.bpm!! / targetBPM
-        val activePostrollScaledSecs = activePlaySpec.postrollLength * activeDurationScalar
-        val activeCadencedSongGapSecs = cadencedSongGapSecs / activeDurationScalar
+        // target = 200, active = 100
+        val wallToActiveScalar = targetBPM / activePlaySpec.songBPM.bpm!!
+        val activeToWallScalar = activePlaySpec.songBPM.bpm!! / targetBPM
 
-        val nextDurationScalar = nextPlaySpec.songBPM.bpm!! / targetBPM
-        val nextPrerollScaledSecs = nextPlaySpec.prerollLength * nextDurationScalar
-        val nextPrerollScaledInActiveTimeSecs = nextPrerollScaledSecs / activeDurationScalar
+        val wallToNextScalar = targetBPM / nextPlaySpec.songBPM.bpm!!      // scalar = 2.0
+        val nextToWallScalar = nextPlaySpec.songBPM.bpm!! / targetBPM     // scalar = 0.5
 
-        Log.i("LIZARD", "Postroll: ${activePlaySpec.postrollLength} -> $activePostrollScaledSecs")
-        Log.i("LIZARD", "Preroll: ${nextPlaySpec.prerollLength} -> $nextPrerollScaledSecs")
-        Log.i("LIZARD", "nextPrerollScaledInActiveTimeSecs: $nextPrerollScaledInActiveTimeSecs")
-        Log.i("LIZARD", "cadencedSongGapSecs $cadencedSongGapSecs")
-        Log.i("LIZARD", "activeCadencedSongGapSecs $activeCadencedSongGapSecs")
+        Log.i("LIZARD", "wall BPM ${targetBPM}")
+        val singleBeatTimeSec_Wall = (60.0f / targetBPM)
+        val breakSecs_Wall = singleBeatTimeSec_Wall * Settings.beatsBetweenSongs().toFloat()
+        Log.i("LIZARD", "breakSecs_Wall (${Settings.beatsBetweenSongs()} beats) $breakSecs_Wall")
 
-        val leftoverGapSecs = cadencedSongGapSecs - nextPrerollScaledSecs - activePostrollScaledSecs
+        Log.i("LIZARD", "-------------------------------------------")
 
-        Log.i("LIZARD", "leftoverGapSecs $leftoverGapSecs")
+        Log.i("LIZARD", "active BPM ${activePlaySpec.songBPM.bpm!!}")
+        Log.i("LIZARD", "wallToActiveScalar $wallToActiveScalar")
+        Log.i("LIZARD", "activeToWallScalar $activeToWallScalar")
 
-        // There's gonna be a gap
-        if (leftoverGapSecs > 0) {
+        Log.i("LIZARD", "-------------------------------------------")
+
+        Log.i("LIZARD", "next BPM ${nextPlaySpec.songBPM.bpm!!}")
+        Log.i("LIZARD", "wallToNextScalar $wallToNextScalar")
+        Log.i("LIZARD", "nextToWallScalar $nextToWallScalar")
+
+        Log.i("LIZARD", "-------------------------------------------")
+
+        val activePostrollSecs_Wall = activePlaySpec.postrollLength * activeToWallScalar
+        Log.i("LIZARD", "Active Postroll Secs ${activePlaySpec.postrollLength}")
+        Log.i("LIZARD", "activePostrollSecs_Wall $activePostrollSecs_Wall")
+
+        Log.i("LIZARD", "-------------------------------------------")
+
+        val nextPrerollSecs_Wall = nextPlaySpec.prerollLength * nextToWallScalar
+        Log.i("LIZARD", "Next Preroll Secs ${nextPlaySpec.prerollLength}")
+        Log.i("LIZARD", "nextPrerollSecs_Wall $nextPrerollSecs_Wall")
+        val nextPrerollSecs_Active = nextPrerollSecs_Wall * wallToActiveScalar
+        Log.i("LIZARD", "nextPrerollSecs_Active $nextPrerollSecs_Active")
+
+        Log.i("LIZARD", "-------------------------------------------")
+
+        val gapLenSecs_Wall = breakSecs_Wall - activePostrollSecs_Wall - nextPrerollSecs_Wall
+        Log.i("LIZARD", "gapLenSecs_Wall $gapLenSecs_Wall")
+
+        Log.i("LIZARD", "-------------------------------------------")
+
+        Log.i("LIZARD", "endOffset_Active ${activePlaySpec.endOffset}")
+        val breakSecs_Active = breakSecs_Wall * wallToActiveScalar
+
+        Log.i("LIZARD", "breakSecs_Active $breakSecs_Active")
+
+
+//        Log.i("LIZARD", "transPoint_Active $transPoint_Active")
+
+        Log.i("LIZARD", "-------------------------------------------")
+
+
+        Log.i("LIZARD", "_transitionPtFrames $_transitionPtFrames")
+
+
+        Log.i("LIZARD", "-------------------------------------------")
+
+
+        // There's a gap -- compute the number of gap frames
+        if (gapLenSecs_Wall > 0.0) {
             _nGapFramesLeft =
-                (Settings.supportedSampleRate().toDouble() * leftoverGapSecs.toDouble()).toLong()
-            Log.i("LIZARD", "Setting _nGapFramesLeft = $_nGapFramesLeft")
+                (Settings.supportedSampleRate().toDouble() * gapLenSecs_Wall.toDouble()).toLong()
         }
 
-        // No gap -- need to compute the transition point
+        // No gap -- compute a transition point
         else {
-//            val transitionPtSec = _activeSong!!.song.playSpec.endOffset
-            // We transition to the new song as soon as soon as we start playing it
-            // Computing FRAMES here so we use UNSCALED times
-            val transitionPtSec =
-                activePlaySpec.endOffset + activeCadencedSongGapSecs - nextPrerollScaledInActiveTimeSecs// + cadencedSongGapSecs// - activePlaySpec.postrollLength// + cadencedSongGapSecs - nextPlaySpec.prerollLength
+            val transPoint_Active =
+                activePlaySpec.endOffset + breakSecs_Active - nextPrerollSecs_Active
+            Log.i("LIZARD", "transPoint_Active $transPoint_Active")
+
             _transitionPtFrames =
-                (Settings.supportedSampleRate().toDouble() * transitionPtSec.toDouble()).toLong()
-            //TODO there's still a leftover frame fudge factor here to consider!!!
+                (Settings.supportedSampleRate().toDouble() * transPoint_Active.toDouble()).toLong()
         }
 
-//        val nextPreroll = _nextSong!!.song.playSpec.prerollLength
-//
-//
+        //        val activeCadencedSongGapSecs = cadencedSongGapSecs / activeDurationScalar
 
+
+//        Log.i("LIZARD", "Postroll: ${activePlaySpec.postrollLength} -> $activePostrollScaledSecs")
+//        Log.i("LIZARD", "Preroll: ${nextPlaySpec.prerollLength} -> $nextPrerollScaledSecs")
+//        Log.i("LIZARD", "nextPrerollScaledInActiveTimeSecs: $nextPrerollScaledInActiveTimeSecs")
+//        Log.i("LIZARD", "cadencedSongGapSecs $cadencedSongGapSecs")
+//        Log.i("LIZARD", "activeCadencedSongGapSecs $activeCadencedSongGapSecs")
+//
+//        val leftoverGapSecs =
+//            cadencedSongGapSecs - nextPrerollScaledSecs - activePostrollSecs_Target
 //
 //        Log.i("LIZARD", "leftoverGapSecs $leftoverGapSecs")
-
-
-//        val transitionPtSec = _activeSong!!.song.playSpec.endOffset
 //
-//        _transitionPtFrames =
-//            (Settings.supportedSampleRate().toDouble() * transitionPtSec.toDouble()).toLong()
+//        // There's gonna be a gap
+//        if (leftoverGapSecs > 0) {
+//            _nGapFramesLeft =
+//                (Settings.supportedSampleRate().toDouble() * leftoverGapSecs.toDouble()).toLong()
+//            Log.i("LIZARD", "Setting _nGapFramesLeft = $_nGapFramesLeft")
+//        }
 //
-//        Log.i("LIZARD", "TransitionPoint: $transitionPtSec")
-//        Log.i("LIZARD", "TransitionPointFrames: $_transitionPtFrames")
-
+//        // No gap -- need to compute the transition point
+//        else {
+////            val transitionPtSec = _activeSong!!.song.playSpec.endOffset
+//            // We transition to the new song as soon as soon as we start playing it
+//            // Computing FRAMES here so we use UNSCALED times
+//            val transitionPtSec =
+//                activePlaySpec.endOffset + activeCadencedSongGapSecs - nextPrerollSecs_Target// + cadencedSongGapSecs// - activePlaySpec.postrollLength// + cadencedSongGapSecs - nextPlaySpec.prerollLength
+//            _transitionPtFrames =
+//                (Settings.supportedSampleRate().toDouble() * transitionPtSec.toDouble()).toLong()
+//            //TODO there's still a leftover frame fudge factor here to consider!!!
+//        }
 
     }
 
