@@ -27,6 +27,9 @@
             android:name=".ui.songedit.TapBPMActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.songedit.SongScanActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.songedit.SongEditActivity"
             android:exported="false" />
         <activity

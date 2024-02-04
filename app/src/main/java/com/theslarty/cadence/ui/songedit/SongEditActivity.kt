@@ -339,7 +339,7 @@ class SongEditActivity : AppCompatActivity() {
 
         setSpeed(1.0f)
 
-        _bpmText = findViewById<TextView>(R.id.bpm_text_id)
+        _bpmText = findViewById<TextView>(R.id.found_songs_text)
         _bpmTimesTwo = findViewById<Button>(R.id.bpm_times_two)
         _bpmTimesTwo.setOnClickListener(View.OnClickListener {
             if (_bpm != null) {
@@ -568,8 +568,7 @@ class SongEditActivity : AppCompatActivity() {
 
         // Ending transition
         if (transitionType != null && transitionType == TransitionType.END) {
-            playStartOffset =
-                db.getEndOffsetForSongID(_songID) - pre_transition_leadin_sec
+            playStartOffset = db.getEndOffsetForSongID(_songID) - pre_transition_leadin_sec
         }
 
         var clickerPlayForSec: Float? = null
@@ -727,6 +726,24 @@ class SongEditActivity : AppCompatActivity() {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
+
+            R.id.forget_song -> {
+                AlertDialog.Builder(this).setTitle("Forget Song")
+                    .setMessage("Are you sure you want to forget this song?")
+                    .setPositiveButton("Forget", DialogInterface.OnClickListener { dialog, which ->
+                        val wasForgotten = DataManager.shared.db.forgetSong(_songID)
+
+                        val toast = Toast.makeText(
+                            this, "Successfully forgot song.", Toast.LENGTH_SHORT
+                        )
+                        toast.show()
+                        finish()
+
+                    }).setNegativeButton("Cancel", null).show()
+
+                return true;
+            }
+
             R.id.delete_song -> {
                 AlertDialog.Builder(this).setTitle("Delete Song")
                     .setMessage("Are you sure you want to delete this song?")
@@ -735,9 +752,7 @@ class SongEditActivity : AppCompatActivity() {
 
                         if (wasDeleted) {
                             val toast = Toast.makeText(
-                                this,
-                                "Successfully deleted song.",
-                                Toast.LENGTH_SHORT
+                                this, "Successfully deleted song.", Toast.LENGTH_SHORT
                             )
                             toast.show()
                             finish()

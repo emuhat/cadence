@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/found_songs_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_marginTop="30dp"
+        android:layout_marginEnd="8dp"
+        android:text="Scanning..."
+        android:textSize="20dp"
+        android:textAlignment="center" />
+
+    <ProgressBar
+        android:id="@+id/data_extractor_spinner"
+        android:layout_width="fill_parent"
+        android:layout_marginTop="50dp"
+        android:layout_height="70dp" />
+
+    <Button
+        android:id="@+id/stop_scan_button"
+        android:layout_width="250dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:text="Stop Scan" />
+
+</LinearLayout>

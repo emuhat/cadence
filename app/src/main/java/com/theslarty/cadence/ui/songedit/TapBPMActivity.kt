@@ -32,7 +32,7 @@ class TapBPMActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_tap_bpm_activity)
 
-        textView = findViewById<TextView>(R.id.bpm_text_id)
+        textView = findViewById<TextView>(R.id.found_songs_text)
         textView.text = "Suckit"
 
         var finishButton = findViewById<Button>(R.id.finish_button)

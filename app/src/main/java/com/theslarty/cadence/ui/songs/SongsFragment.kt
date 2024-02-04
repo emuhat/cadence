@@ -3,6 +3,7 @@ package com.theslarty.cadence.ui.songs
 import android.app.AlertDialog
 import android.content.Context
 import android.content.DialogInterface
+import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.Menu
@@ -24,6 +25,8 @@ import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.databinding.FragmentSongsBinding
 import com.theslarty.cadence.types.SongFilter
+import com.theslarty.cadence.ui.songedit.SongScanActivity
+import com.theslarty.cadence.ui.songedit.TapBPMActivity
 import com.theslarty.cadence.ui.songlist.SongListFragment
 
 private lateinit var _tabs: TabLayout
@@ -87,35 +90,50 @@ class SongsFragment : Fragment(), MenuProvider {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == R.id.smart_delete_dupes) {
-            val db = DataManager.shared.db
-            var deleteList = db.getSmartDeleteList()
-
-            var builder = StringBuilder()
-            builder.append("About to delete ${deleteList.size} songs:\n\n")
-            for (c in deleteList) {
-                val title = db.getTitleForSongID(c)
-                val artist = db.getArtistForSongID(c)
-                builder.append("$title - $artist\n")
-            }
-
-
-            AlertDialog.Builder(getActivity()).setTitle("Delete Songs")
-                .setMessage(builder.toString())
-                .setPositiveButton("Delete All", DialogInterface.OnClickListener { dialog, which ->
-                    val nFailed = DataManager.shared.db.deleteSongsFromList(deleteList)
-
-                    if (nFailed > 0) {
-                        val toast = Toast.makeText(
-                            context, "Failed to delete $nFailed songs!", Toast.LENGTH_SHORT
-                        )
-                        toast.show()
-                    }
-
-                    var page = _pageAdapter.getCurrentFragment() as SongListFragment
-                    page.refresh()
-                }).setNegativeButton("Cancel", null).show()
+            smartDeleteDupes()
         }
+
+        else if (item.itemId == R.id.scan_for_songs) {
+            scanForSongs()
+        }
+
         return true  // this line
+    }
+
+    private fun scanForSongs()
+    {
+        val myIntent = Intent(getContext(), SongScanActivity::class.java)
+        startActivity(myIntent)
+    }
+
+    private fun smartDeleteDupes() {
+        val db = DataManager.shared.db
+        var deleteList = db.getSmartDeleteList()
+
+        var builder = StringBuilder()
+        builder.append("About to delete ${deleteList.size} songs:\n\n")
+        for (c in deleteList) {
+            val title = db.getTitleForSongID(c)
+            val artist = db.getArtistForSongID(c)
+            builder.append("$title - $artist\n")
+        }
+
+
+        AlertDialog.Builder(getActivity()).setTitle("Delete Songs")
+            .setMessage(builder.toString())
+            .setPositiveButton("Delete All", DialogInterface.OnClickListener { dialog, which ->
+                val nFailed = DataManager.shared.db.deleteSongsFromList(deleteList)
+
+                if (nFailed > 0) {
+                    val toast = Toast.makeText(
+                        context, "Failed to delete $nFailed songs!", Toast.LENGTH_SHORT
+                    )
+                    toast.show()
+                }
+
+                var page = _pageAdapter.getCurrentFragment() as SongListFragment
+                page.refresh()
+            }).setNegativeButton("Cancel", null).show()
     }
 
 }

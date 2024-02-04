@@ -104,8 +104,6 @@ class HomeFragment : Fragment() {
         val root: View = binding.root
 
         val textView2: TextView = binding.textHome2
-        val derpButton: Button = binding.derpButton
-        val stopScanButton: Button = binding.stopScanButton
         val nukeButton: Button = binding.nukeButton
         val awesomeButton: Button = binding.awesomeButton
         val exportButton: Button = binding.exportButton
@@ -116,24 +114,6 @@ class HomeFragment : Fragment() {
 
         val context = context as MainActivity
 
-
-        val onNewSongFound: (Int) -> Unit = { name: Int ->
-            Log.d("LIZARD", "new song found " + name)
-            textView2.text = "found songs: " + name
-        }
-
-        _scanner.setOnNewSongFound(onNewSongFound)
-
-        val onFinished: () -> Unit = { ->
-            Log.d("LIZARD", "scan finished")
-            textView2.text = "done scanning"
-        }
-
-        _scanner.setOnFinished(onFinished)
-
-        stopScanButton.setOnClickListener(View.OnClickListener {
-            _scanner.stopScan()
-        })
 
         nukeButton.setOnClickListener(View.OnClickListener {
             val toast = Toast.makeText(context, "NUKE.", Toast.LENGTH_SHORT) // in Activity
@@ -178,27 +158,6 @@ class HomeFragment : Fragment() {
         tapButton.setOnClickListener(View.OnClickListener {
             val myIntent = Intent(getContext(), TapBPMActivity::class.java)
             startActivity(myIntent)
-        })
-
-        derpButton.setOnClickListener(View.OnClickListener {
-
-            if (ContextCompat.checkSelfPermission(
-                    context,
-                    android.Manifest.permission.READ_MEDIA_AUDIO
-                ) == PackageManager.PERMISSION_GRANTED
-            ) {
-            } else {
-                ActivityCompat.requestPermissions(
-                    context,
-                    arrayOf(android.Manifest.permission.READ_MEDIA_AUDIO),
-                    1
-                )
-            }
-
-            textView2.text = "scanning"
-            _scanner.startScan()
-
-            return@OnClickListener
         })
 
         debugViewModel.text.observe(viewLifecycleOwner) {

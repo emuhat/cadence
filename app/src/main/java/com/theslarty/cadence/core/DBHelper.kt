@@ -547,6 +547,12 @@ class DBHelper(
         return true
     }
 
+    fun forgetSong(id: SongID) {
+        val db = this.writableDatabase
+        db.delete(TABLE_SONGS, "_id=?", arrayOf<String>(id.value.toString()))
+        db.close()
+    }
+
     private fun getSongIDFromCursor(cursor: Cursor): SongID {
         return SongID(cursor.getInt(0))
     }
