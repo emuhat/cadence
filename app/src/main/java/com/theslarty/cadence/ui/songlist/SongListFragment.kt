@@ -25,6 +25,7 @@ class SongListFragment() : Fragment() {
 
     private lateinit var _adapter: SongListAdapter
     private var _songFilter = SongFilter.ALL
+    private lateinit var _summaryText: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,6 +42,7 @@ class SongListFragment() : Fragment() {
         val view = inflater.inflate(R.layout.fragment_song_list, container, false)
 
         val recyclerView: RecyclerView = view.findViewById(R.id.recycler_view)
+        _summaryText = view.findViewById(R.id.songlist_summary_text)
 
         // Setup D&D feature and RecyclerView
         val dragMgr = RecyclerViewDragDropManager()
@@ -62,6 +64,8 @@ class SongListFragment() : Fragment() {
         recyclerView.adapter = dragMgr.createWrappedAdapter(_adapter)
         dragMgr.attachRecyclerView(recyclerView)
 
+        updateSummaryText()
+
         return view
     }
 
@@ -73,16 +77,20 @@ class SongListFragment() : Fragment() {
     fun refresh() {
         _adapter.getSome()
         _adapter.notifyDataSetChanged()
+        updateSummaryText()
+    }
+
+    private fun updateSummaryText()
+    {
+        val nItems = _adapter.getItemCount()
+        _summaryText.text = "$nItems songs"
     }
 
     override fun onStart() {
         super.onStart()
     }
 
-    internal class MyItem(val id: Long, val text: String)
-
-    internal class SongViewHolder(itemView: View) :
-        AbstractDraggableItemViewHolder(itemView) {
+    internal class SongViewHolder(itemView: View) : AbstractDraggableItemViewHolder(itemView) {
         var songName: TextView
         var songArtist: TextView
         var container: LinearLayout
@@ -120,8 +128,8 @@ class SongListFragment() : Fragment() {
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SongViewHolder {
-            val v: View = LayoutInflater.from(parent.context)
-                .inflate(R.layout.song_list_item, parent, false)
+            val v: View =
+                LayoutInflater.from(parent.context).inflate(R.layout.song_list_item, parent, false)
             return SongViewHolder(v)
         }
 
