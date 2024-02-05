@@ -55,20 +55,20 @@ class SessionPlayerFragment : Fragment() {
 
 
         playPauseButton.setOnClickListener(View.OnClickListener {
-            var db = DataManager.shared.db
-            var player = DataManager.shared.sessionPlayer
-
-            if (player.curState == SessionPlayer.State.PLAYING) {
-                player.stopPlaying()
-                return@OnClickListener
-            }
-
-            val fromSongID = db.randomActiveSong() //SongID(72)
-            val toSongID = db.randomActiveSong() // SongID(358)
-
-            if (fromSongID != null && toSongID != null) {
-                sessionPlayer.playSession(Session.awesomeDemoSession(fromSongID, toSongID))
-            }
+//            var db = DataManager.shared.db
+//            var player = DataManager.shared.sessionPlayer
+//
+//            if (player.curState == SessionPlayer.State.PLAYING) {
+//                player.stopPlaying()
+//                return@OnClickListener
+//            }
+//
+//            val fromSongID = db.randomActiveSong() //SongID(72)
+//            val toSongID = db.randomActiveSong() // SongID(358)
+//
+//            if (fromSongID != null && toSongID != null) {
+//                sessionPlayer.playSession(Session.awesomeDemoSession(fromSongID, toSongID))
+//            }
 
 //
 //            var id = SongID(54) //db.randomSong()

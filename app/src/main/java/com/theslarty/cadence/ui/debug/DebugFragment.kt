@@ -4,30 +4,32 @@ import android.app.AlertDialog
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
+import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
-import android.text.method.ScrollingMovementMethod
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.AdapterView.OnItemClickListener
+import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
-import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
-import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
-import com.theslarty.cadence.core.SongScanner
+import com.theslarty.cadence.core.TestCases
 import com.theslarty.cadence.databinding.FragmentDebugBinding
+import com.theslarty.cadence.media.SessionPlayer
 import com.theslarty.cadence.ui.MainActivity
+import com.theslarty.cadence.ui.songedit.SongEditActivity
 import com.theslarty.cadence.ui.songedit.TapBPMActivity
 
 
@@ -49,9 +51,7 @@ class MyForegroundService : Service() {
         // Create a notification channel
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val notificationChannel = NotificationChannel(
-                service_channel,
-                "My Service Channel",
-                NotificationManager.IMPORTANCE_DEFAULT
+                service_channel, "My Service Channel", NotificationManager.IMPORTANCE_DEFAULT
             )
 
             Log.d("LIZARD", "notify 1")
@@ -63,8 +63,7 @@ class MyForegroundService : Service() {
         }
 
         val notification = NotificationCompat.Builder(this, service_channel)
-            .setContentTitle("My Foreground Service")
-            .setContentText("Lizard!!!")
+            .setContentTitle("My Foreground Service").setContentText("Lizard!!!")
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setSmallIcon(R.drawable.ic_stat_name) // You can uncomment this line if you have a valid icon.
             .build()
@@ -79,16 +78,23 @@ class MyForegroundService : Service() {
     }
 }
 
-
 class HomeFragment : Fragment() {
 
     private var _binding: FragmentDebugBinding? = null
-    private var _scanner = SongScanner()
+
 //    private var _service = MyForegroundService(requireContext())
 
     // This property is only valid between onCreateView and
     // onDestroyView.
     private val binding get() = _binding!!
+    private lateinit var _testCaseList: ListView
+    private lateinit var _fromButton: Button
+    private lateinit var _toButton: Button
+    private lateinit var _fromTitle: TextView
+    private lateinit var _toTitle: TextView
+
+    private lateinit var _testCases: TestCases
+    private lateinit var _context: Context
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -96,8 +102,7 @@ class HomeFragment : Fragment() {
         savedInstanceState: Bundle?,
     ): View {
 
-        val debugViewModel =
-            ViewModelProvider(this).get(DebugViewModel::class.java)
+        val debugViewModel = ViewModelProvider(this).get(DebugViewModel::class.java)
 
         _binding = FragmentDebugBinding.inflate(inflater, container, false)
         val root: View = binding.root
@@ -108,9 +113,15 @@ class HomeFragment : Fragment() {
         val exportButton: Button = binding.exportButton
         val importButton: Button = binding.importButton
         val tapButton: Button = binding.tapButton
+        _fromButton = binding.fromTestButton
+        _toButton = binding.toTestButton
+        _fromTitle = binding.fromSongTitle
+        _toTitle = binding.toSongTitle
 
         val context = context as MainActivity
+        _context = context as MainActivity
 
+        _testCases = TestCases(context)
 
         nukeButton.setOnClickListener(View.OnClickListener {
             val toast = Toast.makeText(context, "NUKE.", Toast.LENGTH_SHORT) // in Activity
@@ -161,9 +172,95 @@ class HomeFragment : Fragment() {
             textView2.text = "debuggy"
         }
 
+        _fromButton.setOnClickListener(View.OnClickListener {
+//            _testCases.test()
+            _testCases.loadRandomFrom()
+            updateSongLabels()
+        })
+
+        _toButton.setOnClickListener(View.OnClickListener {
+            _testCases.loadRandomTo()
+            updateSongLabels()
+//            _testCases.add()
+//            _testCaseList.adapter = ArrayAdapter<String>(
+//                context,
+//                R.layout.simple_list_item,
+//                R.id.textView,
+//                _testCases.getArray()
+//            )
+        })
+
+        binding.testPlayRandomButton.setOnClickListener(View.OnClickListener {
+            var player = DataManager.shared.sessionPlayer
+
+            if (player.curState == SessionPlayer.State.PLAYING) {
+                player.stopPlaying()
+            } else {
+                _testCases.loadRandom()
+                updateSongLabels()
+                _testCases.playTestCase()
+            }
+        })
+
+        binding.testPlayBelowButton.setOnClickListener(View.OnClickListener {
+            var player = DataManager.shared.sessionPlayer
+
+            if (player.curState == SessionPlayer.State.PLAYING) {
+                player.stopPlaying()
+            } else {
+                _testCases.playTestCase()
+            }
+        })
+
+        _testCaseList = binding.testcaseList
+        _testCaseList.setOnItemClickListener(OnItemClickListener { parent, view, position, id -> // Get the selected item text from ListView
+            _testCases.loadAt(position)
+            updateSongLabels()
+        })
+
+        binding.testAddButton.setOnClickListener(View.OnClickListener {
+            _testCases.add()
+            updateList()
+        })
+
+        binding.testRemoveButton.setOnClickListener(View.OnClickListener {
+            _testCases.remove()
+            updateList()
+            updateSongLabels()
+        })
+
+        _fromTitle.setOnClickListener(View.OnClickListener {
+            if (_testCases.from != null) {
+                val myIntent = Intent(activity, SongEditActivity::class.java)
+                myIntent.putExtra("songid", _testCases.from!!.value)
+                context.startActivityForResult(myIntent, 0)
+            }
+        })
+
+        _toTitle.setOnClickListener(View.OnClickListener {
+            if (_testCases.from != null) {
+                val myIntent = Intent(activity, SongEditActivity::class.java)
+                myIntent.putExtra("songid", _testCases.to!!.value)
+                context.startActivityForResult(myIntent, 0)
+            }
+        })
+
+        updateList()
+        updateSongLabels()
+
         return root
     }
 
+    private fun updateSongLabels() {
+        _fromTitle.text = _testCases.fromSongString()
+        _toTitle.text = _testCases.toSongString()
+    }
+
+    private fun updateList() {
+        _testCaseList.adapter = ArrayAdapter<String>(
+            _context, R.layout.simple_list_item, R.id.textView, _testCases.getArray()
+        )
+    }
 
     override fun onDestroyView() {
         super.onDestroyView()
