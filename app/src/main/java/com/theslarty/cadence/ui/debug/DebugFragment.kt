@@ -89,7 +89,6 @@ class HomeFragment : Fragment() {
     // This property is only valid between onCreateView and
     // onDestroyView.
     private val binding get() = _binding!!
-    private lateinit var _playLogTextView: TextView
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -109,8 +108,6 @@ class HomeFragment : Fragment() {
         val exportButton: Button = binding.exportButton
         val importButton: Button = binding.importButton
         val tapButton: Button = binding.tapButton
-
-        _playLogTextView = binding.playLogThing
 
         val context = context as MainActivity
 
@@ -162,14 +159,6 @@ class HomeFragment : Fragment() {
 
         debugViewModel.text.observe(viewLifecycleOwner) {
             textView2.text = "debuggy"
-        }
-
-        _playLogTextView.text = DataManager.shared.sessionPlayer.playLog.toString()
-        _playLogTextView.setMovementMethod(ScrollingMovementMethod())
-        _playLogTextView.setHorizontallyScrolling(true)
-
-        DataManager.shared.sessionPlayer.playLog.setMessageAddedNotification {
-            _playLogTextView.text = DataManager.shared.sessionPlayer.playLog.toString()
         }
 
         return root

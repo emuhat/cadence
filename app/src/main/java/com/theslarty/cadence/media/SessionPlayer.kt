@@ -20,8 +20,6 @@ class SessionPlayer(ctx: Context) {
     var curState: State = State.STOPPED
     var curPos = 0.0f
 
-    var playLog = PlayLog()
-
     private var _session: Session? = null
 
     private var _observers = mutableListOf<Notifications>()

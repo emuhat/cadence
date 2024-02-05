@@ -63,11 +63,4 @@
 
     </LinearLayout>
 
-
-    <EditText
-        android:id="@+id/play_log_thing"
-        android:layout_width="fill_parent"
-        android:layout_height="wrap_content"
-        android:editable="false" />
-
 </LinearLayout>
