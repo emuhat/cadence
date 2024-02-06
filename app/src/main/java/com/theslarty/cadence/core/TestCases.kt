@@ -113,9 +113,6 @@ class TestCases(val _context: Context) {
         _testCasePairs.removeAt(index)
         assert(_testCasePairs.size == _testCaseStringArray.size)
 
-        _fromID = null
-        _toID = null
-
         save()
     }
 
