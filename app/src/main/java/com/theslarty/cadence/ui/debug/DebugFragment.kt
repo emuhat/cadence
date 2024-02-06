@@ -124,12 +124,33 @@ class HomeFragment : Fragment() {
         _testCases = TestCases(context)
 
         nukeButton.setOnClickListener(View.OnClickListener {
-            val toast = Toast.makeText(context, "NUKE.", Toast.LENGTH_SHORT) // in Activity
-            toast.show()
 
-            Log.d("LIZARD", "PreNuke")
-            DataManager.shared.db.nuke()
-            Log.d("LIZARD", "PostNuke")
+
+            AlertDialog.Builder(getContext()).setTitle("Nuke")
+                .setMessage("Are you sure you want to nuke?")
+                .setPositiveButton("Nuke", DialogInterface.OnClickListener { dialog, which ->
+
+
+                    AlertDialog.Builder(getContext()).setTitle("About to Nuke")
+                        .setMessage("Really sure?")
+                        .setPositiveButton(
+                            "Nuke",
+                            DialogInterface.OnClickListener { dialog, which ->
+
+                                val toast = Toast.makeText(
+                                    context,
+                                    "NUKE.",
+                                    Toast.LENGTH_SHORT
+                                ) // in Activity
+                                toast.show()
+                                Log.d("LIZARD", "PreNuke")
+                                DataManager.shared.db.nuke()
+                                Log.d("LIZARD", "PostNuke")
+
+                            }).setNegativeButton("Cancel", null).show()
+
+
+                }).setNegativeButton("Cancel", null).show()
         })
 
 
