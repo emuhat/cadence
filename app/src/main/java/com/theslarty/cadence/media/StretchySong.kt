@@ -3,6 +3,7 @@ package com.theslarty.cadence.media
 import android.util.Log
 import com.breakfastquay.rubberband.RubberBandStretcher
 import com.theslarty.cadence.mp3.MP3Decoder
+import com.theslarty.cadence.types.Settings
 import com.theslarty.cadence.types.SongSpec
 import com.theslarty.cadence.types.TransitionType
 
@@ -17,6 +18,10 @@ import com.theslarty.cadence.types.TransitionType
 
 
 class StretchySong(playSpec: SongSpec) {
+
+    companion object {
+        val unknownLoudness = -10.0f
+    }
 
     class StretchedFramesInfo(
         val songFinished: Boolean,
@@ -63,6 +68,8 @@ class StretchySong(playSpec: SongSpec) {
     private var _nFramesLeftToIgnore = 0
     private var _startPos: Float
     private var _isFinished = false
+
+    private var _loudnessGainScalar = 0.1f
 
     val finished: Boolean
         get() = _isFinished
@@ -131,6 +138,14 @@ class StretchySong(playSpec: SongSpec) {
 //        Log.i("LIZARD", "Hiya!!! fade postroll ${_playSpec.fadePostroll}")
 //        Log.i("LIZARD", "Hiya!!! _fadeOutEndPosSec ${_fadeOutEndPosSec}")
 //        Log.i("LIZARD", "Hiya!!! _fadeOutIncPerSample ${_fadeOutIncPerSample}")
+
+
+        val trackLoudness = if (_playSpec.trackLoudness == null) unknownLoudness else _playSpec.trackLoudness!!
+        val trackGain = Settings.getTargetLoudness() - trackLoudness
+        _loudnessGainScalar = Math.pow(10.0, (trackGain / 20.0f).toDouble()).toFloat()
+
+        Log.i("LIZARD", "trackGain ${trackGain}")
+        Log.i("LIZARD", "_loudnessGainScalar ${_loudnessGainScalar}")
     }
 
     fun sampleRate(): Int {
@@ -209,7 +224,7 @@ class StretchySong(playSpec: SongSpec) {
                 }
                 for (c in 0 until _nChannels) {
                     val sample = (inputBuffer[i * _nChannels + c].toFloat() / 32767.0f)
-                    floatFrames[c][i] = sample * fadeScalarForSample.toFloat()
+                    floatFrames[c][i] = sample * fadeScalarForSample.toFloat() * _loudnessGainScalar
                 }
             }
         } else    // no fade
@@ -217,7 +232,7 @@ class StretchySong(playSpec: SongSpec) {
             for (i in 0 until _nFramesToRequestEachIteration) {
                 for (c in 0 until _nChannels) {
                     val sample = (inputBuffer[i * _nChannels + c].toFloat() / 32767.0f)
-                    floatFrames[c][i] = sample
+                    floatFrames[c][i] = sample * _loudnessGainScalar
                 }
             }
         }
@@ -283,7 +298,8 @@ class StretchySong(playSpec: SongSpec) {
 
             // Are we about to end the song??
             if (curDecoderFrame + nSamplesToFeedToStretcher >= _finalFrameIndex) {
-                nSamplesToFeedToStretcher = Math.max(0, (_finalFrameIndex - curDecoderFrame).toInt())
+                nSamplesToFeedToStretcher =
+                    Math.max(0, (_finalFrameIndex - curDecoderFrame).toInt())
                 finalBlock = true
                 Log.i("LIZARD", " end logic triggered!!!!")
             }
@@ -299,13 +315,19 @@ class StretchySong(playSpec: SongSpec) {
         _stretchedFramesReadIndex = 0
 
         _isFinished = finalBlock || _decoder.finished
-        return StretchedFramesInfo(_isFinished, numOutputFrames, curDecoderFrame, nFramesUntilTransition)
+        return StretchedFramesInfo(
+            _isFinished, numOutputFrames, curDecoderFrame, nFramesUntilTransition
+        )
     }
 
-    fun getFrames(flatFloatBuffer: FloatArray, nStartFrame:Int, nRequiredFramesInput: Int): StretchedFramesInfo {
+    fun getFrames(
+        flatFloatBuffer: FloatArray,
+        nStartFrame: Int,
+        nRequiredFramesInput: Int,
+    ): StretchedFramesInfo {
         var nHandledFramesSoFar = 0
         var finished = false
-        var nFramesUntilTransition : Long? = null
+        var nFramesUntilTransition: Long? = null
 
         // Make sure nRequiredFrames is at LEAST nFramesLeftToIgnore. This ensures we'll burn through
         // all the frames we need to ignore in this function call.
@@ -362,7 +384,9 @@ class StretchySong(playSpec: SongSpec) {
             nHandledFramesSoFar += nFramesToHandleThisIteration
         }
 
-        return StretchedFramesInfo(finished, nHandledFramesSoFar, _curDecoderFrame, nFramesUntilTransition)
+        return StretchedFramesInfo(
+            finished, nHandledFramesSoFar, _curDecoderFrame, nFramesUntilTransition
+        )
     }
 
 

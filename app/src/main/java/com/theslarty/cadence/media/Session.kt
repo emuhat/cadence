@@ -102,6 +102,7 @@ class Session(val cadence: Float? = null) {
                 if (applyEndTransition) db.getEndOffsetForSongID(id) else db.getDurationForSongID(id),
                 if (applyEndTransition) db.getPostrollLengthForSongID(id) else 0.0f,
                 if (applyEndTransition) db.isPostrollFadeEnabledForSongID(id) else false,
+                db.getTrackLoudnessForSongID(id),
                 db.getBPMForSongID(id),
                 targetBPM,
                 playStartOffset
