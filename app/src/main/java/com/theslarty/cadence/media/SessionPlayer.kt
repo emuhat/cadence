@@ -29,6 +29,11 @@ class SessionPlayer(ctx: Context) {
     private val _playLock: ReentrantLock
     private val _playCondition: Condition
 
+    // Mutex and condition variable used when the player thread is waiting for a play signal
+    private val _loadLock: ReentrantLock
+    private val _loadCondition: Condition
+
+
     private var _shouldTransitionTo = AtomicInteger(-1)
 
     private var _seekToPosUpdate = AtomicReference<Float?>(null)
@@ -52,9 +57,17 @@ class SessionPlayer(ctx: Context) {
         _playLock = ReentrantLock()
         _playCondition = _playLock.newCondition()
 
+        _loadLock = ReentrantLock()
+        _loadCondition = _loadLock.newCondition()
+
         // This thread is always running
         thread(start = true) {
             PT_mainLoop()
+        }
+
+        // This thread is always running
+        thread(start = true) {
+            LT_mainLoop()
         }
     }
 
@@ -117,19 +130,38 @@ class SessionPlayer(ctx: Context) {
             _mixer!!.setPrimarySongAndClicker(curSongAndClicker)
         }
 
-
         // TODO this is not thread safe... we're accessing _session from a PT method
         var nextSpec = _session!!.getNextSpec()       // Need to handle this in the loader thread?
         if (nextSpec != null) {
             var nextSongAndClicker = Util_loadFromSpecs(nextSpec)
-            if (nextSongAndClicker != null) {
-                _mixer!!.setNextSong(nextSongAndClicker, _session!!.cadence)
+            if (nextSongAndClicker != null && nextSongAndClicker!!.song != null) {
+                _mixer!!.setNextSong(nextSongAndClicker!!.song!!, _session!!.cadence)
             }
         }
     }
 
     private fun PT_startPlayingNextSong() {
         Log.d("LIZARD", "Session Player PT_startPlayingNextSong")
+    }
+
+    private fun LT_mainLoop() {
+        Log.d("LIZARD", "Session Player thread")
+        while (true) {
+
+            try {
+
+                // We're stopped. Wait for the condition variable to trigger
+                Log.d("LIZARD", "Session Player Load wait for load command")
+                LT_waitForLoadCommand()
+                Log.d("LIZARD", "Session Player Load GOT load command")
+
+
+            } catch (e: Exception) {
+                Log.d("LIZARD", "Session Player Load Main Loop ... exception!!!")
+            } finally {
+                Log.d("LIZARD", "Session Player Load Main Loop ... finally!!!")
+            }
+        }
     }
 
     private fun PT_mainLoop() {
@@ -139,9 +171,9 @@ class SessionPlayer(ctx: Context) {
             try {
 
                 // We're stopped. Wait for the condition variable to trigger
-                Log.d("LIZARD", "Session Player wait for play command")
+                Log.d("LIZARD", "Session Player Play wait for play command")
                 PT_waitForPlayCommand()
-                Log.d("LIZARD", "Session Player GOT play command")
+                Log.d("LIZARD", "Session Player Play GOT play command")
 
                 // At this point... either we need to unpause, or re-init and start something
                 var isPaused = false  // ... if the mixer exists and is currently paused
@@ -188,7 +220,8 @@ class SessionPlayer(ctx: Context) {
                     finished = a
 
                     // convert frames -> seconds for display
-                    val position = (b.toDouble() / Settings.supportedSampleRate.toDouble()).toFloat()
+                    val position =
+                        (b.toDouble() / Settings.supportedSampleRate.toDouble()).toFloat()
                     PT_updatePosition(position)
                 }
 
@@ -257,6 +290,13 @@ class SessionPlayer(ctx: Context) {
         var speedScalar = _speedScalarUpdate.getAndSet(null)
         if (speedScalar != null) {
             _mixer!!.setSpeedScalar(speedScalar)
+        }
+    }
+
+    private fun LT_waitForLoadCommand() {
+        Log.d("LIZARD", "Session Player waiting for load command...")
+        _loadLock.withLock {
+            _loadCondition.await()
         }
     }
 

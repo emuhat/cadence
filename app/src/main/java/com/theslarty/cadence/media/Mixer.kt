@@ -464,16 +464,14 @@ class Mixer() {
     }
 
 
-    fun setNextSong(songAndClicker: SongAndClicker, targetBPM: Float?) {
+    fun setNextSong(nextSong: StretchySong, targetBPM: Float?) {
 
         if (_nextSong == null) {
             Log.d("LIZARD", "No next song. Weird.")
         }
 
-        _nextSong = songAndClicker.song!!
-
-
-
+        _nextSong = nextSong
+        
         if (_activeSong == null) {
             Log.d("LIZARD", "No primary song. Weird.")
             return
