@@ -70,14 +70,12 @@ class Mixer() {
     private var _numDebugBytes = 0
 
     private var _transitionPtFrames: Long? = null
-//    private var _nFramesUntilTransition: Long? = null
 
+    private var _activeSong: StretchySong? = null
 
-    private var _activeSong: LizardSong? = null
+    private var _nextSong: StretchySong? = null
 
-    private var _nextSong: LizardSong? = null
-
-    private var _outgoingSong: LizardSong? = null
+    private var _outgoingSong: StretchySong? = null
 
     private var _masterFramePos = 0L
     private var _nGapFramesLeft = 0L
@@ -142,14 +140,14 @@ class Mixer() {
 
     private fun releaseActiveSong() {
         if (_activeSong != null) {
-            _activeSong!!.song.release()
+            _activeSong!!.release()
             _activeSong = null
         }
     }
 
     private fun releaseOutgoingSong() {
         if (_outgoingSong != null) {
-            _outgoingSong!!.song.release()
+            _outgoingSong!!.release()
             _outgoingSong = null
         }
     }
@@ -166,13 +164,13 @@ class Mixer() {
         while (_outgoingSong != null && nFramesWrittenSoFar < _nFramesToWrite) {
 
             // If the song is NOT finished (there are samples left)...
-            if (!_outgoingSong!!.song.finished) {
+            if (!_outgoingSong!!.finished) {
 
                 // Get frames for the song
                 assert(nFramesWrittenSoFar < _nFramesToWrite)
                 val nFramesLeftToWrite = _nFramesToWrite - nFramesWrittenSoFar
                 assert(nFramesLeftToWrite > 0)
-                val stretchedInfo = _outgoingSong!!.song.getFrames(
+                val stretchedInfo = _outgoingSong!!.getFrames(
                     floaties, nFramesWrittenSoFar, nFramesLeftToWrite
                 )
 
@@ -181,7 +179,6 @@ class Mixer() {
 //                    "[${stretchedInfo.curDecoderFrame}] Processed OUTGOING ${stretchedInfo.nFramesWritten} of $_nFramesToWrite, finished ${stretchedInfo.songFinished}"
 //                )
 
-                _outgoingSong!!.decoderFrame = stretchedInfo.curDecoderFrame
                 nFramesWrittenSoFar += stretchedInfo.nFramesWritten
 
                 if (stretchedInfo.songFinished) {
@@ -218,13 +215,13 @@ class Mixer() {
 
 
             // If the ACTIVE song is NOT finished (there are samples left)...
-            if (!_activeSong!!.song.finished) {
+            if (!_activeSong!!.finished) {
 
                 // Get frames for the song
                 assert(nFramesWrittenSoFar < _nFramesToWrite)
                 val nFramesLeftToWrite = _nFramesToWrite - nFramesWrittenSoFar
                 assert(nFramesLeftToWrite > 0)
-                val stretchedInfo = _activeSong!!.song.getFrames(
+                val stretchedInfo = _activeSong!!.getFrames(
                     floaties, nFramesWrittenSoFar, nFramesLeftToWrite
                 )
 
@@ -233,7 +230,6 @@ class Mixer() {
 //                    "[${stretchedInfo.curDecoderFrame}] Processed ACTIVE ${stretchedInfo.nFramesWritten} of $_nFramesToWrite, finished ${stretchedInfo.songFinished}"
 //                )
 
-                _activeSong!!.decoderFrame = stretchedInfo.curDecoderFrame
                 _masterFramePos = stretchedInfo.curDecoderFrame
                 nFramesWrittenSoFar += stretchedInfo.nFramesWritten
 
@@ -254,7 +250,7 @@ class Mixer() {
 
             // Check if the ACTIVE song IS finished and there are still frames left to write...
             // (note that this not an else statement; it could have become true at this point)
-            if (_activeSong!!.song.finished && nFramesWrittenSoFar < _nFramesToWrite) {
+            if (_activeSong!!.finished && nFramesWrittenSoFar < _nFramesToWrite) {
 
                 val nFramesLeftToWrite = _nFramesToWrite - nFramesWrittenSoFar
                 val nGapFramesToWrite =
@@ -318,15 +314,7 @@ class Mixer() {
 
         if (_transitionPtFrames == null) return
 
-//        val a = _activeSong != null
-//        val b = !_activeSong!!.song.finished
-//        val c = _transitionPtFrames != null
-//        val d = _transitionPtFrames!! >= _masterFramePos
-//        val e = _transitionPtFrames!! < (_masterFramePos + _nFramesToWrite)
-//
-//        Log.i("LIZARD", "Transition check $a $b $c $d $e")
-
-        if (_activeSong != null && !_activeSong!!.song.finished && _transitionPtFrames != null) {
+        if (_activeSong != null && !_activeSong!!.finished && _transitionPtFrames != null) {
 //            if (_transitionPtFrames!! >= _masterFramePos && _transitionPtFrames!! < (_masterFramePos + _nFramesToWrite)) {
             if (_masterFramePos > _transitionPtFrames!!) {
                 Log.d("LIZARD", "Mixer Transition!!!!")
@@ -368,15 +356,15 @@ class Mixer() {
 
     fun setPrimarySongAndClicker(songAndClicker: SongAndClicker) {
         if (songAndClicker.song != null) {
-            _activeSong = LizardSong(songAndClicker.song!!)
+            _activeSong = songAndClicker.song!!
         }
         _clicker = songAndClicker.clicker
         Log.d("LIZARD", "Loaded cur song from playSpec")
     }
 
     private fun determineTransition(targetBPM: Float) {
-        val activePlaySpec = _activeSong!!.song.playSpec
-        val nextPlaySpec = _nextSong!!.song.playSpec
+        val activePlaySpec = _activeSong!!.playSpec
+        val nextPlaySpec = _nextSong!!.playSpec
 
         val wallToActiveScalar = targetBPM / activePlaySpec.songBPM.bpm!!
         val activeToWallScalar = activePlaySpec.songBPM.bpm!! / targetBPM
@@ -391,8 +379,7 @@ class Mixer() {
         val estBeats = Settings.secsToBeatsScalar * minTransitionSecs_Wall
 
         val beatsBetweenSongs = Math.min(
-            Settings.maxBeatsBetweenSongs,
-            Math.max(Settings.minBeatsBetweenSongs, estBeats.toInt())
+            Settings.maxBeatsBetweenSongs, Math.max(Settings.minBeatsBetweenSongs, estBeats.toInt())
         )
 
         Log.i("LIZARD", "wall BPM ${targetBPM}")
@@ -427,7 +414,7 @@ class Mixer() {
 
         Log.i("LIZARD", "-------------------------------------------")
 
-        var gapLenSecs_Wall = breakSecs_Wall - activePostrollSecs_Wall - nextPrerollSecs_Wall
+        val gapLenSecs_Wall = breakSecs_Wall - activePostrollSecs_Wall - nextPrerollSecs_Wall
         Log.i("LIZARD", "gapLenSecs_Wall $gapLenSecs_Wall")
 
         Log.i("LIZARD", "-------------------------------------------")
@@ -455,23 +442,12 @@ class Mixer() {
         Log.i("LIZARD", "estBeats $estBeats")
         Log.i("LIZARD", "beatsBetweenSongs $beatsBetweenSongs")
 
-        // Shorter -- less beats
-        // Longer -- more beats (max of 8?)
-
 
         Log.i("LIZARD", "-------------------------------------------")
 
 
         // There's a gap -- compute the number of gap frames
         if (gapLenSecs_Wall > 0.0) {
-
-
-//            val breakSecs4_Wall = singleBeatTimeSec_Wall * 4.0f     // TODO HACK HACK
-//
-//            if (gapLenSecs_Wall > breakSecs4_Wall) {
-//                gapLenSecs_Wall -= breakSecs4_Wall
-//            }
-
             _nGapFramesLeft =
                 (Settings.supportedSampleRate.toDouble() * gapLenSecs_Wall.toDouble()).toLong()
         }
@@ -485,40 +461,6 @@ class Mixer() {
             _transitionPtFrames =
                 (Settings.supportedSampleRate.toDouble() * transPoint_Active.toDouble()).toLong()
         }
-
-        //        val activeCadencedSongGapSecs = cadencedSongGapSecs / activeDurationScalar
-
-
-//        Log.i("LIZARD", "Postroll: ${activePlaySpec.postrollLength} -> $activePostrollScaledSecs")
-//        Log.i("LIZARD", "Preroll: ${nextPlaySpec.prerollLength} -> $nextPrerollScaledSecs")
-//        Log.i("LIZARD", "nextPrerollScaledInActiveTimeSecs: $nextPrerollScaledInActiveTimeSecs")
-//        Log.i("LIZARD", "cadencedSongGapSecs $cadencedSongGapSecs")
-//        Log.i("LIZARD", "activeCadencedSongGapSecs $activeCadencedSongGapSecs")
-//
-//        val leftoverGapSecs =
-//            cadencedSongGapSecs - nextPrerollScaledSecs - activePostrollSecs_Target
-//
-//        Log.i("LIZARD", "leftoverGapSecs $leftoverGapSecs")
-//
-//        // There's gonna be a gap
-//        if (leftoverGapSecs > 0) {
-//            _nGapFramesLeft =
-//                (Settings.supportedSampleRate().toDouble() * leftoverGapSecs.toDouble()).toLong()
-//            Log.i("LIZARD", "Setting _nGapFramesLeft = $_nGapFramesLeft")
-//        }
-//
-//        // No gap -- need to compute the transition point
-//        else {
-////            val transitionPtSec = _activeSong!!.song.playSpec.endOffset
-//            // We transition to the new song as soon as soon as we start playing it
-//            // Computing FRAMES here so we use UNSCALED times
-//            val transitionPtSec =
-//                activePlaySpec.endOffset + activeCadencedSongGapSecs - nextPrerollSecs_Target// + cadencedSongGapSecs// - activePlaySpec.postrollLength// + cadencedSongGapSecs - nextPlaySpec.prerollLength
-//            _transitionPtFrames =
-//                (Settings.supportedSampleRate().toDouble() * transitionPtSec.toDouble()).toLong()
-//            //TODO there's still a leftover frame fudge factor here to consider!!!
-//        }
-
     }
 
 
@@ -528,7 +470,7 @@ class Mixer() {
             Log.d("LIZARD", "No next song. Weird.")
         }
 
-        _nextSong = LizardSong(songAndClicker.song!!)
+        _nextSong = songAndClicker.song!!
 
 
 
@@ -539,10 +481,9 @@ class Mixer() {
 
         // Need a cadence, and both active/next song BPMs. Without that, we can't compute what we need
         // so in that case use the uncadenced gap from the settings and call it good
-        if (targetBPM == null || _activeSong!!.song.playSpec.songBPM.bpm == null || _nextSong!!.song.playSpec.songBPM.bpm == null) {
+        if (targetBPM == null || _activeSong!!.playSpec.songBPM.bpm == null || _nextSong!!.playSpec.songBPM.bpm == null) {
             _nGapFramesLeft =
-                (Settings.supportedSampleRate.toDouble() * Settings.uncadencedSongGapSecs
-                    .toDouble()).toLong()
+                (Settings.supportedSampleRate.toDouble() * Settings.uncadencedSongGapSecs.toDouble()).toLong()
             return
         }
 
@@ -611,14 +552,14 @@ class Mixer() {
 
     fun seekTo(pos: Float) {
         if (_activeSong != null) {
-            _activeSong!!.song.seekTo(pos)
+            _activeSong!!.seekTo(pos)
         }
     }
 
     fun setSpeedScalar(speedScalar: Float) {
         _speedScalar = speedScalar
         if (_activeSong != null) {
-            _activeSong!!.song.handleSpeedChange(speedScalar)
+            _activeSong!!.handleSpeedChange(speedScalar)
         }
     }
 
