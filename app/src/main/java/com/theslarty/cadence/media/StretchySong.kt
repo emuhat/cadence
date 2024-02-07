@@ -141,7 +141,7 @@ class StretchySong(playSpec: SongSpec) {
 
 
         val trackLoudness = if (_playSpec.trackLoudness == null) unknownLoudness else _playSpec.trackLoudness!!
-        val trackGain = Settings.getTargetLoudness() - trackLoudness
+        val trackGain = Settings.targetLoudness - trackLoudness
         _loudnessGainScalar = Math.pow(10.0, (trackGain / 20.0f).toDouble()).toFloat()
 
         Log.i("LIZARD", "trackGain ${trackGain}")

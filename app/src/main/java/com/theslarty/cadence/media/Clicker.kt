@@ -28,17 +28,19 @@ class Clicker(clickerSpec: ClickerSpec) {
     private var _nSourceFramesLeftToWrite = 0
     private var _clickReadSampleIndex = 0
 
-    private var _stopAfterFrames : Int? = null
+    private var _stopAfterFrames: Int? = null
 
     init {
 
         if (clickerSpec.playForSec != null) {
-            _stopAfterFrames = (sampleRate().toDouble() * clickerSpec.playForSec!!.toDouble()).toInt()
+            _stopAfterFrames =
+                (sampleRate().toDouble() * clickerSpec.playForSec!!.toDouble()).toInt()
         }
 
         Log.d("LIZARD", "StopAfterFrames: ${clickerSpec.playForSec} -> $_stopAfterFrames")
 
-        _remainingPrerollFrames = (_sampleRate.toDouble() * clickerSpec.prerollLength.toDouble()).toInt()
+        _remainingPrerollFrames =
+            (_sampleRate.toDouble() * clickerSpec.prerollLength.toDouble()).toInt()
 
         computeNumSilenceFramesForBPM()
 
@@ -54,11 +56,11 @@ class Clicker(clickerSpec: ClickerSpec) {
     }
 
     fun channelCount(): Int {
-        return Settings.supportedChannelCount()
+        return Settings.supportedChannelCount
     }
 
     fun sampleRate(): Int {
-        return Settings.supportedSampleRate()
+        return Settings.supportedSampleRate
     }
 
     fun release() {

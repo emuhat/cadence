@@ -188,7 +188,7 @@ class SessionPlayer(ctx: Context) {
                     finished = a
 
                     // convert frames -> seconds for display
-                    val position = (b.toDouble() / Settings.supportedSampleRate().toDouble()).toFloat()
+                    val position = (b.toDouble() / Settings.supportedSampleRate.toDouble()).toFloat()
                     PT_updatePosition(position)
                 }
 

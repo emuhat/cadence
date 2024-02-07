@@ -86,14 +86,14 @@ class Mixer() {
         Log.d("LIZARD", "Mixer init start")
 
         _bufferSize = AudioTrack.getMinBufferSize(
-            Settings.supportedSampleRate(),
+            Settings.supportedSampleRate,
             AudioFormat.CHANNEL_OUT_STEREO,
             AudioFormat.ENCODING_PCM_16BIT
         )
 
         _audioTrack = AudioTrack(
             AudioManager.STREAM_MUSIC,
-            Settings.supportedSampleRate(),
+            Settings.supportedSampleRate,
             AudioFormat.CHANNEL_OUT_STEREO,
             AudioFormat.ENCODING_PCM_16BIT,
             _bufferSize,
@@ -104,11 +104,11 @@ class Mixer() {
 
         // Allocate the intermediate float array
         val nRequiredFrames = 2048
-        var nSamplesForOutputBuffer = nRequiredFrames * Settings.supportedChannelCount()
+        var nSamplesForOutputBuffer = nRequiredFrames * Settings.supportedChannelCount
         _intermediateFloatArray = FloatArray(nSamplesForOutputBuffer)
 
         // Allocate the 16-bit outbut buffer and its backing byte buffer
-        _numSamplesForOutputBuffer = _nFramesToWrite * Settings.supportedChannelCount()
+        _numSamplesForOutputBuffer = _nFramesToWrite * Settings.supportedChannelCount
         val numBytesForOutputBuffer = _numSamplesForOutputBuffer * 2     // 2 bytes per short sample
         _outputByteBuffer =
             ByteBuffer.allocateDirect(numBytesForOutputBuffer).order(ByteOrder.nativeOrder())
@@ -264,7 +264,7 @@ class Mixer() {
                 if (nGapFramesToWrite > 0) {
                     _nGapFramesLeft -= nGapFramesToWrite
                     nFramesWrittenSoFar += nGapFramesToWrite
-                    Log.i("LIZARD", "Writing $nGapFramesToWrite gap frames ($_nGapFramesLeft left)")
+//                    Log.i("LIZARD", "Writing $nGapFramesToWrite gap frames ($_nGapFramesLeft left)")
                 }
 
                 // ... OK, so there's no gap frames left, AND the active song is finished. That means
@@ -374,47 +374,31 @@ class Mixer() {
         Log.d("LIZARD", "Loaded cur song from playSpec")
     }
 
-    fun setNextSong(songAndClicker: SongAndClicker, targetBPM: Float?) {
-
-        if (_nextSong == null) {
-            Log.d("LIZARD", "No next song. Weird.")
-        }
-
-        _nextSong = LizardSong(songAndClicker.song!!)
-
-
-
-        if (_activeSong == null) {
-            Log.d("LIZARD", "No primary song. Weird.")
-            return
-        }
-
-        // Need a cadence, and both active/next song BPMs. Without that, we can't compute what we need
-        // so in that case use the uncadenced gap from the settings and call it good
-        if (targetBPM == null || _activeSong!!.song.playSpec.songBPM.bpm == null || _nextSong!!.song.playSpec.songBPM.bpm == null) {
-            _nGapFramesLeft =
-                (Settings.supportedSampleRate().toDouble() * Settings.uncadencedSongGapSecs()
-                    .toDouble()).toLong()
-            return
-        }
-
+    private fun determineTransition(targetBPM: Float) {
         val activePlaySpec = _activeSong!!.song.playSpec
         val nextPlaySpec = _nextSong!!.song.playSpec
 
-
-//        var curSongSpeedScalar = cadence / curSongBPM
-
-        // target = 200, active = 100
         val wallToActiveScalar = targetBPM / activePlaySpec.songBPM.bpm!!
         val activeToWallScalar = activePlaySpec.songBPM.bpm!! / targetBPM
 
         val wallToNextScalar = targetBPM / nextPlaySpec.songBPM.bpm!!      // scalar = 2.0
         val nextToWallScalar = nextPlaySpec.songBPM.bpm!! / targetBPM     // scalar = 0.5
 
+        val activePostrollSecs_Wall = activePlaySpec.postrollLength * activeToWallScalar
+        val nextPrerollSecs_Wall = nextPlaySpec.prerollLength * nextToWallScalar
+
+        val minTransitionSecs_Wall = Math.min(activePostrollSecs_Wall, nextPrerollSecs_Wall)
+        val estBeats = Settings.secsToBeatsScalar * minTransitionSecs_Wall
+
+        val beatsBetweenSongs = Math.min(
+            Settings.maxBeatsBetweenSongs,
+            Math.max(Settings.minBeatsBetweenSongs, estBeats.toInt())
+        )
+
         Log.i("LIZARD", "wall BPM ${targetBPM}")
         val singleBeatTimeSec_Wall = (60.0f / targetBPM)
-        val breakSecs_Wall = singleBeatTimeSec_Wall * Settings.beatsBetweenSongs().toFloat()
-        Log.i("LIZARD", "breakSecs_Wall (${Settings.beatsBetweenSongs()} beats) $breakSecs_Wall")
+        val breakSecs_Wall = singleBeatTimeSec_Wall * beatsBetweenSongs.toFloat()
+        Log.i("LIZARD", "breakSecs_Wall (${beatsBetweenSongs} beats) $breakSecs_Wall")
 
         Log.i("LIZARD", "-------------------------------------------")
 
@@ -430,13 +414,12 @@ class Mixer() {
 
         Log.i("LIZARD", "-------------------------------------------")
 
-        val activePostrollSecs_Wall = activePlaySpec.postrollLength * activeToWallScalar
         Log.i("LIZARD", "Active Postroll Secs ${activePlaySpec.postrollLength}")
         Log.i("LIZARD", "activePostrollSecs_Wall $activePostrollSecs_Wall")
 
         Log.i("LIZARD", "-------------------------------------------")
 
-        val nextPrerollSecs_Wall = nextPlaySpec.prerollLength * nextToWallScalar
+
         Log.i("LIZARD", "Next Preroll Secs ${nextPlaySpec.prerollLength}")
         Log.i("LIZARD", "nextPrerollSecs_Wall $nextPrerollSecs_Wall")
         val nextPrerollSecs_Active = nextPrerollSecs_Wall * wallToActiveScalar
@@ -465,6 +448,19 @@ class Mixer() {
 
         Log.i("LIZARD", "-------------------------------------------")
 
+        Log.i("LIZARD", "activePostrollSecs_Wall $activePostrollSecs_Wall")
+        Log.i("LIZARD", "nextPrerollSecs_Wall $nextPrerollSecs_Wall")
+
+        Log.i("LIZARD", "minTransitionSecs_Wall $minTransitionSecs_Wall")
+        Log.i("LIZARD", "estBeats $estBeats")
+        Log.i("LIZARD", "beatsBetweenSongs $beatsBetweenSongs")
+
+        // Shorter -- less beats
+        // Longer -- more beats (max of 8?)
+
+
+        Log.i("LIZARD", "-------------------------------------------")
+
 
         // There's a gap -- compute the number of gap frames
         if (gapLenSecs_Wall > 0.0) {
@@ -477,7 +473,7 @@ class Mixer() {
 //            }
 
             _nGapFramesLeft =
-                (Settings.supportedSampleRate().toDouble() * gapLenSecs_Wall.toDouble()).toLong()
+                (Settings.supportedSampleRate.toDouble() * gapLenSecs_Wall.toDouble()).toLong()
         }
 
         // No gap -- compute a transition point
@@ -487,7 +483,7 @@ class Mixer() {
             Log.i("LIZARD", "transPoint_Active $transPoint_Active")
 
             _transitionPtFrames =
-                (Settings.supportedSampleRate().toDouble() * transPoint_Active.toDouble()).toLong()
+                (Settings.supportedSampleRate.toDouble() * transPoint_Active.toDouble()).toLong()
         }
 
         //        val activeCadencedSongGapSecs = cadencedSongGapSecs / activeDurationScalar
@@ -523,6 +519,34 @@ class Mixer() {
 //            //TODO there's still a leftover frame fudge factor here to consider!!!
 //        }
 
+    }
+
+
+    fun setNextSong(songAndClicker: SongAndClicker, targetBPM: Float?) {
+
+        if (_nextSong == null) {
+            Log.d("LIZARD", "No next song. Weird.")
+        }
+
+        _nextSong = LizardSong(songAndClicker.song!!)
+
+
+
+        if (_activeSong == null) {
+            Log.d("LIZARD", "No primary song. Weird.")
+            return
+        }
+
+        // Need a cadence, and both active/next song BPMs. Without that, we can't compute what we need
+        // so in that case use the uncadenced gap from the settings and call it good
+        if (targetBPM == null || _activeSong!!.song.playSpec.songBPM.bpm == null || _nextSong!!.song.playSpec.songBPM.bpm == null) {
+            _nGapFramesLeft =
+                (Settings.supportedSampleRate.toDouble() * Settings.uncadencedSongGapSecs
+                    .toDouble()).toLong()
+            return
+        }
+
+        determineTransition(targetBPM)
     }
 
     fun stop() {
@@ -611,7 +635,7 @@ class Mixer() {
             }
 
             _numOutputFramesQueued += numFrames
-            val numSamples = numFrames * Settings.supportedChannelCount()
+            val numSamples = numFrames * Settings.supportedChannelCount
             var numBytes = numSamples * 2     // 2 bytes per short sample
 
             // DEBUG

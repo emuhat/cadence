@@ -43,7 +43,7 @@ class Session(val cadence: Float? = null) {
                 return null
             }
 
-            val cadence = Settings.defaultCadence()
+            val cadence = Settings.defaultCadence
             val startPlaySec = db.getEndOffsetForSongID(curSongID) - 5.0123f
 
             val curSongSpec =
