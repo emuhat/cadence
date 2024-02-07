@@ -6,7 +6,8 @@ import com.theslarty.cadence.types.Settings
 
 class Clicker(clickerSpec: ClickerSpec) {
 
-    private var _sampleRate = 44100
+    private var _sampleRate = Settings.supportedSampleRate
+    private var _sinScalar = 0.35f
 
     private var _ifreq = 800
     private lateinit var _generatedClickMonoSamples: FloatArray
@@ -79,7 +80,7 @@ class Clicker(clickerSpec: ClickerSpec) {
 
         // gen sine wave
         for (i in 0 until _generatedClickMonoSamples.size) {
-            val sample = (Math.sin(2 * Math.PI * i / (_sampleRate / _ifreq)) * 0.8f).toFloat()
+            val sample = (Math.sin(2 * Math.PI * i / (_sampleRate / _ifreq)) * _sinScalar).toFloat()
             _generatedClickMonoSamples[i] = sample
         }
     }
