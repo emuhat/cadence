@@ -2,8 +2,8 @@
     <!-- Base application theme. -->
     <style name="Theme.Cadence" parent="Theme.MaterialComponents.DayNight.DarkActionBar">
         <!-- Primary brand color. -->
-        <item name="colorPrimary">@color/cerulean</item>
-        <item name="colorPrimaryVariant">@color/dark_cerulean</item>
+        <item name="colorPrimary">@color/orangey</item>
+        <item name="colorPrimaryVariant">@color/brownster</item>
         <item name="colorOnPrimary">@color/white</item>
         <!-- Secondary brand color. -->
         <item name="colorSecondary">@color/cerulean</item>
