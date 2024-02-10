@@ -178,10 +178,10 @@ class PageAdapter(ctxt: Context?, mgr: FragmentManager?) : FragmentPagerAdapter(
         fun tabNames(): List<SongsFragment.Thinger> {
             return listOf(
                 SongsFragment.Thinger("Todo", SongFilter.TODO),
-                SongsFragment.Thinger("Marked", SongFilter.MARKED),
                 SongsFragment.Thinger("Active", SongFilter.ACTIVE),
                 SongsFragment.Thinger("Dupes", SongFilter.DUPES),
                 SongsFragment.Thinger("Ignored", SongFilter.IGNORED),
+                SongsFragment.Thinger("Marked", SongFilter.MARKED),
                 SongsFragment.Thinger("All", SongFilter.ALL)
             )
         }
