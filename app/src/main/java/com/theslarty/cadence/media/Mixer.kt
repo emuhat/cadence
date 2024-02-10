@@ -382,68 +382,78 @@ class Mixer() {
             Settings.maxBeatsBetweenSongs, Math.max(Settings.minBeatsBetweenSongs, estBeats.toInt())
         )
 
-        Log.i("LIZARD", "wall BPM ${targetBPM}")
         val singleBeatTimeSec_Wall = (60.0f / targetBPM)
         val breakSecs_Wall = singleBeatTimeSec_Wall * beatsBetweenSongs.toFloat()
-        Log.i("LIZARD", "breakSecs_Wall (${beatsBetweenSongs} beats) $breakSecs_Wall")
-
-        Log.i("LIZARD", "-------------------------------------------")
-
-        Log.i("LIZARD", "active BPM ${activePlaySpec.songBPM.bpm!!}")
-        Log.i("LIZARD", "wallToActiveScalar $wallToActiveScalar")
-        Log.i("LIZARD", "activeToWallScalar $activeToWallScalar")
-
-        Log.i("LIZARD", "-------------------------------------------")
-
-        Log.i("LIZARD", "next BPM ${nextPlaySpec.songBPM.bpm!!}")
-        Log.i("LIZARD", "wallToNextScalar $wallToNextScalar")
-        Log.i("LIZARD", "nextToWallScalar $nextToWallScalar")
-
-        Log.i("LIZARD", "-------------------------------------------")
-
-        Log.i("LIZARD", "Active Postroll Secs ${activePlaySpec.postrollLength}")
-        Log.i("LIZARD", "activePostrollSecs_Wall $activePostrollSecs_Wall")
-
-        Log.i("LIZARD", "-------------------------------------------")
-
-
-        Log.i("LIZARD", "Next Preroll Secs ${nextPlaySpec.prerollLength}")
-        Log.i("LIZARD", "nextPrerollSecs_Wall $nextPrerollSecs_Wall")
         val nextPrerollSecs_Active = nextPrerollSecs_Wall * wallToActiveScalar
-        Log.i("LIZARD", "nextPrerollSecs_Active $nextPrerollSecs_Active")
-
-        Log.i("LIZARD", "-------------------------------------------")
 
         val gapLenSecs_Wall = breakSecs_Wall - activePostrollSecs_Wall - nextPrerollSecs_Wall
-        Log.i("LIZARD", "gapLenSecs_Wall $gapLenSecs_Wall")
-
-        Log.i("LIZARD", "-------------------------------------------")
-
-        Log.i("LIZARD", "endOffset_Active ${activePlaySpec.endOffset}")
         val breakSecs_Active = breakSecs_Wall * wallToActiveScalar
 
-        Log.i("LIZARD", "breakSecs_Active $breakSecs_Active")
+        if (false)
+        {
+            Log.i("LIZARD", "wall BPM ${targetBPM}")
+
+            Log.i("LIZARD", "breakSecs_Wall (${beatsBetweenSongs} beats) $breakSecs_Wall")
+
+            Log.i("LIZARD", "-------------------------------------------")
+
+            Log.i("LIZARD", "active BPM ${activePlaySpec.songBPM.bpm!!}")
+            Log.i("LIZARD", "wallToActiveScalar $wallToActiveScalar")
+            Log.i("LIZARD", "activeToWallScalar $activeToWallScalar")
+
+            Log.i("LIZARD", "-------------------------------------------")
+
+            Log.i("LIZARD", "next BPM ${nextPlaySpec.songBPM.bpm!!}")
+            Log.i("LIZARD", "wallToNextScalar $wallToNextScalar")
+            Log.i("LIZARD", "nextToWallScalar $nextToWallScalar")
+
+            Log.i("LIZARD", "-------------------------------------------")
+
+            Log.i("LIZARD", "Active Postroll Secs ${activePlaySpec.postrollLength}")
+            Log.i("LIZARD", "activePostrollSecs_Wall $activePostrollSecs_Wall")
+
+            Log.i("LIZARD", "-------------------------------------------")
+
+
+            Log.i("LIZARD", "Next Preroll Secs ${nextPlaySpec.prerollLength}")
+            Log.i("LIZARD", "nextPrerollSecs_Wall $nextPrerollSecs_Wall")
+
+            Log.i("LIZARD", "nextPrerollSecs_Active $nextPrerollSecs_Active")
+
+            Log.i("LIZARD", "-------------------------------------------")
+
+
+
+            Log.i("LIZARD", "gapLenSecs_Wall $gapLenSecs_Wall")
+
+            Log.i("LIZARD", "-------------------------------------------")
+
+            Log.i("LIZARD", "endOffset_Active ${activePlaySpec.endOffset}")
+
+
+            Log.i("LIZARD", "breakSecs_Active $breakSecs_Active")
 
 
 //        Log.i("LIZARD", "transPoint_Active $transPoint_Active")
 
-        Log.i("LIZARD", "-------------------------------------------")
+            Log.i("LIZARD", "-------------------------------------------")
 
 
-        Log.i("LIZARD", "_transitionPtFrames $_transitionPtFrames")
+            Log.i("LIZARD", "_transitionPtFrames $_transitionPtFrames")
 
 
-        Log.i("LIZARD", "-------------------------------------------")
+            Log.i("LIZARD", "-------------------------------------------")
 
-        Log.i("LIZARD", "activePostrollSecs_Wall $activePostrollSecs_Wall")
-        Log.i("LIZARD", "nextPrerollSecs_Wall $nextPrerollSecs_Wall")
+            Log.i("LIZARD", "activePostrollSecs_Wall $activePostrollSecs_Wall")
+            Log.i("LIZARD", "nextPrerollSecs_Wall $nextPrerollSecs_Wall")
 
-        Log.i("LIZARD", "minTransitionSecs_Wall $minTransitionSecs_Wall")
-        Log.i("LIZARD", "estBeats $estBeats")
-        Log.i("LIZARD", "beatsBetweenSongs $beatsBetweenSongs")
+            Log.i("LIZARD", "minTransitionSecs_Wall $minTransitionSecs_Wall")
+            Log.i("LIZARD", "estBeats $estBeats")
+            Log.i("LIZARD", "beatsBetweenSongs $beatsBetweenSongs")
 
 
-        Log.i("LIZARD", "-------------------------------------------")
+            Log.i("LIZARD", "-------------------------------------------")
+        }
 
 
         // There's a gap -- compute the number of gap frames
@@ -471,7 +481,7 @@ class Mixer() {
         }
 
         _nextSong = nextSong
-        
+
         if (_activeSong == null) {
             Log.d("LIZARD", "No primary song. Weird.")
             return

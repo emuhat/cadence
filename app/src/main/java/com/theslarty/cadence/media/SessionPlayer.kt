@@ -16,30 +16,8 @@ import kotlin.concurrent.withLock
 
 class SessionPlayer(ctx: Context) {
 
-    // These are externally visible, best-effort dealies for UI consumption
-    var curState: State = State.STOPPED
-    var curPos = 0.0f
-
-    private var _session: Session? = null
-
-    private var _observers = mutableListOf<Notifications>()
-    private var _mainThreadHandler: Handler
-
-    // Mutex and condition variable used when the player thread is waiting for a play signal
-    private val _playLock: ReentrantLock
-    private val _playCondition: Condition
-
-    // Mutex and condition variable used when the player thread is waiting for a play signal
-    private val _loadLock: ReentrantLock
-    private val _loadCondition: Condition
-
-
-    private var _shouldTransitionTo = AtomicInteger(-1)
-
-    private var _seekToPosUpdate = AtomicReference<Float?>(null)
-    private var _speedScalarUpdate = AtomicReference<Float?>(null)
-
-    private var _mixer: Mixer? = null
+    // Types
+    data class SongAndCadence(val song: StretchySong, val cadence: Float?) {}
 
     enum class State {
         STOPPED, PAUSED, PLAYING
@@ -51,6 +29,36 @@ class SessionPlayer(ctx: Context) {
         var onStateChanged: ((State) -> Unit)? = null
     }
 
+    // These are externally visible, best-effort dealies for UI consumption
+    var curState: State = State.STOPPED
+    var curPos = 0.0f
+
+    // (Should be) owned and accessed exclusively by the LOAD thread
+    private var _session: Session? = null
+
+    // (Should be) owned and accessed exclusively by the PLAY thread
+    private var _mixer: Mixer? = null
+
+    // Accessed exclusively by the MAIN thread.
+    private var _observers = mutableListOf<Notifications>()
+    private var _mainThreadHandler: Handler
+
+    // Mutex and condition variable used when the player thread is waiting for a play signal
+    private val _playLock: ReentrantLock
+    private val _playCondition: Condition
+
+    // Mutex and condition variable used when the player thread is waiting for a play signal
+    private val _loadLock: ReentrantLock
+    private val _loadCondition: Condition
+
+    // Written by the LOAD thread. Cleared by the PLAY thread.
+    private var _loadedNextSong = AtomicReference<SongAndCadence>(null)
+
+    private var _shouldTransitionTo = AtomicInteger(-1)
+    private var _seekToPosUpdate = AtomicReference<Float?>(null)
+    private var _speedScalarUpdate = AtomicReference<Float?>(null)
+
+
     init {
         _mainThreadHandler = Handler()
 
@@ -60,24 +68,74 @@ class SessionPlayer(ctx: Context) {
         _loadLock = ReentrantLock()
         _loadCondition = _loadLock.newCondition()
 
-        // This thread is always running
+        // Play thread -- always running
         thread(start = true) {
             PT_mainLoop()
         }
 
-        // This thread is always running
+        // Load thread -- always running
         thread(start = true) {
             LT_mainLoop()
         }
     }
 
-    private fun UT_startPlaying() {
+    ////////////////////////////////////////////////////////////////////////////////////////
+    // PUBLIC INTERFACE
+    ////////////////////////////////////////////////////////////////////////////////////////
+
+    fun stopPlaying() {
+        if (curState != State.STOPPED) {
+            _shouldTransitionTo.set(State.STOPPED.ordinal)
+        }
+    }
+
+    fun pauseOrResume() {
+        if (curState == State.PLAYING) {
+            _shouldTransitionTo.set(State.PAUSED.ordinal)
+        } else {
+            MT_startPlaying()
+        }
+    }
+
+    fun seekTo(pos: Float) {
+        _seekToPosUpdate.set(pos)
+    }
+
+    fun playSession(session: Session?) {
+        if (session == null) {
+            _session = null
+            return
+        }
+
+        Log.d("LIZARD", "PlaySession!!!")
+        _session = session
+        MT_startPlaying()
+    }
+
+    fun setSpeedScalar(speedScalar: Float) {
+        _speedScalarUpdate.set(speedScalar)
+    }
+
+    fun addObserver(notifications: Notifications) {
+        _observers.add(notifications)
+    }
+
+    fun removeObserver(notifications: Notifications) {
+        _observers.remove(notifications)
+    }
+
+
+    ////////////////////////////////////////////////////////////////////////////////////////
+    // PRIVATE MAIN THREAD (MT) FUNCTIONS
+    ////////////////////////////////////////////////////////////////////////////////////////
+
+    private fun MT_startPlaying() {
         _playLock.withLock {
             _playCondition.signal()
         }
     }
 
-    private fun UT_updateState(newState: State) {
+    private fun MT_updateState(newState: State) {
         Log.d("LIZARD", "UT_updateState to $newState")
         curState = newState
         _observers.forEach {
@@ -87,7 +145,7 @@ class SessionPlayer(ctx: Context) {
         }
     }
 
-    private fun UT_updatePosition(newPos: Float) {
+    private fun MT_updatePosition(newPos: Float) {
         curPos = newPos
         _observers.forEach {
             if (it.onPosChanged != null) {
@@ -95,6 +153,10 @@ class SessionPlayer(ctx: Context) {
             }
         }
     }
+
+    ////////////////////////////////////////////////////////////////////////////////////////
+    // PRIVATE PLAY THREAD (PT) FUNCTIONS
+    ////////////////////////////////////////////////////////////////////////////////////////
 
     private fun PT_shutdownMixerIfExists() {
         Log.d("LIZARD", "Session Player PT_shutdownMixerIfExists")
@@ -113,11 +175,7 @@ class SessionPlayer(ctx: Context) {
         }
     }
 
-    private fun PT_prepareSongForNextPlay() {
-
-        if (_session == null) {
-            return
-        }
+    private fun PT_prepareActiveSong() {
 
         // TODO this is not thread safe... we're accessing _session from a PT method
         var curSpec = _session!!.getCurSpec()       // Need to handle this in the loader thread?
@@ -129,38 +187,12 @@ class SessionPlayer(ctx: Context) {
         if (curSongAndClicker != null) {
             _mixer!!.setPrimarySongAndClicker(curSongAndClicker)
         }
-
-        // TODO this is not thread safe... we're accessing _session from a PT method
-        var nextSpec = _session!!.getNextSpec()       // Need to handle this in the loader thread?
-        if (nextSpec != null) {
-            var nextSongAndClicker = Util_loadFromSpecs(nextSpec)
-            if (nextSongAndClicker != null && nextSongAndClicker!!.song != null) {
-                _mixer!!.setNextSong(nextSongAndClicker!!.song!!, _session!!.cadence)
-            }
-        }
     }
 
-    private fun PT_startPlayingNextSong() {
-        Log.d("LIZARD", "Session Player PT_startPlayingNextSong")
-    }
-
-    private fun LT_mainLoop() {
-        Log.d("LIZARD", "Session Player thread")
-        while (true) {
-
-            try {
-
-                // We're stopped. Wait for the condition variable to trigger
-                Log.d("LIZARD", "Session Player Load wait for load command")
-                LT_waitForLoadCommand()
-                Log.d("LIZARD", "Session Player Load GOT load command")
-
-
-            } catch (e: Exception) {
-                Log.d("LIZARD", "Session Player Load Main Loop ... exception!!!")
-            } finally {
-                Log.d("LIZARD", "Session Player Load Main Loop ... finally!!!")
-            }
+    private fun PT_requestNextSongBeLoaded() {
+        Log.d("LIZARD", "Session Player PT_requestNextSongBeLoaded")
+        _loadLock.withLock {
+            _loadCondition.signal()
         }
     }
 
@@ -173,6 +205,7 @@ class SessionPlayer(ctx: Context) {
                 // We're stopped. Wait for the condition variable to trigger
                 Log.d("LIZARD", "Session Player Play wait for play command")
                 PT_waitForPlayCommand()
+                assert(_session != null)
                 Log.d("LIZARD", "Session Player Play GOT play command")
 
                 // At this point... either we need to unpause, or re-init and start something
@@ -188,8 +221,8 @@ class SessionPlayer(ctx: Context) {
                     // but right now, we can just recreate it from scratch and then start playing.
                     PT_shutdownMixerIfExists()
                     PT_createMixer()
-                    PT_prepareSongForNextPlay()
-                    PT_startPlayingNextSong()
+                    PT_prepareActiveSong()          // TODO still not thread safe
+                    PT_requestNextSongBeLoaded()
                 }
 
                 // We're playing now (we hope), so update the external state
@@ -212,6 +245,7 @@ class SessionPlayer(ctx: Context) {
                         break   // kick out of the loop
                     }
 
+                    PT_handlePossibleLoadedNextSong()
                     PT_handlePossibleSeek()
                     PT_handlePossibleSpeedChange()
 
@@ -258,7 +292,7 @@ class SessionPlayer(ctx: Context) {
     private fun PT_updatePosition(newPos: Float) {
         _mainThreadHandler.post(object : Runnable {
             override fun run() {
-                UT_updatePosition(newPos)
+                MT_updatePosition(newPos)
             }
         })
     }
@@ -267,7 +301,7 @@ class SessionPlayer(ctx: Context) {
         Log.d("LIZARD", "PT_updateState to $newState")
         _mainThreadHandler.post(object : Runnable {
             override fun run() {
-                UT_updateState(newState)
+                MT_updateState(newState)
             }
         })
     }
@@ -276,6 +310,15 @@ class SessionPlayer(ctx: Context) {
         Log.d("LIZARD", "Session Player waiting for play...")
         _playLock.withLock {
             _playCondition.await()
+        }
+    }
+
+    private fun PT_handlePossibleLoadedNextSong() {
+
+        // If a song has been loaded, set it as the next song
+        if (_loadedNextSong.get() != null) {
+            val loadedSong = _loadedNextSong.getAndSet(null)        // reset to null
+            _mixer!!.setNextSong(loadedSong.song, loadedSong.cadence)
         }
     }
 
@@ -293,52 +336,47 @@ class SessionPlayer(ctx: Context) {
         }
     }
 
+    ////////////////////////////////////////////////////////////////////////////////////////
+    // PRIVATE LOAD THREAD (LT) FUNCTIONS
+    ////////////////////////////////////////////////////////////////////////////////////////
+
+    private fun LT_loadNextSong() {
+        assert(_session != null)
+
+        var nextSpec = _session!!.getNextSpec()       // Need to handle this in the loader thread?
+        if (nextSpec != null) {
+            var nextSongAndClicker = Util_loadFromSpecs(nextSpec)
+            if (nextSongAndClicker != null && nextSongAndClicker!!.song != null) {
+                _loadedNextSong.set(SongAndCadence(nextSongAndClicker!!.song!!, _session!!.cadence))
+            }
+        }
+    }
+
+    private fun LT_mainLoop() {
+        Log.d("LIZARD", "Session Player LOAD::: thread")
+        while (true) {
+
+            try {
+
+                // We're stopped. Wait for the condition variable to trigger
+                Log.d("LIZARD", "Session Player LOAD::: wait for load command")
+                LT_waitForLoadCommand()
+
+                // Got a load command... load the song
+                Log.d("LIZARD", "Session Player LOAD::: GOT load command... loading!")
+                LT_loadNextSong()
+                Log.d("LIZARD", "Session Player LOAD::: Done loading.")
+
+            } catch (e: Exception) {
+                Log.d("LIZARD", "Session Player Load Main Loop ... exception!!!")
+            }
+        }
+    }
+
     private fun LT_waitForLoadCommand() {
-        Log.d("LIZARD", "Session Player waiting for load command...")
         _loadLock.withLock {
             _loadCondition.await()
         }
-    }
-
-    fun stopPlaying() {
-        if (curState != State.STOPPED) {
-            _shouldTransitionTo.set(State.STOPPED.ordinal)
-        }
-    }
-
-    fun pauseOrResume() {
-        if (curState == State.PLAYING) {
-            _shouldTransitionTo.set(State.PAUSED.ordinal)
-        } else {
-            UT_startPlaying()
-        }
-    }
-
-    fun seekTo(pos: Float) {
-        _seekToPosUpdate.set(pos)
-    }
-
-    fun playSession(session: Session?) {
-        if (session == null) {
-            _session = null
-            return
-        }
-
-        Log.d("LIZARD", "PlaySession!!!")
-        _session = session
-        UT_startPlaying()
-    }
-
-    fun setSpeedScalar(speedScalar: Float) {
-        _speedScalarUpdate.set(speedScalar)
-    }
-
-    fun addObserver(notifications: Notifications) {
-        _observers.add(notifications)
-    }
-
-    fun removeObserver(notifications: Notifications) {
-        _observers.remove(notifications)
     }
 
     companion object {
@@ -350,8 +388,7 @@ class SessionPlayer(ctx: Context) {
 
                 if (spec.songSpec != null) {
                     Log.d(
-                        "LIZARD",
-                        "  loadSongFromPlaySpec  startfrom ${spec.songSpec!!.startOffset}"
+                        "LIZARD", "  loadSongFromPlaySpec  startfrom ${spec.songSpec!!.startOffset}"
                     )
                 }
 
