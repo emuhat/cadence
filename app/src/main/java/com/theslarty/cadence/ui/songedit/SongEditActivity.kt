@@ -100,16 +100,40 @@ class SongEditActivity : AppCompatActivity() {
             _offsetLabel.text = txt
         }
 
+        fun tryPlay() {
+            var player = DataManager.shared.sessionPlayer
+
+            if (player.curState == SessionPlayer.State.PLAYING) {
+                player.stopPlaying()
+                return
+            }
+
+            if (_trySongID != null) {
+                if (_type == TransitionType.START) {
+                    player.playSession(Session.awesomeDemoSession(_trySongID!!, _songID))
+                } else {
+                    player.playSession(Session.awesomeDemoSession(_songID, _trySongID!!))
+                }
+            }
+        }
+
+        fun getNewTrySong() {
+            _trySongID = DataManager.shared.db.randomActiveSong()
+            _trySongLabel.text =
+                if (_trySongID != null) DataManager.shared.db.getTitleForSongID(_trySongID!!) else "(null)"
+        }
+
         private var _df = DecimalFormat("0.00")
         private var _durationSec = durationSec
         private var _songID = songID
         private var _type = type
         lateinit var _stepIncrementLabel: TextView
         lateinit var _offsetLabel: TextView
-        private lateinit var _offsetPlayButton: Button
         private var _offset = 0.0f
         private var _rollLength = 0.0f
         private var _stepIncrement = 0.0f
+        lateinit var _trySongLabel: TextView
+        private var _trySongID: SongID? = null
     }
 
     companion object {
@@ -184,7 +208,10 @@ class SongEditActivity : AppCompatActivity() {
             R.id.start_preroll_plus,
             R.id.start_preroll_beat_minus,
             R.id.start_preroll_beat_plus,
-            R.id.start_preroll_fade_cb
+            R.id.start_preroll_fade_cb,
+            R.id.start_offset_try_rand,
+            R.id.start_offset_try,
+            R.id.start_offset_try_song
         )
 
         _endOffsetEditor = TransitionEditor(TransitionType.END, _songID, _durationSec)
@@ -205,7 +232,10 @@ class SongEditActivity : AppCompatActivity() {
             R.id.end_postroll_plus,
             R.id.end_postroll_beat_minus,
             R.id.end_postroll_beat_plus,
-            R.id.end_postroll_fade_cb
+            R.id.end_postroll_fade_cb,
+            R.id.end_offset_try_rand,
+            R.id.end_offset_try,
+            R.id.end_offset_try_song
         )
 
         val title = db.getTitleForSongID(_songID)
@@ -407,12 +437,14 @@ class SongEditActivity : AppCompatActivity() {
         rollStepMinusID: Int, rollStepPlusID: Int,
         rollBeatMinusID: Int, rollBeatPlusID: Int,
         fadeRollCheckboxID: Int,
+        tryButtonID: Int, tryRandButtonID: Int, tryLabelID: Int,
     ) {
         val db = DataManager.shared.db
         val player = DataManager.shared.sessionPlayer
 
         editor._offsetLabel = findViewById<TextView>(mainLabelID)
         editor._stepIncrementLabel = findViewById<TextView>(incLabelID)
+        editor._trySongLabel = findViewById<TextView>(tryLabelID)
 
         findViewById<Button>(incMinusID).setOnClickListener(View.OnClickListener {
             editor.setStepIncrement(editor.stepIncrement * 0.5f)
@@ -500,6 +532,16 @@ class SongEditActivity : AppCompatActivity() {
             editor.setOffset(db.getEndOffsetForSongID(_songID), false)
             editor.setRollLength(db.getPostrollLengthForSongID(_songID), false)
         }
+
+        findViewById<Button>(tryRandButtonID).setOnClickListener(View.OnClickListener {
+            editor.tryPlay()
+        })
+
+        findViewById<Button>(tryButtonID).setOnClickListener(View.OnClickListener {
+            editor.getNewTrySong()
+        })
+
+        editor.getNewTrySong()
     }
 
     private fun setupGroupBox(
