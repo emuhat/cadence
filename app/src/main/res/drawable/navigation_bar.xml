@@ -2,6 +2,6 @@
 
 <!--https://easyappicon.com/, -25% padding -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/orangey" android:state_checked="true"/>
-    <item android:drawable="@color/brownster"/>
+    <item android:drawable="@color/mindaro" android:state_checked="true"/>
+    <item android:drawable="@color/mindaro"/>
 </selector>
