@@ -669,7 +669,8 @@ class SongEditActivity : AppCompatActivity() {
     }
 
     private fun setPosInUI(pos: Float) {
-        _posSlider.value = pos
+        // TODO here we need to check to see if we're playing the *right* song, before updating the position
+        _posSlider.value = pos.coerceIn(0.0f, _durationSec)
         _playbackPosition.text = formatSongTime(pos)
     }
 
