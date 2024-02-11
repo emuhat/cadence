@@ -7,6 +7,7 @@ import android.os.Environment
 import android.util.Log
 import com.theslarty.cadence.types.Settings
 import com.theslarty.cadence.types.SongAndClicker
+import com.theslarty.cadence.types.SongID
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -17,7 +18,7 @@ import java.nio.channels.FileChannel
 
 // ~/Android/Sdk/platform-tools/adb pull /storage/emulated/0/Documents/derp.wav
 
-class Mixer() {
+class Mixer(val onSongStarted: ((SongID) -> Unit)) {
 
     /*
     The RETIRED song runs until it's done.
@@ -39,10 +40,6 @@ class Mixer() {
 
     How do we know the retired song is playing? Because it exists. Once it's done, it should go away.
     */
-
-    class LizardSong(var song: StretchySong) {
-        var decoderFrame = 0L
-    }
 
     private var _dumpWav = true
 
@@ -79,6 +76,7 @@ class Mixer() {
 
     private var _masterFramePos = 0L
     private var _nGapFramesLeft = 0L
+    private var _updatedActiveSong = false
 
     init {
         Log.d("LIZARD", "Mixer init start")
@@ -182,7 +180,7 @@ class Mixer() {
                 nFramesWrittenSoFar += stretchedInfo.nFramesWritten
 
                 if (stretchedInfo.songFinished) {
-                    Log.i("LIZARD", "OUTGOING stretchedInfo.songFinished!!!! ")
+                    Log.d("LIZARD", "OUTGOING stretchedInfo.songFinished!!!! ")
                 }
 
                 // If that's the end of the outgoing frames, we're all done
@@ -238,7 +236,7 @@ class Mixer() {
 //                }
 
                 if (stretchedInfo.songFinished) {
-                    Log.i("LIZARD", "ACTIVE stretchedInfo.songFinished!!!! ")
+                    Log.d("LIZARD", "ACTIVE stretchedInfo.songFinished!!!! ")
                 }
 
                 // If that didn't finish it off (there are still samples left), we're done --
@@ -269,7 +267,7 @@ class Mixer() {
 
                     // Release the ACTIVE song.
                     releaseActiveSong()
-                    Log.i("LIZARD", "RELEASE current song " + System.currentTimeMillis())
+                    Log.d("LIZARD", "RELEASE current song " + System.currentTimeMillis())
 
 
                     // There IS a next song
@@ -301,11 +299,11 @@ class Mixer() {
             return false
         }
 
-        Log.i("LIZARD", "Next song YES")
+        Log.d("LIZARD", "Next song YES")
 
         // Do the transition
+        _updatedActiveSong = false
         _activeSong = _nextSong
-        // TODO NotifyNewActiveSong()
 
         return true
     }
@@ -328,6 +326,12 @@ class Mixer() {
     }
 
     fun pumpIt(): Pair<Boolean, Long> {
+
+        if (_activeSong != null && !_updatedActiveSong) {
+            onSongStarted(_activeSong!!.playSpec.id)
+            _updatedActiveSong = true
+        }
+
         var floaties = _intermediateFloatArray!!
         floaties.fill(0.0f)
 
@@ -466,7 +470,7 @@ class Mixer() {
         else {
             val transPoint_Active =
                 activePlaySpec.endOffset + breakSecs_Active - nextPrerollSecs_Active
-            Log.i("LIZARD", "transPoint_Active $transPoint_Active")
+            Log.d("LIZARD", "transPoint_Active $transPoint_Active")
 
             _transitionPtFrames =
                 (Settings.supportedSampleRate.toDouble() * transPoint_Active.toDouble()).toLong()

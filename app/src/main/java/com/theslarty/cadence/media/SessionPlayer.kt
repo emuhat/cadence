@@ -32,6 +32,7 @@ class SessionPlayer(ctx: Context) {
     // These are externally visible, best-effort dealies for UI consumption
     var curState: State = State.STOPPED
     var curPos = 0.0f
+    var curSong: SongID? = null
 
     // (Should be) owned and accessed exclusively by the LOAD thread
     private var _session: Session? = null
@@ -154,6 +155,11 @@ class SessionPlayer(ctx: Context) {
         }
     }
 
+    private fun MT_updateSong(newSong: SongID?) {
+        curSong = newSong
+        Log.i("LIZARD", "MT_UpdateSong!!!!")
+    }
+
     ////////////////////////////////////////////////////////////////////////////////////////
     // PRIVATE PLAY THREAD (PT) FUNCTIONS
     ////////////////////////////////////////////////////////////////////////////////////////
@@ -171,14 +177,21 @@ class SessionPlayer(ctx: Context) {
         Log.d("LIZARD", "Session Player PT_createMixer")
 
         if (_mixer == null) {
-            _mixer = Mixer()
+            _mixer = Mixer(fun(newSong: SongID) {
+
+                // Update anyone who cares that we have a new song
+                PT_updateSong(newSong)
+
+                // Now ask for another
+                PT_requestNextSongBeLoaded()
+            })
         }
     }
 
     private fun PT_prepareActiveSong() {
 
         // TODO this is not thread safe... we're accessing _session from a PT method
-        var curSpec = _session!!.getCurSpec()       // Need to handle this in the loader thread?
+        var curSpec = _session!!.getFirstSpec()       // Need to handle this in the loader thread?
         if (curSpec == null) {
             return
         }
@@ -190,7 +203,6 @@ class SessionPlayer(ctx: Context) {
     }
 
     private fun PT_requestNextSongBeLoaded() {
-        Log.d("LIZARD", "Session Player PT_requestNextSongBeLoaded")
         _loadLock.withLock {
             _loadCondition.signal()
         }
@@ -249,7 +261,7 @@ class SessionPlayer(ctx: Context) {
                     PT_handlePossibleSeek()
                     PT_handlePossibleSpeedChange()
 
-                    // this is all fake right now...
+                    // write some frames
                     val (a, b) = _mixer!!.pumpIt()
                     finished = a
 
@@ -293,6 +305,14 @@ class SessionPlayer(ctx: Context) {
         _mainThreadHandler.post(object : Runnable {
             override fun run() {
                 MT_updatePosition(newPos)
+            }
+        })
+    }
+
+    private fun PT_updateSong(newSong: SongID?) {
+        _mainThreadHandler.post(object : Runnable {
+            override fun run() {
+                MT_updateSong(newSong)
             }
         })
     }

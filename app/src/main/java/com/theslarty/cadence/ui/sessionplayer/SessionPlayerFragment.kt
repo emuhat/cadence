@@ -5,14 +5,14 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
-import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.databinding.FragmentSessionPlayerBinding
 import com.theslarty.cadence.media.Session
 import com.theslarty.cadence.media.SessionPlayer
-import com.theslarty.cadence.types.SongID
+import com.theslarty.cadence.types.Settings
+import kotlin.math.roundToInt
 
 class SessionPlayerFragment : Fragment() {
 
@@ -21,6 +21,8 @@ class SessionPlayerFragment : Fragment() {
     // This property is only valid between onCreateView and
     // onDestroyView.
     private val binding get() = _binding!!
+
+    private val _cadence: Int = Settings.defaultCadence.roundToInt()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -33,13 +35,9 @@ class SessionPlayerFragment : Fragment() {
         _binding = FragmentSessionPlayerBinding.inflate(inflater, container, false)
         val root: View = binding.root
         val playPauseButton: Button = binding.playPauseButton
+        val dumbButton: Button = binding.dumbButton
 
-        val textView: TextView = binding.textSessionPlayer
-        sessionPlayerViewModel.text.observe(viewLifecycleOwner) {
-            textView.text = it
-        }
-
-        var notifications = SessionPlayer.Notifications()
+//        var notifications = SessionPlayer.Notifications()
 //        notifications.onSongStarted = { id: SongID ->
 ////            Log.d("LIZARD", "SONG STARTED PLAYING FROM FRAGMENT " + song.filename)
 ////            textView.text = song.title + " " + song.artist + " " + song.album
@@ -51,35 +49,42 @@ class SessionPlayerFragment : Fragment() {
 //        }
 //
         var sessionPlayer = DataManager.shared.sessionPlayer
-        sessionPlayer.addObserver(notifications)
+//        sessionPlayer.addObserver(notifications)
+
+        binding.cadenceText.text = _cadence.toString()
 
 
         playPauseButton.setOnClickListener(View.OnClickListener {
-//            var db = DataManager.shared.db
-//            var player = DataManager.shared.sessionPlayer
-//
-//            if (player.curState == SessionPlayer.State.PLAYING) {
-//                player.stopPlaying()
-//                return@OnClickListener
-//            }
-//
-//            val fromSongID = db.randomActiveSong() //SongID(72)
-//            val toSongID = db.randomActiveSong() // SongID(358)
-//
-//            if (fromSongID != null && toSongID != null) {
-//                sessionPlayer.playSession(Session.awesomeDemoSession(fromSongID, toSongID))
-//            }
+            val player = DataManager.shared.sessionPlayer
 
-//
-//            var id = SongID(54) //db.randomSong()
-//
-//            if (id != null) {
-//                val session = Session.singleSongSessionWithOptions(id)
-//                sessionPlayer.playSession(session)
-//            } else {
-//                val toast = Toast.makeText(context, "No Song!", Toast.LENGTH_SHORT) // in Activity
-//                toast.show()
-//            }
+            if (player.curState == SessionPlayer.State.PLAYING) {
+                player.stopPlaying()
+                return@OnClickListener
+            } else {
+                sessionPlayer.playSession(Session.runModeSession(_cadence.toFloat()))
+            }
+        })
+
+        binding.cadenceMinusOneButton.setOnClickListener(View.OnClickListener {
+            val player = DataManager.shared.sessionPlayer
+            if (player.curState == SessionPlayer.State.PLAYING) {
+//                player.
+            }
+        })
+
+        binding.cadencePlusOneButton.setOnClickListener(View.OnClickListener {
+            val player = DataManager.shared.sessionPlayer
+            if (player.curState == SessionPlayer.State.PLAYING) {
+//                player.
+            }
+        })
+
+        dumbButton.setOnClickListener(View.OnClickListener {
+            val curSong = sessionPlayer.curSong
+            if (curSong != null) {
+                val endOffset = DataManager.shared.db.getEndOffsetForSongID(curSong)
+                sessionPlayer.seekTo(endOffset - 3.0f)
+            }
         })
 
 

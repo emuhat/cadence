@@ -570,8 +570,39 @@ class DBHelper(
         return null
     }
 
+    fun numActiveSongs(): Int {
+        val query =
+            "select count(*) from $TABLE_SONGS where $COLUMN_SONG_STATUS = ${Status.ACTIVE.value}"
+
+        val db = this.readableDatabase
+        val cursor = db.rawQuery(query, null)
+
+        if (cursor.moveToNext()) {
+            return cursor.getInt(0)
+        }
+
+        return 0
+    }
+
+    fun randomActiveSongList(startOffset: Int, numSongs: Int): Array<SongID> {
+        var mutList = mutableListOf<SongID>()
+
+        val query =
+            getBasicSongSelectQuery("where status = ${Status.ACTIVE.value} ORDER BY $COLUMN_ID LIMIT $numSongs OFFSET $startOffset")
+
+        val db = this.readableDatabase
+        val cursor = db.rawQuery(query, null)
+
+        while (cursor.moveToNext()) {
+            mutList.add(getSongIDFromCursor(cursor))
+        }
+
+        return mutList.toTypedArray()
+    }
+
     fun randomActiveSong(): SongID? {
-        val query = getBasicSongSelectQuery("where status = ${Status.ACTIVE.value} ORDER BY RANDOM() LIMIT 1")
+        val query =
+            getBasicSongSelectQuery("where status = ${Status.ACTIVE.value} ORDER BY RANDOM() LIMIT 1")
 
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)
@@ -661,7 +692,6 @@ class DBHelper(
             Log.d("LIZARD", e.toString())
         }
     }
-
 
 
     private fun updateDataForSongID(id: SongID, sdat: SongData) {

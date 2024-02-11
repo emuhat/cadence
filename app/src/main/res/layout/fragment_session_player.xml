@@ -4,58 +4,89 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
+    <TextView
+        android:layout_marginLeft="5dp"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textSize="50dp"
+        android:text="Song Title" />
+
+    <TextView
+        android:layout_marginLeft="5dp"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textSize="25dp"
+        android:text="Song Artist" />
+
     <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="40dp"
         android:orientation="horizontal">
 
         <Button
-            android:layout_width="wrap_content"
+            android:id="@+id/cadence_minus_one_button"
+            android:layout_width="110dp"
             android:layout_height="wrap_content"
-            android:textSize="70sp"
+            android:textSize="75sp"
             android:layout_marginLeft="10dp"
             android:text="-" />
 
         <TextView
+            android:id="@+id/cadence_text"
             android:layout_width="0dp"
             android:layout_weight="1.0"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:layout_marginTop="8dp"
             android:layout_marginEnd="8dp"
-            android:text="150"
             android:textAlignment="center"
             android:textSize="70sp" />
 
         <Button
-            android:layout_width="wrap_content"
+            android:id="@+id/cadence_plus_one_button"
+            android:layout_width="110dp"
             android:layout_height="wrap_content"
-            android:textSize="70sp"
+            android:textSize="75sp"
             android:layout_marginRight="10dp"
             android:text="+" />
 
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/text_session_player"
+    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginEnd="8dp"
-        android:textAlignment="center"
-        android:textSize="20sp" />
+        android:layout_marginTop="40dp"
+        android:orientation="horizontal">
 
-    <Button
-        android:id="@+id/play_pause_button"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Play / Pause" />
+        <Button
+            android:id="@+id/dumb_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="70sp"
+            android:layout_marginLeft="10dp"
+            android:text="⏬" />
 
-    <Button
-        android:id="@+id/next_button"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Next" />
+        <!-- at some point... ⏮️  ⏸️  ▶️ -->
+        <Button
+            android:id="@+id/play_pause_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="70sp"
+            android:layout_marginLeft="10dp"
+            android:layout_marginRight="10dp"
+            android:text="⏯️" />
+
+        <Button
+            android:id="@+id/next_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="70sp"
+            android:layout_marginRight="10dp"
+            android:text="⏭️" />
+
+    </LinearLayout>
 
 </LinearLayout>

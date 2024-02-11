@@ -7,12 +7,24 @@ import com.theslarty.cadence.types.Settings
 import com.theslarty.cadence.types.SongAndClickerSpec
 import com.theslarty.cadence.types.SongID
 import com.theslarty.cadence.types.SongSpec
+import java.util.Random
 
 class Session(val cadence: Float? = null) {
-    var _curSpec: SongAndClickerSpec? = null
-    var _nextSpec: SongAndClickerSpec? = null
+    private var _runMode = false
+    private var _numActiveSongs: Int
+    private var _curSpec: SongAndClickerSpec? = null
+    private var _nextSpec: SongAndClickerSpec? = null
+    private var _rand = Random()
 
-    fun setSingleSpec(spec: SongAndClickerSpec) {
+    init {
+        val db = DataManager.shared.db
+
+        _numActiveSongs = db.numActiveSongs()
+
+        Log.i("LIZARD", "$_numActiveSongs = _numActiveSongs")
+    }
+
+    fun setActiveSpec(spec: SongAndClickerSpec) {
         _curSpec = spec
     }
 
@@ -20,17 +32,41 @@ class Session(val cadence: Float? = null) {
         _nextSpec = spec
     }
 
-    fun getCurSpec(): SongAndClickerSpec? {
+    fun getFirstSpec(): SongAndClickerSpec? {
+        if (_runMode) return randomSpecWithCadence(cadence)
         return _curSpec
     }
 
     fun getNextSpec(): SongAndClickerSpec? {
+        if (_runMode) return randomSpecWithCadence(cadence)
         return _nextSpec
+    }
+
+    fun randomSpecWithCadence(cadence: Float?): SongAndClickerSpec? {
+        val db = DataManager.shared.db
+
+        val randOffset = _rand.nextInt(_numActiveSongs)
+
+        Log.i("LIZARD", "randOffset = $randOffset (of $_numActiveSongs)")
+        val songList = db.randomActiveSongList(randOffset, 1)
+        if (songList.isEmpty()) {
+            return null
+        }
+
+        // TODO this is where the cool PDF functions would go
+        val randSong = songList[0]
+        return specWithOptions(randSong, true, true, cadence, null, null, null)
     }
 
     companion object {
 
-        fun awesomeDemoSession(curSongID:SongID, nextSongID:SongID): Session? {
+        fun runModeSession(cadence: Float): Session? {
+            val session = Session(cadence)
+            session._runMode = true
+            return session
+        }
+
+        fun awesomeDemoSession(curSongID: SongID, nextSongID: SongID): Session? {
             val db = DataManager.shared.db
 
             val curSongBPM = db.getBPMForSongID(curSongID)
@@ -48,11 +84,10 @@ class Session(val cadence: Float? = null) {
 
             val curSongSpec =
                 specWithOptions(curSongID, true, true, cadence, null, null, startPlaySec)
-            val nextSongSpec =
-                specWithOptions(nextSongID, true, true, cadence, null, null, null)
+            val nextSongSpec = specWithOptions(nextSongID, true, true, cadence, null, null, null)
 
             val session = Session(cadence)
-            session.setSingleSpec(curSongSpec)
+            session.setActiveSpec(curSongSpec)
             session.setNextSpec(nextSongSpec)
             return session
         }
@@ -75,7 +110,7 @@ class Session(val cadence: Float? = null) {
                 playStartOffset
             )
             var session = Session()
-            session.setSingleSpec(spec)
+            session.setActiveSpec(spec)
             return session
         }
 
