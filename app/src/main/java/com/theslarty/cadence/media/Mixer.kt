@@ -575,6 +575,26 @@ class Mixer(val onSongStarted: ((SongID) -> Unit)) {
         }
     }
 
+    fun setCadence(newCadence: Float) {
+        if (_activeSong != null) {
+            if (_activeSong!!.playSpec.songBPM.bpm != null) {
+                val newSpeedScalar = newCadence / _activeSong!!.playSpec.songBPM.bpm!!
+                _activeSong!!.handleSpeedChange(newSpeedScalar)
+            }
+        }
+
+        if (_nextSong != null) {
+            if (_nextSong!!.playSpec.songBPM.bpm != null) {
+                val newSpeedScalar = newCadence / _nextSong!!.playSpec.songBPM.bpm!!
+                _nextSong!!.handleSpeedChange(newSpeedScalar)
+
+                if (_activeSong != null) {
+                    determineTransition(newCadence)
+                }
+            }
+        }
+    }
+
     private fun writeAudioFrames(floaties: FloatArray, numFrames: Int) {
         if (numFrames > 0) {
 

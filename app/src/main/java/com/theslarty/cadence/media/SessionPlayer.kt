@@ -58,7 +58,7 @@ class SessionPlayer(ctx: Context) {
     private var _shouldTransitionTo = AtomicInteger(-1)
     private var _seekToPosUpdate = AtomicReference<Float?>(null)
     private var _speedScalarUpdate = AtomicReference<Float?>(null)
-
+    private var _cadenceUpdate = AtomicReference<Float?>(null)
 
     init {
         _mainThreadHandler = Handler()
@@ -125,6 +125,11 @@ class SessionPlayer(ctx: Context) {
         _observers.remove(notifications)
     }
 
+    fun trySetCadence(newCadence: Float) {
+        if (_session == null) return
+        _session!!.setCadence(newCadence)
+        _cadenceUpdate.set(newCadence)
+    }
 
     ////////////////////////////////////////////////////////////////////////////////////////
     // PRIVATE MAIN THREAD (MT) FUNCTIONS
@@ -260,6 +265,7 @@ class SessionPlayer(ctx: Context) {
                     PT_handlePossibleLoadedNextSong()
                     PT_handlePossibleSeek()
                     PT_handlePossibleSpeedChange()
+                    PT_handlePossibleCadenceChange()
 
                     // write some frames
                     val (a, b) = _mixer!!.pumpIt()
@@ -353,6 +359,13 @@ class SessionPlayer(ctx: Context) {
         var speedScalar = _speedScalarUpdate.getAndSet(null)
         if (speedScalar != null) {
             _mixer!!.setSpeedScalar(speedScalar)
+        }
+    }
+
+    private fun PT_handlePossibleCadenceChange() {
+        var cadence = _cadenceUpdate.getAndSet(null)
+        if (_cadenceUpdate != null && cadence != null) {
+            _mixer!!.setCadence(cadence)
         }
     }
 

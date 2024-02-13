@@ -9,13 +9,16 @@ import com.theslarty.cadence.types.SongID
 import com.theslarty.cadence.types.SongSpec
 import java.util.Random
 
-class Session(val cadence: Float? = null) {
+class Session(private var _cadence: Float? = null) {
     private var _runMode = false
     private var _numActiveSongs: Int
     private var _curSpec: SongAndClickerSpec? = null
     private var _nextSpec: SongAndClickerSpec? = null
     private var _rand = Random()
 
+    var cadence: Float? = _cadence
+        get() = _cadence
+    
     init {
         val db = DataManager.shared.db
 
@@ -32,13 +35,17 @@ class Session(val cadence: Float? = null) {
         _nextSpec = spec
     }
 
+    fun setCadence(newCadence: Float) {
+        _cadence = newCadence
+    }
+
     fun getFirstSpec(): SongAndClickerSpec? {
-        if (_runMode) return randomSpecWithCadence(cadence)
+        if (_runMode) return randomSpecWithCadence(_cadence)
         return _curSpec
     }
 
     fun getNextSpec(): SongAndClickerSpec? {
-        if (_runMode) return randomSpecWithCadence(cadence)
+        if (_runMode) return randomSpecWithCadence(_cadence)
         return _nextSpec
     }
 

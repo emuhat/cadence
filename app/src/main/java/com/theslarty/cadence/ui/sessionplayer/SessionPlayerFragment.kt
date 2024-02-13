@@ -22,7 +22,7 @@ class SessionPlayerFragment : Fragment() {
     // onDestroyView.
     private val binding get() = _binding!!
 
-    private val _cadence: Int = Settings.defaultCadence.roundToInt()
+    private var _cadence: Int = Settings.defaultCadence.roundToInt()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -68,14 +68,18 @@ class SessionPlayerFragment : Fragment() {
         binding.cadenceMinusOneButton.setOnClickListener(View.OnClickListener {
             val player = DataManager.shared.sessionPlayer
             if (player.curState == SessionPlayer.State.PLAYING) {
-//                player.
+                _cadence -= 1
+                player.trySetCadence(_cadence.toFloat())
+                binding.cadenceText.text = _cadence.toString()
             }
         })
 
         binding.cadencePlusOneButton.setOnClickListener(View.OnClickListener {
             val player = DataManager.shared.sessionPlayer
             if (player.curState == SessionPlayer.State.PLAYING) {
-//                player.
+                _cadence += 1
+                player.trySetCadence(_cadence.toFloat())
+                binding.cadenceText.text = _cadence.toString()
             }
         })
 
