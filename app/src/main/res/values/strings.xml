@@ -11,4 +11,6 @@
     <string name="faicon_marker">\uf5a1</string>
     <string name="faicon_thumbs_up">\uf164</string>
     <string name="faicon_thumbs_down">\uf165</string>
+    <!-- TODO: Remove or change this placeholder text -->
+    <string name="hello_blank_fragment">Hello blank fragment</string>
 </resources>
