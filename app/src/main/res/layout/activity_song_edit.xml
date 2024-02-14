@@ -7,14 +7,12 @@
 
 
     <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-        xmlns:tools="http://schemas.android.com/tools"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical">
 
 
         <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-            xmlns:tools="http://schemas.android.com/tools"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal">
@@ -67,7 +65,6 @@
             android:valueTo="100.0" />
 
         <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-            xmlns:tools="http://schemas.android.com/tools"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal">
@@ -100,7 +97,6 @@
             android:valueTo="2.0" />
 
         <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-            xmlns:tools="http://schemas.android.com/tools"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal">
@@ -126,7 +122,6 @@
 
 
         <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-            xmlns:tools="http://schemas.android.com/tools"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal">
@@ -176,7 +171,6 @@
 
             <!-- Lock row-->
             <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-                xmlns:tools="http://schemas.android.com/tools"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
@@ -196,8 +190,9 @@
                     android:id="@+id/bpm_lock_button"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:backgroundTint="?attr/colorPrimaryVariant"
-                    android:text="Lock" />
+                    android:backgroundTint="@color/npc_blue"
+                    android:fontFamily="@font/fa_solid_900"
+                    android:text="" />
 
             </LinearLayout>
 
@@ -210,7 +205,6 @@
 
                 <!-- Hidden panel row 1 -->
                 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-                    xmlns:tools="http://schemas.android.com/tools"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
@@ -247,7 +241,6 @@
 
                 <!-- Hidden panel row 2-->
                 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-                    xmlns:tools="http://schemas.android.com/tools"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
@@ -286,7 +279,6 @@
 
             <!-- Lock row-->
             <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-                xmlns:tools="http://schemas.android.com/tools"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
@@ -306,8 +298,9 @@
                     android:id="@+id/start_offset_lock_button"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:backgroundTint="?attr/colorPrimaryVariant"
-                    android:text="Lock" />
+                    android:backgroundTint="@color/npc_blue"
+                    android:fontFamily="@font/fa_solid_900"
+                    android:text="" />
 
             </LinearLayout>
 
@@ -320,7 +313,6 @@
 
 
                 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-                    xmlns:tools="http://schemas.android.com/tools"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
@@ -350,7 +342,6 @@
                 </LinearLayout>
 
                 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-                    xmlns:tools="http://schemas.android.com/tools"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
@@ -391,7 +382,6 @@
                 </LinearLayout>
 
                 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-                    xmlns:tools="http://schemas.android.com/tools"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
@@ -431,13 +421,13 @@
 
                 </LinearLayout>
 
-                <CheckBox android:id="@+id/start_preroll_fade_cb"
+                <CheckBox
+                    android:id="@+id/start_preroll_fade_cb"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Fade Preroll"/>
+                    android:text="Fade Preroll" />
 
                 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-                    xmlns:tools="http://schemas.android.com/tools"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
@@ -466,7 +456,6 @@
                 </LinearLayout>
 
                 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-                    xmlns:tools="http://schemas.android.com/tools"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
@@ -485,9 +474,9 @@
 
                     <TextView
                         android:id="@+id/start_offset_try_song"
-                        android:layout_marginLeft="5dp"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_marginLeft="5dp"
                         android:layout_weight="1.0"
                         android:text="Info" />
 
@@ -510,7 +499,6 @@
 
             <!-- Lock row-->
             <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-                xmlns:tools="http://schemas.android.com/tools"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
@@ -530,8 +518,9 @@
                     android:id="@+id/end_offset_lock_button"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:backgroundTint="?attr/colorPrimaryVariant"
-                    android:text="Lock" />
+                    android:backgroundTint="@color/npc_blue"
+                    android:fontFamily="@font/fa_solid_900"
+                    android:text="" />
 
             </LinearLayout>
 
@@ -544,7 +533,6 @@
 
 
                 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-                    xmlns:tools="http://schemas.android.com/tools"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
@@ -574,7 +562,6 @@
                 </LinearLayout>
 
                 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-                    xmlns:tools="http://schemas.android.com/tools"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
@@ -615,7 +602,6 @@
                 </LinearLayout>
 
                 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-                    xmlns:tools="http://schemas.android.com/tools"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
@@ -655,13 +641,13 @@
 
                 </LinearLayout>
 
-                <CheckBox android:id="@+id/end_postroll_fade_cb"
+                <CheckBox
+                    android:id="@+id/end_postroll_fade_cb"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Fade Postroll"/>
+                    android:text="Fade Postroll" />
 
                 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-                    xmlns:tools="http://schemas.android.com/tools"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
@@ -691,7 +677,6 @@
                 </LinearLayout>
 
                 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-                    xmlns:tools="http://schemas.android.com/tools"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
@@ -710,9 +695,9 @@
 
                     <TextView
                         android:id="@+id/end_offset_try_song"
-                        android:layout_marginLeft="5dp"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_marginLeft="5dp"
                         android:layout_weight="1.0"
                         android:text="Info" />
 
@@ -735,7 +720,6 @@
 
             <!-- Lock row-->
             <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-                xmlns:tools="http://schemas.android.com/tools"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
@@ -755,8 +739,9 @@
                     android:id="@+id/info_lock_button"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:backgroundTint="?attr/colorPrimaryVariant"
-                    android:text="Lock" />
+                    android:backgroundTint="@color/npc_blue"
+                    android:fontFamily="@font/fa_solid_900"
+                    android:text="" />
 
             </LinearLayout>
 

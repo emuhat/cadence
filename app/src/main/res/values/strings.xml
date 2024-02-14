@@ -3,4 +3,12 @@
     <string name="title_debug">Debug</string>
     <string name="title_songs">Songs</string>
     <string name="title_session_player">Player</string>
+    <string name="faicon_lock">\uf023</string>
+    <string name="faicon_unlock">\uf09c</string>
+    <string name="faicon_play">\uf04b</string>
+    <string name="faicon_forward_step">\uf051</string>
+    <string name="faicon_backward_step">\uf048</string>
+    <string name="faicon_marker">\uf5a1</string>
+    <string name="faicon_thumbs_up">\uf164</string>
+    <string name="faicon_thumbs_down">\uf165</string>
 </resources>

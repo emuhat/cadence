@@ -555,11 +555,13 @@ class SongEditActivity : AppCompatActivity() {
 
         layout.visibility = if (initialState) android.view.View.VISIBLE else android.view.View.GONE
 
+        button.text = if (initialState) getString(R.string.faicon_lock) else getString(R.string.faicon_unlock)
         button.setOnClickListener(View.OnClickListener {
             var currentVisibility = (layout.visibility == android.view.View.VISIBLE)
             onVisibilityChange(currentVisibility)
             layout.visibility =
                 if (currentVisibility) android.view.View.GONE else android.view.View.VISIBLE
+            button.text = if (currentVisibility) getString(R.string.faicon_unlock) else getString(R.string.faicon_lock)
         })
         return GroupBox(button, layout)
     }

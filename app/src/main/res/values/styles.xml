@@ -12,4 +12,8 @@
         <item name="android:scrollbars">vertical</item>
     </style>
 
+    <style name="Custom.ActionBar" parent="Widget.MaterialComponents.Light.ActionBar.Solid">
+        <item name="background">@color/npc_green</item>
+    </style>
+
 </resources>

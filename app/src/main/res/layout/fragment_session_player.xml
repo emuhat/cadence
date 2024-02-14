@@ -9,7 +9,7 @@
         android:layout_width="fill_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
-        android:textSize="50dp"
+        android:textSize="30dp"
         android:text="Song Title" />
 
     <TextView
@@ -17,7 +17,7 @@
         android:layout_width="fill_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
-        android:textSize="25dp"
+        android:textSize="20dp"
         android:text="Song Artist" />
 
     <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -32,13 +32,13 @@
             android:layout_height="wrap_content"
             android:textSize="75sp"
             android:layout_marginLeft="10dp"
-            android:text="-" />
+            android:text="—" />
 
         <TextView
             android:id="@+id/cadence_text"
             android:layout_width="0dp"
             android:layout_weight="1.0"
-            android:layout_height="wrap_content"
+            android:layout_height="fill_parent"
             android:layout_marginStart="8dp"
             android:layout_marginTop="8dp"
             android:layout_marginEnd="8dp"
@@ -57,35 +57,76 @@
 
     <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="130dp"
         android:layout_marginTop="40dp"
         android:orientation="horizontal">
 
         <Button
             android:id="@+id/dumb_button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="0dp"
+            android:layout_weight="1.0"
+            android:layout_height="fill_parent"
             android:textSize="70sp"
             android:layout_marginLeft="10dp"
-            android:text="⏬" />
+            android:fontFamily="@font/fa_solid_900"
+            android:text="@string/faicon_backward_step" />
 
-        <!-- at some point... ⏮️  ⏸️  ▶️ -->
         <Button
             android:id="@+id/play_pause_button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="0dp"
+            android:layout_weight="1.0"
+            android:layout_height="fill_parent"
             android:textSize="70sp"
             android:layout_marginLeft="10dp"
             android:layout_marginRight="10dp"
-            android:text="⏯️" />
+            android:fontFamily="@font/fa_solid_900"
+            android:text="@string/faicon_play"/>
 
         <Button
             android:id="@+id/next_button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="0dp"
+            android:layout_height="fill_parent"
+            android:layout_weight="1.0"
             android:textSize="70sp"
             android:layout_marginRight="10dp"
-            android:text="⏭️" />
+            android:fontFamily="@font/fa_solid_900"
+            android:text="@string/faicon_forward_step" />
+
+    </LinearLayout>
+
+    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        android:layout_width="match_parent"
+        android:layout_height="130dp"
+        android:layout_marginTop="40dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:layout_width="0dp"
+            android:layout_weight="1.0"
+            android:layout_height="fill_parent"
+            android:textSize="70sp"
+            android:layout_marginLeft="10dp"
+            android:fontFamily="@font/fa_solid_900"
+            android:text="@string/faicon_thumbs_down" />
+
+        <Button
+            android:layout_width="0dp"
+            android:layout_weight="1.0"
+            android:layout_height="fill_parent"
+            android:textSize="70sp"
+            android:layout_marginLeft="10dp"
+            android:layout_marginRight="10dp"
+            android:fontFamily="@font/fa_solid_900"
+            android:text="@string/faicon_marker"/>
+
+        <Button
+            android:layout_width="0dp"
+            android:layout_height="fill_parent"
+            android:layout_weight="1.0"
+            android:textSize="70sp"
+            android:layout_marginRight="10dp"
+            android:fontFamily="@font/fa_solid_900"
+            android:text="@string/faicon_thumbs_up" />
 
     </LinearLayout>
 

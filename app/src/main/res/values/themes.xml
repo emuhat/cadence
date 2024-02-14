@@ -4,16 +4,19 @@
 
         <!-- Primary brand color. action bar needs to be npc_green -->
         <item name="colorPrimary">@color/hookers_green</item>
-        <item name="colorPrimaryVariant">@color/zomp</item>
+        <item name="colorPrimaryVariant">@color/hookers_green</item>
         <item name="colorOnPrimary">@color/white</item>
 
         <!-- Secondary brand color. -->
         <item name="colorSecondary">@color/npc_green</item>
-        <item name="colorSecondaryVariant">@color/zomp</item>
+        <item name="colorSecondaryVariant">@color/hookers_green</item>
         <item name="colorOnSecondary">@color/black</item>
 
         <!-- Status bar color. -->
         <item name="android:statusBarColor">?attr/colorPrimaryVariant</item>
 
+        <item name="actionBarStyle">@style/Custom.ActionBar</item>
+
     </style>
+
 </resources>
