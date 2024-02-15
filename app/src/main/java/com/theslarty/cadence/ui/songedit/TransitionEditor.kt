@@ -41,7 +41,7 @@ class TransitionEditor(type: TransitionType, songID: SongID, durationSec: Float)
 
     fun setOffset(newStartOffset: Float, updateDB: Boolean = true) {
         _offset = newStartOffset.coerceIn(0.0f, _durationSec)
-        clampRoll()
+        clampAndUpdateRoll(updateDB)
         if (_type == TransitionType.START) {
             if (updateDB) DataManager.shared.db.updateStartOffsetForSongID(_songID, _offset)
         }
@@ -54,19 +54,28 @@ class TransitionEditor(type: TransitionType, songID: SongID, durationSec: Float)
 
     fun setRollLength(newRollLength: Float, updateDB: Boolean = true) {
         _rollLength = newRollLength.coerceIn(0.0f, _durationSec)
-        clampRoll()
-        if (updateDB) {
-            if (_type == TransitionType.START) {
-                DataManager.shared.db.updatePrerollLengthForSongID(_songID, _rollLength)
-            } else {
-                DataManager.shared.db.updatePostrollLengthForSongID(_songID, _rollLength)
-            }
-        }
+        clampAndUpdateRoll(updateDB)
         updateLabel()
     }
 
-    fun clampRoll() {
-        _rollLength = Math.min(_rollLength, _offset)
+    fun clampAndUpdateRoll(updateDB: Boolean) {
+
+        val curVal = _rollLength
+        if (_type == TransitionType.START) {
+            _rollLength = Math.min(_rollLength, _offset)
+        } else {
+            _rollLength = Math.min(_rollLength, _durationSec - _offset)
+        }
+
+        if (!updateDB && curVal == _rollLength) return
+
+        if (_type == TransitionType.START) {
+            _rollLength = Math.min(_rollLength, _offset)
+            DataManager.shared.db.updatePrerollLengthForSongID(_songID, _rollLength)
+        } else {
+            _rollLength = Math.min(_rollLength, _durationSec - _offset)
+            DataManager.shared.db.updatePostrollLengthForSongID(_songID, _rollLength)
+        }
     }
 
     private fun updateLabel() {
