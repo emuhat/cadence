@@ -592,7 +592,7 @@ class SongEditMegaEditFragment : Fragment() {
         DataManager.shared.sessionPlayer.removeObserver(_mediaNotifications!!)
         _mediaNotifications = null
 
-        stopPlaying()
+
         super.onDestroy()
     }
 

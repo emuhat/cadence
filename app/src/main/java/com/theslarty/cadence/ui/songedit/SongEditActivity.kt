@@ -72,6 +72,15 @@ class SongEditActivity : AppCompatActivity() {
     }
 
 
+    override fun onDestroy() {
+        DataManager.shared.sessionPlayer.apply {
+            stopPlaying()
+        }
+
+        super.onDestroy()
+    }
+
+
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         super.onCreateOptionsMenu(menu)
         menuInflater.inflate(R.menu.songedit_option_menu, menu)
