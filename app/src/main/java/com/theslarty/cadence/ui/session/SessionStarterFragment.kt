@@ -14,7 +14,7 @@ import com.theslarty.cadence.media.SessionPlayer
 import com.theslarty.cadence.types.Settings
 import kotlin.math.roundToInt
 
-class SessionPlayerFragment : Fragment() {
+class SessionStarterFragment : Fragment() {
 
     private var _binding: FragmentSessionPlayerBinding? = null
 
@@ -29,8 +29,8 @@ class SessionPlayerFragment : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?,
     ): View {
-        val sessionPlayerViewModel =
-            ViewModelProvider(this).get(SessionPlayerViewModel::class.java)
+        val sessionStarterViewModel =
+            ViewModelProvider(this).get(SessionStarterViewModel::class.java)
 
         _binding = FragmentSessionPlayerBinding.inflate(inflater, container, false)
         val root: View = binding.root

@@ -646,6 +646,26 @@ class DBHelper(
 
             val timeInMills = measureTimeMillis {
 
+
+
+
+//                return "SELECT $ALL_SONG_COLUMNS FROM $TABLE_SONGS " + ending
+
+//                val db = this.readableDatabase
+//                val query = "SELECT $ALL_SONG_COLUMNS FROM $TABLE_SONGS"
+//                val cursor = db.rawQuery(query, null)
+//
+//                while (cursor.moveToNext()) {
+////                    ret.add(getSongIDFromCursor(cursor))
+//
+////                    "$COLUMN_ID, $COLUMN_SONG_FILENAME, $COLUMN_SONG_TITLE, $COLUMN_SONG_ARTIST, $COLUMN_SONG_ALBUM, $COLUMN_SONG_DURATION, $COLUMN_SONG_BPM, $COLUMN_SONG_STATUS, $COLUMN_SONG_TRACK_LOUDNESS, $COLUMN_SONG_FLAGS"
+//
+//                }
+//                cursor.close()
+//                db.close()
+
+
+
                 val all_songs = getSongs(SongFilter.ALL)
                 for (songID in all_songs) {
                     val sdat_song = SongData(

@@ -21,7 +21,7 @@ class SongEditActivity : AppCompatActivity() {
     class TabsPagerAdapter(fm: FragmentManager, val _songID: SongID) :
         FragmentStatePagerAdapter(fm) {
 
-        private val _tabNames = listOf("Edit", "Info", "Categories")
+        private val _tabNames = listOf("Edit", "Categories", "Info")
 
         override fun getCount(): Int = _tabNames.size
 
@@ -32,8 +32,8 @@ class SongEditActivity : AppCompatActivity() {
         override fun getItem(position: Int): Fragment {
             return when (position) {
                 0 -> SongEditMegaEditFragment.newInstance(_songID)
-                1 -> SongEditInfoFragment.newInstance(_songID)
-                2 -> SongEditCategoriesFragment.newInstance(_songID)
+                1 -> SongEditCategoriesFragment.newInstance(_songID)
+                2 -> SongEditInfoFragment.newInstance(_songID)
                 else -> {
                     SongEditInfoFragment.newInstance(_songID)   // default to info
                 }
