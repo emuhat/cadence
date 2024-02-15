@@ -5,7 +5,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.CheckBox
-import android.widget.CompoundButton
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.fragment.app.Fragment
@@ -44,16 +43,15 @@ class SongEditCategoriesFragment : Fragment() {
 
             var parameter = cb.getLayoutParams() as LinearLayout.LayoutParams
             parameter.setMargins(
-                30,
-                30,
-                parameter.rightMargin,
-                30
+                30, 30, parameter.rightMargin, 30
             )
 
-            cb.setOnCheckedChangeListener({ compoundButton, b -> run {
-                Toast.makeText(context, "$cat $b", Toast.LENGTH_SHORT).show()
+            cb.setOnCheckedChangeListener({ compoundButton, b ->
+                run {
+                    Toast.makeText(context, "$cat $b", Toast.LENGTH_SHORT).show()
 
-            } })
+                }
+            })
 
             cb.setLayoutParams(parameter)
         }
@@ -63,10 +61,11 @@ class SongEditCategoriesFragment : Fragment() {
 
     companion object {
         @JvmStatic
-        fun newInstance(songID: SongID) = SongEditCategoriesFragment().apply {
-            arguments = Bundle().apply {
-                putInt(ARG_SONGID, songID.value)
+        fun newInstance(songID: SongID, songEditData: SongEditData) =
+            SongEditCategoriesFragment().apply {
+                arguments = Bundle().apply {
+                    putInt(ARG_SONGID, songID.value)
+                }
             }
-        }
     }
 }

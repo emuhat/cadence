@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentStatePagerAdapter
+import androidx.lifecycle.ViewModelProvider
 import androidx.viewpager.widget.ViewPager
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
@@ -18,8 +19,13 @@ import com.theslarty.cadence.types.SongID
 
 class SongEditActivity : AppCompatActivity() {
 
-    class TabsPagerAdapter(fm: FragmentManager, val _songID: SongID) :
-        FragmentStatePagerAdapter(fm) {
+    private lateinit var _songID: SongID
+    private lateinit var _tabsPagerAdapter: TabsPagerAdapter
+    private lateinit var _viewPager: ViewPager
+    private val _editData = SongEditData()
+    private lateinit var _songEditData : SongEditViewModel
+
+    inner class TabsPagerAdapter(fm: FragmentManager) : FragmentStatePagerAdapter(fm) {
 
         private val _tabNames = listOf("Edit", "Categories", "Info")
 
@@ -31,19 +37,15 @@ class SongEditActivity : AppCompatActivity() {
 
         override fun getItem(position: Int): Fragment {
             return when (position) {
-                0 -> SongEditMegaEditFragment.newInstance(_songID)
-                1 -> SongEditCategoriesFragment.newInstance(_songID)
-                2 -> SongEditInfoFragment.newInstance(_songID)
+                0 -> SongEditMegaEditFragment.newInstance(_songID, _editData)
+                1 -> SongEditCategoriesFragment.newInstance(_songID, _editData)
+                2 -> SongEditInfoFragment.newInstance(_songID, _editData)
                 else -> {
-                    SongEditInfoFragment.newInstance(_songID)   // default to info
+                    SongEditInfoFragment.newInstance(_songID, _editData)   // default to info
                 }
             }
         }
     }
-
-    private lateinit var _songID: SongID
-    private lateinit var _tabsPagerAdapter: TabsPagerAdapter
-    private lateinit var _viewPager: ViewPager
 
     private fun isPlayingFromHere(): Boolean {
 //        var state = DataManager.shared.sessionPlayer.currentState
@@ -55,12 +57,15 @@ class SongEditActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_song_edit)
 
+        _songEditData = ViewModelProvider(this).get(SongEditViewModel::class.java)
+        _songEditData.derp = "derply derp"
+
         _songID = SongID(intent.getIntExtra("songid", -1))
         val db = DataManager.shared.db
         val title = db.getTitleForSongID(_songID)
         supportActionBar!!.title = title
 
-        _tabsPagerAdapter = TabsPagerAdapter(getSupportFragmentManager(), _songID)
+        _tabsPagerAdapter = TabsPagerAdapter(getSupportFragmentManager())
         _viewPager = findViewById(R.id.pager)
         _viewPager.adapter = _tabsPagerAdapter
 

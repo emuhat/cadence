@@ -492,7 +492,8 @@ class SongEditMegaEditFragment : Fragment() {
         }
 
         _data_extractor!!.setOnTrackLoudnessError {
-            val toast = Toast.makeText(context, "No TrackLoudness!", Toast.LENGTH_SHORT) // in Activity
+            val toast =
+                Toast.makeText(context, "No TrackLoudness!", Toast.LENGTH_SHORT) // in Activity
             toast.show()
         }
 
@@ -673,10 +674,11 @@ class SongEditMegaEditFragment : Fragment() {
         const val MAX_BPM = 250.0f
 
         @JvmStatic
-        fun newInstance(songID: SongID) = SongEditMegaEditFragment().apply {
-            arguments = Bundle().apply {
-                putInt(ARG_SONGID, songID.value)
+        fun newInstance(songID: SongID, songEditData: SongEditData) =
+            SongEditMegaEditFragment().apply {
+                arguments = Bundle().apply {
+                    putInt(ARG_SONGID, songID.value)
+                }
             }
-        }
     }
 }
