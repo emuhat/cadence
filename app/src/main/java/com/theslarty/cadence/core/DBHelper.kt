@@ -9,7 +9,10 @@ import android.os.Environment
 import android.util.Log
 import android.widget.Toast
 import androidx.core.database.getFloatOrNull
+import androidx.core.database.getIntOrNull
 import androidx.core.database.getStringOrNull
+import com.theslarty.cadence.types.CategoryForSong
+import com.theslarty.cadence.types.CategoryID
 import com.theslarty.cadence.types.ImportExport
 import com.theslarty.cadence.types.SongBPM
 import com.theslarty.cadence.types.SongData
@@ -35,9 +38,10 @@ class DBHelper(
     companion object {
         private val DATABASE_VERSION = 1
         private val DATABASE_NAME = "cadenceDB.db"
-        val TABLE_SONGS = "songs"
 
         val COLUMN_ID = "_id"
+
+        val TABLE_SONGS = "songs"
         val COLUMN_SONG_FILENAME = "filename"
         val COLUMN_SONG_TITLE = "title"
         val COLUMN_SONG_ARTIST = "artist"
@@ -62,24 +66,40 @@ class DBHelper(
         val END_OFFSET_LOCKED_SHIFT = 2
         val PREROLL_FADE_ENABLED_SHIFT = 3
         val POSTROLL_FADE_ENABLED_SHIFT = 4
+
+        val TABLE_CATEGORIES = "categories"
+        val COLUMN_CATEGORY_NAME = "name"
+        val ALL_CATEGORY_COLUMNS = "$COLUMN_ID, $COLUMN_CATEGORY_NAME"
+
+        val TABLE_SONG_CATEGORIES = "song_categories"
+        val COLUMN_SONG_ID = "song_id"
+        val COLUMN_CATEGORY_ID = "category_id"
     }
 
     override fun onCreate(db: SQLiteDatabase) {
 
-//        Log.d("LIZARD", "DBHelper onCreate A")
-
-        val CREATE_SONGS_TABLE =
+        val createSongTable =
             ("CREATE TABLE $TABLE_SONGS ($COLUMN_ID INTEGER PRIMARY KEY, $COLUMN_SONG_FILENAME TEXT, $COLUMN_SONG_TITLE TEXT, $COLUMN_SONG_ARTIST TEXT, $COLUMN_SONG_ALBUM TEXT, $COLUMN_SONG_DURATION REAL, $COLUMN_SONG_BPM REAL, $COLUMN_SONG_STATUS INTEGER, $COLUMN_SONG_START_OFFSET REAL, $COLUMN_SONG_PREROLL_LENGTH REAL, $COLUMN_SONG_END_OFFSET REAL, $COLUMN_SONG_POSTROLL_LENGTH REAL, $COLUMN_SONG_TRACK_LOUDNESS REAL, $COLUMN_SONG_FLAGS INTEGER)")
-//        Log.d("LIZARD", CREATE_SONGS_TABLE)
-        db.execSQL(CREATE_SONGS_TABLE)
-
+        db.execSQL(createSongTable)
 
         val CREATE_SONGS_FILENAME_INDEX =
             ("CREATE UNIQUE INDEX $INDEX_SONGS_FILENAME ON $TABLE_SONGS ($COLUMN_SONG_FILENAME)")
-//        Log.d("LIZARD", CREATE_SONGS_FILENAME_INDEX)
         db.execSQL(CREATE_SONGS_FILENAME_INDEX)
 
-//        Log.d("LIZARD", "DBHelper onCreate B")
+        val createCategoryTable =
+            ("CREATE TABLE $TABLE_CATEGORIES ($COLUMN_ID INTEGER PRIMARY KEY, $COLUMN_CATEGORY_NAME NAME)")
+        db.execSQL(createCategoryTable)
+
+        val createSongCategoryJunctionTable = """
+            CREATE TABLE $TABLE_SONG_CATEGORIES (
+                $COLUMN_SONG_ID INTEGER,
+                $COLUMN_CATEGORY_ID INTEGER,
+                FOREIGN KEY ($COLUMN_SONG_ID) REFERENCES $TABLE_SONGS($COLUMN_ID),
+                FOREIGN KEY ($COLUMN_CATEGORY_ID) REFERENCES $TABLE_CATEGORIES($COLUMN_ID),
+                PRIMARY KEY ($COLUMN_SONG_ID, $COLUMN_CATEGORY_ID)
+            )
+            """.trimIndent()
+        db.execSQL(createSongCategoryJunctionTable)
     }
 
     override fun onUpgrade(
@@ -109,6 +129,83 @@ class DBHelper(
         return false
     }
 
+    fun getCategoriesForSong(songID: SongID): List<CategoryForSong> {
+        val ret = arrayListOf<CategoryForSong>()
+
+        val query = """
+            SELECT 
+                $TABLE_CATEGORIES.$COLUMN_ID,
+                $TABLE_CATEGORIES.$COLUMN_CATEGORY_NAME,
+                $TABLE_SONG_CATEGORIES.$COLUMN_SONG_ID
+            FROM 
+                $TABLE_CATEGORIES
+            LEFT JOIN 
+                $TABLE_SONG_CATEGORIES ON $TABLE_CATEGORIES.$COLUMN_ID = $TABLE_SONG_CATEGORIES.$COLUMN_CATEGORY_ID AND $TABLE_SONG_CATEGORIES.$COLUMN_SONG_ID = ${songID.value}
+            ORDER BY 
+                $TABLE_CATEGORIES.$COLUMN_CATEGORY_NAME ASC
+        """.trimIndent()
+
+        val db = this.readableDatabase
+        val cursor = db.rawQuery(query, null)
+
+        while (cursor.moveToNext()) {
+            val maybeCat = cursor.getIntOrNull(2)
+            val catEnabled = maybeCat != null
+            ret.add(CategoryForSong(CategoryID(cursor.getInt(0)), cursor.getString(1), catEnabled))
+        }
+        cursor.close()
+        db.close()
+
+        return ret.toList()
+    }
+
+    fun enableCategoryForSong(songID: SongID, categoryID: CategoryID, enable: Boolean) {
+        val db = this.writableDatabase
+        if (enable) {
+            val values = ContentValues()
+            values.put(COLUMN_SONG_ID, songID.value)
+            values.put(COLUMN_CATEGORY_ID, categoryID.value)
+            db.insertWithOnConflict(
+                TABLE_SONG_CATEGORIES,
+                null,
+                values,
+                SQLiteDatabase.CONFLICT_IGNORE
+            )
+        } else {
+            val db = this.writableDatabase
+            db.delete(
+                TABLE_SONG_CATEGORIES,
+                "$COLUMN_SONG_ID=? and $COLUMN_CATEGORY_ID=?",
+                arrayOf<String>(songID.value.toString(), categoryID.value.toString())
+            )
+        }
+        db.close()
+    }
+
+    fun addCategory(id: Int?, catName: String) {
+        val db = this.writableDatabase
+        val values = ContentValues()
+
+        // If there's an ID given, then use it
+        if (id != null) {
+            values.put(COLUMN_ID, id)
+        }
+
+        // cat name
+        values.put(COLUMN_CATEGORY_NAME, catName)
+        db.insertWithOnConflict(TABLE_CATEGORIES, null, values, SQLiteDatabase.CONFLICT_IGNORE)
+    }
+
+    fun removeCategoryWithID(categoryID: CategoryID) {
+        val db = this.writableDatabase
+        db.delete(TABLE_CATEGORIES, "$COLUMN_ID=?", arrayOf<String>(categoryID.value.toString()))
+        db.delete(
+            TABLE_SONG_CATEGORIES,
+            "$COLUMN_CATEGORY_ID=?",
+            arrayOf<String>(categoryID.value.toString())
+        )
+        db.close()
+    }
 
     fun getSongs(songFilter: SongFilter): MutableList<SongID> {
         val ret = arrayListOf<SongID>()
@@ -554,29 +651,21 @@ class DBHelper(
     }
 
     fun nuke() {
-//        Log.d("LIZARD", "DBHelper nuke start")
-
         val db = this.writableDatabase
-//        Log.d("LIZARD", "DBHelper nuke start 1")
-
 
         // Kill the filename index
-        db.execSQL("DROP INDEX IF EXISTS " + INDEX_SONGS_FILENAME)
-
-//        Log.d("LIZARD", "DBHelper nuke start 2")
+        db.execSQL("DROP INDEX IF EXISTS $INDEX_SONGS_FILENAME")
 
         // kill the songs table
-        val CREATE_PRODUCTS_TABLE = ("DROP TABLE IF EXISTS " + TABLE_SONGS)
-//        Log.d("LIZARD", "DBHelper nuke start 3")
+        db.execSQL("DROP TABLE IF EXISTS $TABLE_SONGS")
 
-        db.execSQL(CREATE_PRODUCTS_TABLE)
+        // kill the categories
+        db.execSQL("DROP TABLE IF EXISTS $TABLE_CATEGORIES")
 
-
-//        Log.d("LIZARD", "DBHelper nuke start 4")
+        // Kill the song/category junction table
+        db.execSQL("DROP TABLE IF EXISTS $TABLE_SONG_CATEGORIES")
 
         this.onCreate(db)
-
-//        Log.d("LIZARD", "DBHelper nuke done")
     }
 
     fun export() {
