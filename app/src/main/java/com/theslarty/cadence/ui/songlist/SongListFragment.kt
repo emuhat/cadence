@@ -64,13 +64,16 @@ class SongListFragment() : Fragment() {
         recyclerView.adapter = dragMgr.createWrappedAdapter(_adapter)
         dragMgr.attachRecyclerView(recyclerView)
 
-        updateSummaryText()
-
         return view
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        refresh()
+    }
+
+    override fun onResume() {
+        super.onResume()
         refresh()
     }
 

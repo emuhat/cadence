@@ -1,0 +1,8 @@
+package com.theslarty.cadence.types
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class ImportExport(
+    val songList: List<SongData>,
+    )

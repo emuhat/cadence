@@ -5,6 +5,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class SongData(
 
+    val id: Int?,   // will be null when creating a new song
+
     // basics
     val filename: String,
     val title: String?,

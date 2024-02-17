@@ -82,6 +82,7 @@ class SongScanner {
 
                     val fDuration = duration.toFloat() / 1000.0f
                     val sdat = SongData(
+                        null,       // new song -> blank initial ID
                         pathStr,
                         title,
                         artist,

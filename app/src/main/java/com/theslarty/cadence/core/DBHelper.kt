@@ -10,6 +10,7 @@ import android.util.Log
 import android.widget.Toast
 import androidx.core.database.getFloatOrNull
 import androidx.core.database.getStringOrNull
+import com.theslarty.cadence.types.ImportExport
 import com.theslarty.cadence.types.SongBPM
 import com.theslarty.cadence.types.SongData
 import com.theslarty.cadence.types.SongDisplayInfo
@@ -85,30 +86,12 @@ class DBHelper(
         db: SQLiteDatabase, oldVersion: Int,
         newVersion: Int,
     ) {
-
-//        Log.d("LIZARD", "DBHelper onUpgrade")
-
-//        db.execSQL("DROP INDEX IF EXISTS " + INDEX_SONGS_FILENAME)
-//        db.execSQL("DROP TABLE IF EXISTS " + TABLE_SONGS)
-
-        nuke()      // long term this is a very bad idea
-    }
-
-    private fun insertBlankSong(): SongID {
-        val values = ContentValues()
-        values.putNull(COLUMN_SONG_FILENAME)
-        val db = this.writableDatabase
-        val newlyInsertedRow =
-            db.insertWithOnConflict(TABLE_SONGS, null, values, SQLiteDatabase.CONFLICT_IGNORE)
-        db.close()
-
-        return SongID(newlyInsertedRow.toInt())
+        nuke()      // TODO long term this is a very bad idea
     }
 
     fun addSong(sdat: SongData) {
-        val newlyInsertedSongID = insertBlankSong()
         val db = this.writableDatabase
-        updateDataForSongID(db, newlyInsertedSongID, sdat)
+        insertFromSongData(db, sdat)
         db.close()
     }
 
@@ -205,9 +188,8 @@ class DBHelper(
         return null
     }
 
-    fun getIDForFilename(filename: String): SongID? {
+    private fun getIDForFilename(db: SQLiteDatabase, filename: String): SongID? {
         val query = "SELECT $COLUMN_ID from $TABLE_SONGS WHERE $COLUMN_SONG_FILENAME = ?"
-        val db = this.readableDatabase
 
         db.rawQuery(query, arrayOf(filename)).use { // .use requires API 16
             if (it.moveToFirst()) {
@@ -625,6 +607,7 @@ class DBHelper(
 //                    COLUMN_SONG_START_OFFSET
                     val songID = SongID(cursor.getInt(0))
                     val sdat_song = SongData(
+                        songID.value,
                         cursor.getString(1),
                         cursor.getStringOrNull(2),
                         cursor.getStringOrNull(3),
@@ -646,14 +629,14 @@ class DBHelper(
                 db.close()
             }
 
-
-            val serializedString = Json.encodeToString(mutableList)
+            val imex = ImportExport(mutableList.toList())
+            val serializedString = Json.encodeToString(imex)
 
             val fileName = "export.txt"
             val path: File =
                 Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)
-            var stream = FileOutputStream(File(path, fileName))
-            var w = OutputStreamWriter(stream, "UTF-8")
+            val stream = FileOutputStream(File(path, fileName))
+            val w = OutputStreamWriter(stream, "UTF-8")
             w.write(serializedString)
             w.write("\n")
             w.close()
@@ -671,9 +654,13 @@ class DBHelper(
         }
     }
 
-
-    private fun updateDataForSongID(db: SQLiteDatabase, id: SongID, sdat: SongData) {
+    private fun insertFromSongData(db: SQLiteDatabase, sdat: SongData) {
         val values = ContentValues()
+
+        // If there's an ID given, then use it
+        if (sdat.id != null) {
+            values.put(COLUMN_ID, sdat.id!!)
+        }
 
         // filename
         values.put(COLUMN_SONG_FILENAME, sdat.filename)
@@ -726,33 +713,31 @@ class DBHelper(
         // flags
         values.put(COLUMN_SONG_FLAGS, sdat.flags)
 
-        db.update(TABLE_SONGS, values, "_id = ?", arrayOf(id.value.toString()));
+//        db.insert(TABLE_SONGS, values, "_id = ?", arrayOf(id.value.toString()));
+        db.insertWithOnConflict(TABLE_SONGS, null, values, SQLiteDatabase.CONFLICT_IGNORE)
     }
 
     fun import() {
         try {
+
+            nuke()      // gulp
+
             val fileName = "export.txt"
             val path: File =
                 Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)
 
-            val importedStr = File(path, fileName).readText()
-            val imported_list = Json.decodeFromString<List<SongData>>(importedStr)
-            
             val db = this.writableDatabase
             try {
+                val importedStr = File(path, fileName).readText()
+                val imex = Json.decodeFromString<ImportExport>(importedStr)
 
                 val timeInMillis = measureTimeMillis {
-                    for (sdat in imported_list) {
-                        var maybe_id = getIDForFilename(sdat.filename)
-                        if (maybe_id == null) {
-                            maybe_id = insertBlankSong()
-                        }
-
-                        updateDataForSongID(db, maybe_id, sdat)
+                    for (sdat in imex.songList) {
+                        insertFromSongData(db, sdat)
                     }
                 }
 
-                val text = "Imported " + imported_list.size + " -- $timeInMillis ms"
+                val text = "Imported " + imex.songList.size + " -- $timeInMillis ms"
                 val duration = Toast.LENGTH_SHORT
                 val toast = Toast.makeText(_context, text, duration)
                 toast.show()
@@ -760,13 +745,12 @@ class DBHelper(
             } catch (e: Exception) {
 
                 val text = "Exception on import :("
+                Log.d("LIZARD", e.toString())
                 val duration = Toast.LENGTH_SHORT
                 val toast = Toast.makeText(_context, text, duration)
                 toast.show()
             }
             db.close()
-
-
         } catch (e: Exception) {
             val duration = Toast.LENGTH_SHORT
             val toast = Toast.makeText(_context, e.toString(), duration)
