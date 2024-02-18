@@ -5,4 +5,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class ImportExport(
     val songList: List<SongData>,
+    val categoryList: List<Category>,
+    val songCategoryJunctionList: List<SongCategoryJunction>
     )

@@ -13,12 +13,14 @@ import androidx.core.database.getIntOrNull
 import androidx.core.database.getStringOrNull
 import com.theslarty.cadence.types.category.CategoryForSong
 import com.theslarty.cadence.types.id.CategoryID
+import com.theslarty.cadence.types.id.SongID
+import com.theslarty.cadence.types.imex.Category
 import com.theslarty.cadence.types.imex.ImportExport
-import com.theslarty.cadence.types.song.SongBPM
+import com.theslarty.cadence.types.imex.SongCategoryJunction
 import com.theslarty.cadence.types.imex.SongData
+import com.theslarty.cadence.types.song.SongBPM
 import com.theslarty.cadence.types.song.SongDisplayInfo
 import com.theslarty.cadence.types.song.SongFilter
-import com.theslarty.cadence.types.id.SongID
 import com.theslarty.cadence.types.song.Status
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -159,17 +161,13 @@ class DBHelper(
         return ret.toList()
     }
 
-    fun enableCategoryForSong(songID: SongID, categoryID: CategoryID, enable: Boolean) {
-        val db = this.writableDatabase
+    private fun enableCategoryForSong(db:SQLiteDatabase, songID: SongID, categoryID: CategoryID, enable: Boolean) {
         if (enable) {
             val values = ContentValues()
             values.put(COLUMN_SONG_ID, songID.value)
             values.put(COLUMN_CATEGORY_ID, categoryID.value)
             db.insertWithOnConflict(
-                TABLE_SONG_CATEGORIES,
-                null,
-                values,
-                SQLiteDatabase.CONFLICT_IGNORE
+                TABLE_SONG_CATEGORIES, null, values, SQLiteDatabase.CONFLICT_IGNORE
             )
         } else {
             val db = this.writableDatabase
@@ -179,21 +177,31 @@ class DBHelper(
                 arrayOf<String>(songID.value.toString(), categoryID.value.toString())
             )
         }
+    }
+
+    fun enableCategoryForSong(songID: SongID, categoryID: CategoryID, enable: Boolean) {
+        val db = this.writableDatabase
+        enableCategoryForSong(db, songID, categoryID, enable)
         db.close()
     }
 
-    fun addCategory(id: Int?, catName: String) {
-        val db = this.writableDatabase
+    private fun addCategory(db:SQLiteDatabase, id: CategoryID?, catName: String) {
         val values = ContentValues()
 
         // If there's an ID given, then use it
         if (id != null) {
-            values.put(COLUMN_ID, id)
+            values.put(COLUMN_ID, id.value)
         }
 
         // cat name
         values.put(COLUMN_CATEGORY_NAME, catName)
         db.insertWithOnConflict(TABLE_CATEGORIES, null, values, SQLiteDatabase.CONFLICT_IGNORE)
+    }
+
+    fun addCategory(id: CategoryID?, catName: String) {
+        val db = this.writableDatabase
+        addCategory(db, id, catName)
+        db.close()
     }
 
     fun removeCategoryWithID(categoryID: CategoryID) {
@@ -593,19 +601,6 @@ class DBHelper(
         return SongID(cursor.getInt(0))
     }
 
-    fun songById(id: Int): SongID? {
-        val query = getBasicSongSelectQuery("where _id=" + id)
-
-        val db = this.readableDatabase
-        val cursor = db.rawQuery(query, null)
-
-        if (cursor.moveToNext()) {
-            return getSongIDFromCursor(cursor)
-        }
-
-        return null
-    }
-
     fun numActiveSongs(): Int {
         val query =
             "select count(*) from $TABLE_SONGS where $COLUMN_SONG_STATUS = ${Status.ACTIVE.value}"
@@ -668,72 +663,113 @@ class DBHelper(
         this.onCreate(db)
     }
 
-    fun export() {
-        try {
-            val mutableList = mutableListOf<SongData>()
+    private fun getCategoryListForExport(db: SQLiteDatabase): List<Category> {
+        val mutableList = mutableListOf<Category>()
 
-            val timeInMills = measureTimeMillis {
-                val db = this.readableDatabase
-                val query = "SELECT $ALL_SONG_COLUMNS FROM $TABLE_SONGS"
-                val cursor = db.rawQuery(query, null)
+        val query = "SELECT $COLUMN_ID, $COLUMN_CATEGORY_NAME FROM $TABLE_CATEGORIES"
+        val cursor = db.rawQuery(query, null)
 
-                while (cursor.moveToNext()) {
-                    // 0                   "$COLUMN_ID,
-                    // 1                  $COLUMN_SONG_FILENAME,
-                    // 2                  $COLUMN_SONG_TITLE,
-                    // 3                  $COLUMN_SONG_ARTIST,
-                    // 4                  $COLUMN_SONG_ALBUM,
-                    // 5                  $COLUMN_SONG_DURATION,
-                    // 6                  $COLUMN_SONG_BPM,
-                    // 7                  $COLUMN_SONG_STATUS,
-                    // 8                  $COLUMN_SONG_TRACK_LOUDNESS,
-                    // 9                  $COLUMN_SONG_FLAGS"
-                    // 10                 COLUMN_SONG_START_OFFSET
-                    // 11                 COLUMN_SONG_END_OFFSET
-                    // 12                 COLUMN_SONG_PREROLL_LENGTH
-                    // 13                 COLUMN_SONG_POSTROLL_LENGTH
+        while (cursor.moveToNext()) {
+            val cat = Category(CategoryID(cursor.getInt(0)), cursor.getString(1))
+            mutableList.add(cat)
+        }
+        cursor.close()
+        return mutableList.toList()
+    }
+
+    private fun getSongCategoryJunctionListForExport(db: SQLiteDatabase): List<SongCategoryJunction> {
+        val mutableList = mutableListOf<SongCategoryJunction>()
+
+        val query = "SELECT $COLUMN_SONG_ID, $COLUMN_CATEGORY_ID FROM $TABLE_SONG_CATEGORIES"
+        val cursor = db.rawQuery(query, null)
+
+        while (cursor.moveToNext()) {
+            val junction = SongCategoryJunction(SongID(cursor.getInt(0)), CategoryID(cursor.getInt(1)))
+            mutableList.add(junction)
+        }
+        cursor.close()
+        return mutableList.toList()
+    }
+
+    private fun getSongListForExport(db: SQLiteDatabase): List<SongData> {
+        val mutableList = mutableListOf<SongData>()
+
+        val query = "SELECT $ALL_SONG_COLUMNS FROM $TABLE_SONGS"
+        val cursor = db.rawQuery(query, null)
+
+        while (cursor.moveToNext()) {
+            // 0                   "$COLUMN_ID,
+            // 1                  $COLUMN_SONG_FILENAME,
+            // 2                  $COLUMN_SONG_TITLE,
+            // 3                  $COLUMN_SONG_ARTIST,
+            // 4                  $COLUMN_SONG_ALBUM,
+            // 5                  $COLUMN_SONG_DURATION,
+            // 6                  $COLUMN_SONG_BPM,
+            // 7                  $COLUMN_SONG_STATUS,
+            // 8                  $COLUMN_SONG_TRACK_LOUDNESS,
+            // 9                  $COLUMN_SONG_FLAGS"
+            // 10                 COLUMN_SONG_START_OFFSET
+            // 11                 COLUMN_SONG_END_OFFSET
+            // 12                 COLUMN_SONG_PREROLL_LENGTH
+            // 13                 COLUMN_SONG_POSTROLL_LENGTH
 
 //                    COLUMN_SONG_START_OFFSET
-                    val songID = SongID(cursor.getInt(0))
-                    val sdat_song = SongData(
-                        songID.value,
-                        cursor.getString(1),
-                        cursor.getStringOrNull(2),
-                        cursor.getStringOrNull(3),
-                        cursor.getStringOrNull(4),
-                        cursor.getFloat(5),
-                        cursor.getFloatOrNull(6),
-                        fixupTrackLoudness(cursor.getFloatOrNull(8)),
-                        cursor.getFloat(10),
-                        cursor.getFloat(12),
-                        cursor.getFloat(11),
-                        cursor.getFloat(13),
-                        cursor.getInt(7),
-                        cursor.getInt(9)
-                    )
+            val songID = SongID(cursor.getInt(0))
+            val sdat_song = SongData(
+                songID.value,
+                cursor.getString(1),
+                cursor.getStringOrNull(2),
+                cursor.getStringOrNull(3),
+                cursor.getStringOrNull(4),
+                cursor.getFloat(5),
+                cursor.getFloatOrNull(6),
+                fixupTrackLoudness(cursor.getFloatOrNull(8)),
+                cursor.getFloat(10),
+                cursor.getFloat(12),
+                cursor.getFloat(11),
+                cursor.getFloat(13),
+                cursor.getInt(7),
+                cursor.getInt(9)
+            )
 
-                    mutableList.add(sdat_song)
-                }
-                cursor.close()
-                db.close()
+            mutableList.add(sdat_song)
+        }
+        cursor.close()
+
+        return mutableList.toList()
+    }
+
+    fun export() {
+        try {
+
+            val db = this.readableDatabase
+            var songList: List<SongData>
+            var catList: List<Category>
+            var songCatList: List<SongCategoryJunction>
+
+            val timeInMills = measureTimeMillis {
+                songList = getSongListForExport(db)
+                catList = getCategoryListForExport(db)
+                songCatList = getSongCategoryJunctionListForExport(db)
+
+                val imex = ImportExport(songList, catList, songCatList)
+                val serializedString = Json.encodeToString(imex)
+
+                val fileName = "export.txt"
+                val path: File =
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)
+                val stream = FileOutputStream(File(path, fileName))
+                val w = OutputStreamWriter(stream, "UTF-8")
+                w.write(serializedString)
+                w.write("\n")
+                w.close()
             }
 
-            val imex = ImportExport(mutableList.toList())
-            val serializedString = Json.encodeToString(imex)
-
-            val fileName = "export.txt"
-            val path: File =
-                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)
-            val stream = FileOutputStream(File(path, fileName))
-            val w = OutputStreamWriter(stream, "UTF-8")
-            w.write(serializedString)
-            w.write("\n")
-            w.close()
-
-            val text = "Exported " + mutableList.size + " -- $timeInMills ms"
+            val text = "Exported " + songList.size + " -- $timeInMills ms"
             val duration = Toast.LENGTH_SHORT
             val toast = Toast.makeText(_context, text, duration)
             toast.show()
+
         } catch (e: Exception) {
             val duration = Toast.LENGTH_SHORT
             val toast = Toast.makeText(_context, e.toString(), duration)
@@ -809,24 +845,35 @@ class DBHelper(
     fun import() {
         try {
 
-            nuke()      // gulp
-
             val fileName = "export.txt"
             val path: File =
                 Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)
 
             val db = this.writableDatabase
             try {
-                val importedStr = File(path, fileName).readText()
-                val imex = Json.decodeFromString<ImportExport>(importedStr)
-
+                var numSongs = 0
                 val timeInMillis = measureTimeMillis {
+
+                    val importedStr = File(path, fileName).readText()
+                    val imex = Json.decodeFromString<ImportExport>(importedStr)
+
+                    nuke()      // gulp
+
+                    numSongs = imex.songList.size
                     for (sdat in imex.songList) {
                         insertFromSongData(db, sdat)
                     }
+
+                    for (cat in imex.categoryList) {
+                        addCategory(db, cat.id, cat.name)
+                    }
+
+                    for (junction in imex.songCategoryJunctionList) {
+                        enableCategoryForSong(db, junction.songID, junction.categoryID, true)
+                    }
                 }
 
-                val text = "Imported " + imex.songList.size + " -- $timeInMillis ms"
+                val text = "Imported " + numSongs + " -- $timeInMillis ms"
                 val duration = Toast.LENGTH_SHORT
                 val toast = Toast.makeText(_context, text, duration)
                 toast.show()
