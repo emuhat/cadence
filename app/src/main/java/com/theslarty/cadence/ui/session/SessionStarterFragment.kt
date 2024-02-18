@@ -3,6 +3,7 @@ package com.theslarty.cadence.ui.session_player
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
+import android.view.View.OnLongClickListener
 import android.view.ViewGroup
 import android.widget.Button
 import androidx.fragment.app.Fragment
@@ -14,12 +15,10 @@ import com.theslarty.cadence.media.SessionPlayer
 import com.theslarty.cadence.types.Settings
 import kotlin.math.roundToInt
 
+
 class SessionStarterFragment : Fragment() {
 
     private var _binding: FragmentSessionPlayerBinding? = null
-
-    // This property is only valid between onCreateView and
-    // onDestroyView.
     private val binding get() = _binding!!
 
     private var _cadence: Int = Settings.defaultCadence.roundToInt()
@@ -35,7 +34,12 @@ class SessionStarterFragment : Fragment() {
         _binding = FragmentSessionPlayerBinding.inflate(inflater, container, false)
         val root: View = binding.root
         val playPauseButton: Button = binding.playPauseButton
-        val dumbButton: Button = binding.dumbButton
+        val nextButton: Button = binding.nextButton
+        val titleText = binding.songTitleText
+        val artistText = binding.songArtistText
+
+        titleText.text = "Song Title!!!"
+        artistText.text = "Artist Title!!!!"
 
 //        var notifications = SessionPlayer.Notifications()
 //        notifications.onSongStarted = { id: SongID ->
@@ -48,7 +52,7 @@ class SessionStarterFragment : Fragment() {
 ////            textView.text = song.title + " " + song.artist + " " + song.album
 //        }
 //
-        var sessionPlayer = DataManager.shared.sessionPlayer
+        val sessionPlayer = DataManager.shared.sessionPlayer
 //        sessionPlayer.addObserver(notifications)
 
         binding.cadenceText.text = _cadence.toString()
@@ -83,14 +87,18 @@ class SessionStarterFragment : Fragment() {
             }
         })
 
-        dumbButton.setOnClickListener(View.OnClickListener {
+        nextButton.setOnClickListener(View.OnClickListener {
+            //...
+        })
+
+        nextButton.setOnLongClickListener(OnLongClickListener {
             val curSong = sessionPlayer.curSong
             if (curSong != null) {
                 val endOffset = DataManager.shared.db.getEndOffsetForSongID(curSong)
                 sessionPlayer.seekTo(endOffset - 3.0f)
             }
+            true
         })
-
 
         return root
     }

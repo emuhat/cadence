@@ -6,11 +6,15 @@
     <string name="faicon_lock">\uf023</string>
     <string name="faicon_unlock">\uf09c</string>
     <string name="faicon_play">\uf04b</string>
+    <string name="faicon_stop">\uf04d</string>
+    <string name="faicon_volume_low">\uf027</string>
+    <string name="faicon_volume_high">\uf028</string>
     <string name="faicon_forward_step">\uf051</string>
     <string name="faicon_backward_step">\uf048</string>
     <string name="faicon_marker">\uf5a1</string>
     <string name="faicon_thumbs_up">\uf164</string>
     <string name="faicon_thumbs_down">\uf165</string>
+    <string name="faicon_minus">\uf068</string>
     <!-- TODO: Remove or change this placeholder text -->
     <string name="hello_blank_fragment">Hello blank fragment</string>
 </resources>

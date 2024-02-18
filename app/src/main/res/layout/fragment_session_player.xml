@@ -5,70 +5,136 @@
     android:orientation="vertical">
 
     <TextView
+        android:id="@+id/song_title_text"
         android:layout_marginLeft="5dp"
         android:layout_width="fill_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
         android:textSize="30dp"
+        android:ellipsize="end"
+        android:maxLines="1"
         android:text="Song Title" />
 
     <TextView
+        android:id="@+id/song_artist_text"
         android:layout_marginLeft="5dp"
         android:layout_width="fill_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
         android:textSize="20dp"
-        android:text="Song Artist" />
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="Song Title" />
 
     <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="40dp"
+        android:layout_height="0dp"
+        android:layout_weight="1.0"
         android:orientation="horizontal">
 
         <Button
             android:id="@+id/cadence_minus_one_button"
-            android:layout_width="110dp"
-            android:layout_height="wrap_content"
-            android:textSize="75sp"
-            android:layout_marginLeft="10dp"
-            android:text="—" />
-
-        <TextView
-            android:id="@+id/cadence_text"
             android:layout_width="0dp"
             android:layout_weight="1.0"
             android:layout_height="fill_parent"
-            android:layout_marginStart="8dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="8dp"
-            android:textAlignment="center"
-            android:textSize="70sp" />
+            android:textSize="75sp"
+            android:layout_marginLeft="10dp"
+            android:backgroundTint="@color/npc_green"
+            android:fontFamily="@font/fa_solid_900"
+            android:text="@string/faicon_minus" />
+
+        <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+            android:layout_width="0dp"
+            android:layout_weight="1.0"
+            android:layout_height="fill_parent"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/cadence_text"
+                android:layout_width="fill_parent"
+                android:layout_height="0dp"
+                android:layout_weight="2.0"
+                android:gravity="bottom|center"
+                android:textSize="60sp" />
+
+            <TextView
+                android:layout_width="fill_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1.0"
+                android:gravity="top|center"
+                android:textSize="20sp"
+                android:text="derp"/>
+
+
+        </LinearLayout>
 
         <Button
             android:id="@+id/cadence_plus_one_button"
-            android:layout_width="110dp"
-            android:layout_height="wrap_content"
+            android:layout_width="0dp"
+            android:layout_weight="1.0"
+            android:layout_height="fill_parent"
             android:textSize="75sp"
             android:layout_marginRight="10dp"
+            android:backgroundTint="@color/npc_green"
+            android:fontFamily="@font/fa_solid_900"
             android:text="+" />
 
     </LinearLayout>
 
     <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
         android:layout_width="match_parent"
-        android:layout_height="130dp"
-        android:layout_marginTop="40dp"
+        android:layout_height="0dp"
+        android:layout_weight="1.0"
         android:orientation="horizontal">
 
         <Button
-            android:id="@+id/dumb_button"
             android:layout_width="0dp"
             android:layout_weight="1.0"
             android:layout_height="fill_parent"
             android:textSize="70sp"
             android:layout_marginLeft="10dp"
             android:fontFamily="@font/fa_solid_900"
+            android:backgroundTint="@color/npc_blue"
+            android:text="@string/faicon_volume_low" />
+
+        <Button
+            android:layout_width="0dp"
+            android:layout_weight="1.0"
+            android:layout_height="fill_parent"
+            android:textSize="70sp"
+            android:layout_marginLeft="10dp"
+            android:layout_marginRight="10dp"
+            android:fontFamily="@font/fa_solid_900"
+            android:backgroundTint="@color/npc_blue"
+            android:text="@string/faicon_stop"/>
+
+        <Button
+            android:layout_width="0dp"
+            android:layout_height="fill_parent"
+            android:layout_weight="1.0"
+            android:textSize="70sp"
+            android:layout_marginRight="10dp"
+            android:fontFamily="@font/fa_solid_900"
+            android:backgroundTint="@color/npc_blue"
+            android:text="@string/faicon_volume_high" />
+
+    </LinearLayout>
+
+    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1.0"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/prev_button"
+            android:layout_width="0dp"
+            android:layout_weight="1.0"
+            android:layout_height="fill_parent"
+            android:textSize="70sp"
+            android:layout_marginLeft="10dp"
+            android:fontFamily="@font/fa_solid_900"
+            android:backgroundTint="@color/npc_blue"
             android:text="@string/faicon_backward_step" />
 
         <Button
@@ -80,6 +146,7 @@
             android:layout_marginLeft="10dp"
             android:layout_marginRight="10dp"
             android:fontFamily="@font/fa_solid_900"
+            android:backgroundTint="@color/npc_blue"
             android:text="@string/faicon_play"/>
 
         <Button
@@ -90,14 +157,16 @@
             android:textSize="70sp"
             android:layout_marginRight="10dp"
             android:fontFamily="@font/fa_solid_900"
+            android:backgroundTint="@color/npc_blue"
             android:text="@string/faicon_forward_step" />
 
     </LinearLayout>
 
     <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
         android:layout_width="match_parent"
-        android:layout_height="130dp"
-        android:layout_marginTop="40dp"
+        android:layout_height="0dp"
+        android:layout_weight="1.0"
+        android:layout_marginBottom="8dp"
         android:orientation="horizontal">
 
         <Button
@@ -107,6 +176,7 @@
             android:textSize="70sp"
             android:layout_marginLeft="10dp"
             android:fontFamily="@font/fa_solid_900"
+            android:backgroundTint="@color/npc_green"
             android:text="@string/faicon_thumbs_down" />
 
         <Button
@@ -117,6 +187,7 @@
             android:layout_marginLeft="10dp"
             android:layout_marginRight="10dp"
             android:fontFamily="@font/fa_solid_900"
+            android:backgroundTint="@color/npc_green"
             android:text="@string/faicon_marker"/>
 
         <Button
@@ -126,6 +197,7 @@
             android:textSize="70sp"
             android:layout_marginRight="10dp"
             android:fontFamily="@font/fa_solid_900"
+            android:backgroundTint="@color/npc_green"
             android:text="@string/faicon_thumbs_up" />
 
     </LinearLayout>
