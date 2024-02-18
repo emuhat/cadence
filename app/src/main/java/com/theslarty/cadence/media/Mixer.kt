@@ -6,8 +6,8 @@ import android.media.AudioTrack
 import android.os.Environment
 import android.util.Log
 import com.theslarty.cadence.types.Settings
-import com.theslarty.cadence.types.SongAndClicker
-import com.theslarty.cadence.types.SongID
+import com.theslarty.cadence.types.song.SongAndClicker
+import com.theslarty.cadence.types.id.SongID
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException

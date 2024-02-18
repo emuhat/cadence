@@ -1,4 +1,6 @@
-package com.theslarty.cadence.types
+package com.theslarty.cadence.types.song
+
+import com.theslarty.cadence.types.id.SongID
 
 class SongDisplayInfo(
     val id: SongID,

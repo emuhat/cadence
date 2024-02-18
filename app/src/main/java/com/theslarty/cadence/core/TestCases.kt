@@ -5,7 +5,7 @@ import android.util.Log
 import android.widget.Toast
 import com.theslarty.cadence.media.Session
 import com.theslarty.cadence.media.SessionPlayer
-import com.theslarty.cadence.types.SongID
+import com.theslarty.cadence.types.id.SongID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json

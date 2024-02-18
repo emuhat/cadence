@@ -2,11 +2,11 @@ package com.theslarty.cadence.media
 
 import android.util.Log
 import com.theslarty.cadence.core.DataManager
-import com.theslarty.cadence.types.ClickerSpec
+import com.theslarty.cadence.types.song.ClickerSpec
 import com.theslarty.cadence.types.Settings
-import com.theslarty.cadence.types.SongAndClickerSpec
-import com.theslarty.cadence.types.SongID
-import com.theslarty.cadence.types.SongSpec
+import com.theslarty.cadence.types.song.SongAndClickerSpec
+import com.theslarty.cadence.types.id.SongID
+import com.theslarty.cadence.types.song.SongSpec
 import java.util.Random
 
 class Session(private var _cadence: Float? = null) {

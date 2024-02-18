@@ -9,7 +9,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
-import com.theslarty.cadence.types.SongID
+import com.theslarty.cadence.types.id.SongID
 
 private const val ARG_SONGID = "songid"
 

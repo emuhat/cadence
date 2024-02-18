@@ -1,4 +1,4 @@
-package com.theslarty.cadence.types
+package com.theslarty.cadence.types.id
 
 import kotlinx.serialization.Serializable
 

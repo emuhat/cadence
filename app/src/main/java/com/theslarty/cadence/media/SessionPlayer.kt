@@ -4,9 +4,9 @@ import android.content.Context
 import android.os.Handler
 import android.util.Log
 import com.theslarty.cadence.types.Settings
-import com.theslarty.cadence.types.SongAndClicker
-import com.theslarty.cadence.types.SongAndClickerSpec
-import com.theslarty.cadence.types.SongID
+import com.theslarty.cadence.types.song.SongAndClicker
+import com.theslarty.cadence.types.song.SongAndClickerSpec
+import com.theslarty.cadence.types.id.SongID
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.locks.Condition

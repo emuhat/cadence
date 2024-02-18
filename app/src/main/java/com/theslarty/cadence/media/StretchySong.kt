@@ -4,8 +4,8 @@ import android.util.Log
 import com.breakfastquay.rubberband.RubberBandStretcher
 import com.theslarty.cadence.mp3.MP3Decoder
 import com.theslarty.cadence.types.Settings
-import com.theslarty.cadence.types.SongSpec
-import com.theslarty.cadence.types.TransitionType
+import com.theslarty.cadence.types.song.SongSpec
+import com.theslarty.cadence.types.song.TransitionType
 
 
 // https://www.silisoftware.com/tools/db.php

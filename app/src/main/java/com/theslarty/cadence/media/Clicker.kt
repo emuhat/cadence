@@ -1,7 +1,7 @@
 package com.theslarty.cadence.media
 
 import android.util.Log
-import com.theslarty.cadence.types.ClickerSpec
+import com.theslarty.cadence.types.song.ClickerSpec
 import com.theslarty.cadence.types.Settings
 
 class Clicker(clickerSpec: ClickerSpec) {

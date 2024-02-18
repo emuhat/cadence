@@ -14,7 +14,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.viewpager.widget.ViewPager
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
-import com.theslarty.cadence.types.SongID
+import com.theslarty.cadence.types.id.SongID
 
 
 class SongEditActivity : AppCompatActivity() {

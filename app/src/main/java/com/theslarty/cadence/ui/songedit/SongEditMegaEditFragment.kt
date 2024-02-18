@@ -21,9 +21,9 @@ import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.media.AudioDataExtractor
 import com.theslarty.cadence.media.Session
 import com.theslarty.cadence.media.SessionPlayer
-import com.theslarty.cadence.types.SongID
-import com.theslarty.cadence.types.Status
-import com.theslarty.cadence.types.TransitionType
+import com.theslarty.cadence.types.id.SongID
+import com.theslarty.cadence.types.song.Status
+import com.theslarty.cadence.types.song.TransitionType
 import java.text.DecimalFormat
 
 private const val ARG_SONGID = "songid"

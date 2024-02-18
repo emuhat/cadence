@@ -1,4 +1,4 @@
-package com.theslarty.cadence.types
+package com.theslarty.cadence.types.song
 
 enum class Status(val value: Int) {
     TODO(0),

@@ -16,9 +16,9 @@ import com.h6ah4i.android.widget.advrecyclerview.draggable.RecyclerViewDragDropM
 import com.h6ah4i.android.widget.advrecyclerview.utils.AbstractDraggableItemViewHolder
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
-import com.theslarty.cadence.types.SongFilter
-import com.theslarty.cadence.types.SongID
-import com.theslarty.cadence.types.Status
+import com.theslarty.cadence.types.song.SongFilter
+import com.theslarty.cadence.types.id.SongID
+import com.theslarty.cadence.types.song.Status
 import com.theslarty.cadence.ui.songedit.SongEditActivity
 
 class SongListFragment() : Fragment() {

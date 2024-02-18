@@ -16,7 +16,7 @@ import android.widget.Toast
 import androidx.fragment.app.Fragment
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
-import com.theslarty.cadence.types.SongID
+import com.theslarty.cadence.types.id.SongID
 
 
 private const val ARG_SONGID = "songid"
