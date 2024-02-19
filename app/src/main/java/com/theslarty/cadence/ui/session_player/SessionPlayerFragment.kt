@@ -8,12 +8,12 @@ import android.view.ViewGroup
 import android.widget.Button
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentTransaction
-import androidx.lifecycle.ViewModelProvider
 import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.databinding.FragmentSessionPlayerBinding
 import com.theslarty.cadence.media.Session
 import com.theslarty.cadence.media.SessionPlayer
 import com.theslarty.cadence.types.Settings
+import com.theslarty.cadence.types.id.SongID
 import kotlin.math.roundToInt
 
 
@@ -21,6 +21,8 @@ class SessionPlayerFragment : Fragment() {
 
     private var _binding: FragmentSessionPlayerBinding? = null
     private val binding get() = _binding!!
+
+    private var _mediaNotifications: SessionPlayer.Notifications? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -32,11 +34,6 @@ class SessionPlayerFragment : Fragment() {
         val root: View = binding.root
         val playPauseButton: Button = binding.playPauseButton
         val nextButton: Button = binding.nextButton
-        val titleText = binding.songTitleText
-        val artistText = binding.songArtistText
-
-        titleText.text = "Song Title!!!"
-        artistText.text = "Artist Title!!!!"
 
 //        var notifications = SessionPlayer.Notifications()
 //        notifications.onSongStarted = { id: SongID ->
@@ -50,7 +47,9 @@ class SessionPlayerFragment : Fragment() {
 //        }
 //
         val sessionPlayer = DataManager.shared.sessionPlayer
-//        sessionPlayer.addObserver(notifications)
+
+        _mediaNotifications = makeNotifications()
+        sessionPlayer.addObserver(_mediaNotifications!!)
 
         val player = DataManager.shared.sessionPlayer
         if (player.session != null && player.session!!.cadence != null) {
@@ -114,6 +113,9 @@ class SessionPlayerFragment : Fragment() {
             true
         })
 
+        // Update the label (in case there's already a session)
+        updateNowPlaying()
+
         // Start 'er up (if it isn't already)
         startMeUp()
 
@@ -123,12 +125,61 @@ class SessionPlayerFragment : Fragment() {
     private fun startMeUp() {
         val sessionPlayer = DataManager.shared.sessionPlayer
         if (!sessionPlayer.isCurrentlyPlayingSession()) {
-            sessionPlayer.playSession(Session.runModeSession(Settings.defaultCadence.roundToInt().toFloat()))
+            sessionPlayer.playSession(
+                Session.runModeSession(
+                    Settings.defaultCadence.roundToInt().toFloat()
+                )
+            )
+        }
+    }
+
+    private fun updateNowPlaying() {
+        val sessionPlayer = DataManager.shared.sessionPlayer
+        val db = DataManager.shared.db
+
+        val songID = sessionPlayer.curSong
+        if (songID != null) {
+            binding.songTitleText.text = db.getTitleForSongID(songID)
+            binding.songArtistText.text = db.getArtistForSongID(songID)
         }
     }
 
     override fun onDestroyView() {
-        super.onDestroyView()
+        DataManager.shared.sessionPlayer.removeObserver(_mediaNotifications!!)
+        _mediaNotifications = null
+
         _binding = null
+
+        super.onDestroyView()
+    }
+
+    private fun makeNotifications(): SessionPlayer.Notifications {
+        var notifications = SessionPlayer.Notifications()
+
+//        notifications.onSongStarted = { song: Song ->
+////            Log.d("LIZARD", "SONG STARTED PLAYING FROM FRAGMENT " + song.filename)
+//            textView.text = song.title + " " + song.artist + " " + song.album
+//        }
+//
+        notifications.onPosChanged = { pos: Float ->
+//            setPosInUI(pos)
+        }
+
+        notifications.onSongStarted = { song: SongID ->
+            updateNowPlaying()
+        }
+
+        notifications.onStateChanged = { state: SessionPlayer.State ->
+//            if (state == SessionPlayer.State.PLAYING) {
+//                _playPauseButton.text = "Pause"
+//            } else {
+//                _playPauseButton.text = "Play"
+//                if (state == SessionPlayer.State.STOPPED) {
+//                    setPosInUI(0.0f)
+//                }
+//            }
+        }
+
+        return notifications
     }
 }

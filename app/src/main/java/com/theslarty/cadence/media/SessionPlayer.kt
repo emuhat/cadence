@@ -4,9 +4,9 @@ import android.content.Context
 import android.os.Handler
 import android.util.Log
 import com.theslarty.cadence.types.Settings
+import com.theslarty.cadence.types.id.SongID
 import com.theslarty.cadence.types.song.SongAndClicker
 import com.theslarty.cadence.types.song.SongAndClickerSpec
-import com.theslarty.cadence.types.id.SongID
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.locks.Condition
@@ -94,6 +94,7 @@ class SessionPlayer(ctx: Context) {
     fun stopPlaying() {
         if (curState != State.STOPPED) {
             _shouldTransitionTo.set(State.STOPPED.ordinal)
+            curSong = null      // should we let the player stop first??
         }
     }
 
@@ -170,6 +171,13 @@ class SessionPlayer(ctx: Context) {
     private fun MT_updateSong(newSong: SongID?) {
         curSong = newSong
         Log.i("LIZARD", "MT_UpdateSong!!!!")
+        if (curSong != null) {
+            _observers.forEach {
+                if (it.onSongStarted != null) {
+                    it.onSongStarted?.let { it(curSong!!) }
+                }
+            }
+        }
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////
