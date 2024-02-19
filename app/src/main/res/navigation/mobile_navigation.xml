@@ -3,14 +3,14 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/mobile_navigation"
-    app:startDestination="@+id/navigation_songs">
+    app:startDestination="@+id/navigation_session_player">
 
     <fragment
         android:id="@+id/navigation_session_player"
         android:name="com.theslarty.cadence.ui.session_player.SessionUIFragment"
         android:label="@string/title_session_player"
         tools:layout="@layout/fragment_session_ui" />
-    
+
     <fragment
         android:id="@+id/navigation_songs"
         android:name="com.theslarty.cadence.ui.songs.SongsFragment"
