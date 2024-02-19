@@ -30,9 +30,22 @@ class SessionPlayer(ctx: Context) {
     }
 
     // These are externally visible, best-effort dealies for UI consumption
-    var curState: State = State.STOPPED
-    var curPos = 0.0f
-    var curSong: SongID? = null
+    private var _curState: State = State.STOPPED
+    private var _curPos = 0.0f
+    private var _curSong: SongID? = null
+    private var _curVolume = 100
+
+    var curState = _curState
+        get() = _curState
+
+    var curPos = _curPos
+        get() = _curPos
+
+    var curSong = _curSong
+        get() = _curSong
+
+    var curVolume = _curVolume
+        get() = _curVolume
 
     // (Should be) owned and accessed exclusively by the LOAD thread
     private var _session: Session? = null
@@ -58,10 +71,20 @@ class SessionPlayer(ctx: Context) {
     // Written by the LOAD thread. Cleared by the PLAY thread.
     private var _loadedNextSong = AtomicReference<SongAndCadence>(null)
 
-    private var _shouldTransitionTo = AtomicInteger(-1)
-    private var _seekToPosUpdate = AtomicReference<Float?>(null)
-    private var _speedScalarUpdate = AtomicReference<Float?>(null)
-    private var _cadenceUpdate = AtomicReference<Float?>(null)
+    // TODO May want include state here too
+    class ParamUpdateRequest {
+        var newPos: Float? = null
+        var newSpeed: Float? = null
+        var newCadence: Float? = null
+        var newVolume: Int? = null
+    }
+
+    // Atomic ref used to convey update requests to the player thread
+    private var _playParamsUpdate = AtomicReference<ParamUpdateRequest?>(null)
+
+    // Atomic ref used to convey state change requests to the player thread. Might want to move this
+    // into the ParamUpdateRequest at some point, but at the moment it's a bit snowflakey
+    private var _shouldTransitionStateTo = AtomicInteger(-1)
 
     init {
         _mainThreadHandler = Handler()
@@ -87,27 +110,36 @@ class SessionPlayer(ctx: Context) {
     // PUBLIC INTERFACE
     ////////////////////////////////////////////////////////////////////////////////////////
 
+    fun hasSession(): Boolean {
+        return _session != null
+    }
+
+    fun setVolumeLevel(value: Int) {
+        _curVolume = value.coerceIn(0, 100)  // best effort
+        MT_requestParamUpdate({ x: ParamUpdateRequest -> x.newVolume = value })
+    }
+
     fun isCurrentlyPlayingSession(): Boolean {
-        return session != null && curState == State.PLAYING
+        return hasSession() && _curState == State.PLAYING
     }
 
     fun stopPlaying() {
-        if (curState != State.STOPPED) {
-            _shouldTransitionTo.set(State.STOPPED.ordinal)
-            curSong = null      // should we let the player stop first??
+        if (_curState != State.STOPPED) {
+            requestTransitionTo(State.STOPPED)
+            _curSong = null      // should we let the player stop first??
         }
     }
 
     fun pauseOrResume() {
-        if (curState == State.PLAYING) {
-            _shouldTransitionTo.set(State.PAUSED.ordinal)
+        if (_curState == State.PLAYING) {
+            requestTransitionTo(State.PAUSED)
         } else {
             MT_startPlaying()
         }
     }
 
     fun seekTo(pos: Float) {
-        _seekToPosUpdate.set(pos)
+        MT_requestParamUpdate({ x: ParamUpdateRequest -> x.newPos = pos })
     }
 
     fun playSession(session: Session?) {
@@ -118,11 +150,12 @@ class SessionPlayer(ctx: Context) {
 
         Log.d("LIZARD", "PlaySession!!!")
         _session = session
+        _curVolume = _session!!.initialVolumeLevel
         MT_startPlaying()
     }
 
     fun setSpeedScalar(speedScalar: Float) {
-        _speedScalarUpdate.set(speedScalar)
+        MT_requestParamUpdate({ x: ParamUpdateRequest -> x.newSpeed = speedScalar })
     }
 
     fun addObserver(notifications: Notifications) {
@@ -135,13 +168,36 @@ class SessionPlayer(ctx: Context) {
 
     fun trySetCadence(newCadence: Float) {
         if (_session == null) return
-        _session!!.setCadence(newCadence)
-        _cadenceUpdate.set(newCadence)
+        _session!!.setCadence(newCadence)   // TODO This seems wrong
+
+        MT_requestParamUpdate({ x: ParamUpdateRequest -> x.newCadence = newCadence })
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////
     // PRIVATE MAIN THREAD (MT) FUNCTIONS
     ////////////////////////////////////////////////////////////////////////////////////////
+
+    private fun requestTransitionTo(newState: State) {
+        _shouldTransitionStateTo.set(newState.ordinal)
+    }
+
+    private fun MT_requestParamUpdate(updateFunc: (ParamUpdateRequest) -> Unit) {
+        do {
+            // Get whatever is in the atomic ref currently
+            var curParams = _playParamsUpdate.get()
+
+            // If it was empty, make a new one
+            if (curParams == null) {
+                curParams = ParamUpdateRequest()
+            }
+
+            // Call the supplied lambda to do whatever update the caller wants, on top of whatever else may be there already
+            updateFunc(curParams)
+
+            // Now push it back into the atomic ref
+            val oldVal = _playParamsUpdate.getAndSet(curParams)
+        } while (oldVal == null)    // If we get back a null value, the play thread consumed it and we need to repeat
+    }
 
     private fun MT_startPlaying() {
         _playLock.withLock {
@@ -151,30 +207,30 @@ class SessionPlayer(ctx: Context) {
 
     private fun MT_updateState(newState: State) {
         Log.d("LIZARD", "UT_updateState to $newState")
-        curState = newState
+        _curState = newState
         _observers.forEach {
             if (it.onStateChanged != null) {
-                it.onStateChanged?.let { it(curState) }
+                it.onStateChanged?.let { it(_curState) }
             }
         }
     }
 
     private fun MT_updatePosition(newPos: Float) {
-        curPos = newPos
+        _curPos = newPos
         _observers.forEach {
             if (it.onPosChanged != null) {
-                it.onPosChanged?.let { it(curPos) }
+                it.onPosChanged?.let { it(_curPos) }
             }
         }
     }
 
     private fun MT_updateSong(newSong: SongID?) {
-        curSong = newSong
+        _curSong = newSong
         Log.i("LIZARD", "MT_UpdateSong!!!!")
-        if (curSong != null) {
+        if (_curSong != null) {
             _observers.forEach {
                 if (it.onSongStarted != null) {
-                    it.onSongStarted?.let { it(curSong!!) }
+                    it.onSongStarted?.let { it(_curSong!!) }
                 }
             }
         }
@@ -196,8 +252,10 @@ class SessionPlayer(ctx: Context) {
     private fun PT_createMixer() {
         Log.d("LIZARD", "Session Player PT_createMixer")
 
+        assert(_session != null)
         if (_mixer == null) {
-            _mixer = Mixer(fun(newSong: SongID) {
+            _curVolume = _session!!.initialVolumeLevel
+            _mixer = Mixer(_curVolume, fun(newSong: SongID) {
 
                 // Update anyone who cares that we have a new song
                 PT_updateSong(newSong)
@@ -262,7 +320,7 @@ class SessionPlayer(ctx: Context) {
                 PT_updateState(State.PLAYING)
 
                 // reset the state transition request
-                _shouldTransitionTo.set(-1)
+                _shouldTransitionStateTo.set(-1)
 
                 // This is the main play loop... play until we either get a transition request, or we run out of data
                 var shouldPause = false
@@ -270,17 +328,20 @@ class SessionPlayer(ctx: Context) {
                 var finished = false
                 while (!finished) {
 
-                    val shouldTransitionTo = _shouldTransitionTo.get()
+                    val shouldTransitionTo = _shouldTransitionStateTo.get()
                     if (shouldTransitionTo != State.PLAYING.ordinal && shouldTransitionTo != -1) {
                         Log.d("LIZARD", " interrupted!!!!!!!")
                         shouldPause = (shouldTransitionTo == State.PAUSED.ordinal)
                         break   // kick out of the loop
                     }
 
+                    val shouldKeepPlaying = PT_handlePossiblePlayParamsChange()
+                    if (!shouldKeepPlaying) {
+                        break   // kick out of the loop if a state transition asks us to
+                    }
+
                     PT_handlePossibleLoadedNextSong()
-                    PT_handlePossibleSeek()
-                    PT_handlePossibleSpeedChange()
-                    PT_handlePossibleCadenceChange()
+
 
                     // write some frames
                     val (a, b) = _mixer!!.pumpIt()
@@ -295,7 +356,7 @@ class SessionPlayer(ctx: Context) {
                 Log.d("LIZARD", "Session Player out of loop")
 
                 // Out of the loop now. Reset the transition thinger.
-                _shouldTransitionTo.set(-1)
+                _shouldTransitionStateTo.set(-1)
 
                 // OK, so we got kicked out by a request to pause
                 if (shouldPause) {
@@ -363,25 +424,34 @@ class SessionPlayer(ctx: Context) {
         }
     }
 
-    private fun PT_handlePossibleSeek() {
-        var seekToPos = _seekToPosUpdate.getAndSet(null)
-        if (seekToPos != null) {
-            _mixer!!.seekTo(seekToPos)
-        }
-    }
+    private fun PT_handlePossiblePlayParamsChange(): Boolean {
 
-    private fun PT_handlePossibleSpeedChange() {
-        var speedScalar = _speedScalarUpdate.getAndSet(null)
-        if (speedScalar != null) {
-            _mixer!!.setSpeedScalar(speedScalar)
-        }
-    }
+        var shouldKeepPlaying = true
+        var oldVal = _playParamsUpdate.getAndSet(null)
+        while (oldVal != null) {
 
-    private fun PT_handlePossibleCadenceChange() {
-        var cadence = _cadenceUpdate.getAndSet(null)
-        if (_cadenceUpdate != null && cadence != null) {
-            _mixer!!.setCadence(cadence)
+            // Apply updates!!
+            if (oldVal.newCadence != null) {
+                _mixer!!.setCadence(oldVal.newCadence!!)
+            }
+
+            if (oldVal.newSpeed != null) {
+                _mixer!!.setSpeedScalar(oldVal.newSpeed!!)
+            }
+
+            if (oldVal.newPos != null) {
+                _mixer!!.seekTo(oldVal.newPos!!)
+            }
+
+            if (oldVal.newVolume != null) {
+                _mixer!!.volumeLevel = oldVal.newVolume!!
+            }
+
+            // See if there's more
+            oldVal = _playParamsUpdate.getAndSet(null)
         }
+
+        return shouldKeepPlaying
     }
 
     ////////////////////////////////////////////////////////////////////////////////////////

@@ -19,6 +19,10 @@ import kotlin.math.roundToInt
 
 class SessionPlayerFragment : Fragment() {
 
+    companion object {
+        val VOLUME_INCREMENT = 5
+    }
+
     private var _binding: FragmentSessionPlayerBinding? = null
     private val binding get() = _binding!!
 
@@ -113,11 +117,26 @@ class SessionPlayerFragment : Fragment() {
             true
         })
 
+        binding.volumeDown.setOnClickListener(View.OnClickListener {
+            val thePlayer = DataManager.shared.sessionPlayer
+            thePlayer.setVolumeLevel(thePlayer.curVolume - VOLUME_INCREMENT)
+            updateVolume()
+        })
+
+        binding.volumeUp.setOnClickListener(View.OnClickListener {
+            val thePlayer = DataManager.shared.sessionPlayer
+            thePlayer.setVolumeLevel(thePlayer.curVolume + VOLUME_INCREMENT)
+            updateVolume()
+        })
+
         // Update the label (in case there's already a session)
         updateNowPlaying()
 
         // Start 'er up (if it isn't already)
         startMeUp()
+
+        // Fix up the volume label
+        updateVolume()
 
         return root
     }
@@ -131,6 +150,11 @@ class SessionPlayerFragment : Fragment() {
                 )
             )
         }
+    }
+
+    private fun updateVolume() {
+        val volLevel = DataManager.shared.sessionPlayer.curVolume
+        binding.volumeText.text = "$volLevel%"
     }
 
     private fun updateNowPlaying() {

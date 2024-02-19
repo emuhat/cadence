@@ -26,6 +26,8 @@ class Session(private var _cadence: Float? = null) {
             }
         }
 
+    val initialVolumeLevel = 100
+
     init {
         val db = DataManager.shared.db
 

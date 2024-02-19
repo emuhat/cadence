@@ -3,5 +3,5 @@ package com.theslarty.cadence.types.song
 import com.theslarty.cadence.media.Clicker
 import com.theslarty.cadence.media.StretchySong
 
-class SongAndClicker(var song: StretchySong?, var clicker: Clicker?) {
+data class SongAndClicker(var song: StretchySong?, var clicker: Clicker?) {
 }

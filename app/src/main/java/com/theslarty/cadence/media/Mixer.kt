@@ -18,7 +18,7 @@ import java.nio.channels.FileChannel
 
 // ~/Android/Sdk/platform-tools/adb pull /storage/emulated/0/Documents/derp.wav
 
-class Mixer(val onSongStarted: ((SongID) -> Unit)) {
+class Mixer(private val initialVolumeLevel:Int, val onSongStarted: ((SongID) -> Unit)) {
 
     /*
     The RETIRED song runs until it's done.
@@ -116,6 +116,11 @@ class Mixer(val onSongStarted: ((SongID) -> Unit)) {
             openDebugWAVFile()
         }
     }
+
+    var volumeLevel: Int = initialVolumeLevel.coerceIn(0, 100)
+        set(value) {
+            field = value.coerceIn(0, 100)
+        }
 
     fun release() {
         Log.d("LIZARD", "Mixer release")
