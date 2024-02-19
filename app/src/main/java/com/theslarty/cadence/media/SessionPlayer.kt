@@ -87,6 +87,10 @@ class SessionPlayer(ctx: Context) {
     // PUBLIC INTERFACE
     ////////////////////////////////////////////////////////////////////////////////////////
 
+    fun isCurrentlyPlayingSession(): Boolean {
+        return session != null && curState == State.PLAYING
+    }
+
     fun stopPlaying() {
         if (curState != State.STOPPED) {
             _shouldTransitionTo.set(State.STOPPED.ordinal)

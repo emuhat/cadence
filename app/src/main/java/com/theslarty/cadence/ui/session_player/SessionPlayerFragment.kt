@@ -7,6 +7,7 @@ import android.view.View.OnLongClickListener
 import android.view.ViewGroup
 import android.widget.Button
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentTransaction
 import androidx.lifecycle.ViewModelProvider
 import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.databinding.FragmentSessionPlayerBinding
@@ -26,8 +27,6 @@ class SessionPlayerFragment : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?,
     ): View {
-        val sessionPlayerViewModel =
-            ViewModelProvider(this).get(SessionPlayerViewModel::class.java)
 
         _binding = FragmentSessionPlayerBinding.inflate(inflater, container, false)
         val root: View = binding.root
@@ -67,13 +66,13 @@ class SessionPlayerFragment : Fragment() {
                 player.stopPlaying()
                 return@OnClickListener
             } else {
-                sessionPlayer.playSession(Session.runModeSession(Settings.defaultCadence.roundToInt().toFloat()))
+                startMeUp()
             }
         })
 
         binding.cadenceMinusOneButton.setOnClickListener(View.OnClickListener {
             val player = DataManager.shared.sessionPlayer
-            if (player.curState == SessionPlayer.State.PLAYING && player.session != null && player.session!!.cadence != null) {
+            if (player.isCurrentlyPlayingSession() && player.session!!.cadence != null) {
                 val newCadence = player.session!!.cadence!!.minus(1.0f)
                 player.trySetCadence(newCadence)
                 binding.cadenceText.text = newCadence.roundToInt().toString()
@@ -82,7 +81,7 @@ class SessionPlayerFragment : Fragment() {
 
         binding.cadencePlusOneButton.setOnClickListener(View.OnClickListener {
             val player = DataManager.shared.sessionPlayer
-            if (player.curState == SessionPlayer.State.PLAYING && player.session != null && player.session!!.cadence != null) {
+            if (player.isCurrentlyPlayingSession() && player.session!!.cadence != null) {
                 val newCadence = player.session!!.cadence!!.plus(1.0f)
                 player.trySetCadence(newCadence)
                 binding.cadenceText.text = newCadence.roundToInt().toString()
@@ -102,7 +101,30 @@ class SessionPlayerFragment : Fragment() {
             true
         })
 
+        binding.stopButton.setOnLongClickListener(OnLongClickListener {
+
+            // stop playing
+            DataManager.shared.sessionPlayer.stopPlaying()
+
+            // replace this fragment with the loading fragment again
+            val ft: FragmentTransaction = requireFragmentManager().beginTransaction()
+            ft.replace(this.id, SessionStarterFragment())
+            ft.commit()
+
+            true
+        })
+
+        // Start 'er up (if it isn't already)
+        startMeUp()
+
         return root
+    }
+
+    private fun startMeUp() {
+        val sessionPlayer = DataManager.shared.sessionPlayer
+        if (!sessionPlayer.isCurrentlyPlayingSession()) {
+            sessionPlayer.playSession(Session.runModeSession(Settings.defaultCadence.roundToInt().toFloat()))
+        }
     }
 
     override fun onDestroyView() {
