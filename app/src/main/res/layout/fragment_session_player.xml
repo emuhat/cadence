@@ -63,9 +63,8 @@
                 android:layout_weight="1.0"
                 android:gravity="top|center"
                 android:textSize="20sp"
-                android:text="derp"/>
-
-
+                android:text="100%"/>
+            
         </LinearLayout>
 
         <Button

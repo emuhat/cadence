@@ -11,5 +11,8 @@ class Settings {
         val secsToBeatsScalar = 6.0f
         val minBeatsBetweenSongs = 0
         val maxBeatsBetweenSongs = 8
+
+        val minBPM = 50.0f
+        val maxBPM = 250.0f
     }
 }

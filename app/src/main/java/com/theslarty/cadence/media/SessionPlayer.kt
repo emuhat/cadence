@@ -37,6 +37,9 @@ class SessionPlayer(ctx: Context) {
     // (Should be) owned and accessed exclusively by the LOAD thread
     private var _session: Session? = null
 
+    var session: Session? = _session
+        get() = _session
+
     // (Should be) owned and accessed exclusively by the PLAY thread
     private var _mixer: Mixer? = null
 

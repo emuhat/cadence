@@ -13,7 +13,7 @@
 
     <fragment
         android:id="@+id/navigation_session_player"
-        android:name="com.theslarty.cadence.ui.session_player.SessionStarterFragment"
+        android:name="com.theslarty.cadence.ui.session_player.SessionPlayerFragment"
         android:label="@string/title_session_player"
         tools:layout="@layout/fragment_session_player" />
 

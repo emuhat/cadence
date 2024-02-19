@@ -21,6 +21,7 @@ import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.media.AudioDataExtractor
 import com.theslarty.cadence.media.Session
 import com.theslarty.cadence.media.SessionPlayer
+import com.theslarty.cadence.types.Settings
 import com.theslarty.cadence.types.id.SongID
 import com.theslarty.cadence.types.song.Status
 import com.theslarty.cadence.types.song.TransitionType
@@ -626,7 +627,7 @@ class SongEditMegaEditFragment : Fragment() {
             _bpm = null
             _bpmText.text = "BPM: ???"
         } else {
-            var fixedBPM = bpm.coerceIn(MIN_BPM, MAX_BPM)
+            var fixedBPM = bpm.coerceIn(Settings.minBPM, Settings.maxBPM)
             _bpm = fixedBPM
             _bpmText.text = "BPM: " + _df.format(fixedBPM)
 
@@ -669,10 +670,6 @@ class SongEditMegaEditFragment : Fragment() {
 
 
     companion object {
-
-        const val MIN_BPM = 50.0f
-        const val MAX_BPM = 250.0f
-
         @JvmStatic
         fun newInstance(songID: SongID, songEditData: SongEditData) =
             SongEditMegaEditFragment().apply {

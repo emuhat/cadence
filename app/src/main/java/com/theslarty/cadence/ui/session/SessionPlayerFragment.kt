@@ -16,20 +16,18 @@ import com.theslarty.cadence.types.Settings
 import kotlin.math.roundToInt
 
 
-class SessionStarterFragment : Fragment() {
+class SessionPlayerFragment : Fragment() {
 
     private var _binding: FragmentSessionPlayerBinding? = null
     private val binding get() = _binding!!
-
-    private var _cadence: Int = Settings.defaultCadence.roundToInt()
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?,
     ): View {
-        val sessionStarterViewModel =
-            ViewModelProvider(this).get(SessionStarterViewModel::class.java)
+        val sessionPlayerViewModel =
+            ViewModelProvider(this).get(SessionPlayerViewModel::class.java)
 
         _binding = FragmentSessionPlayerBinding.inflate(inflater, container, false)
         val root: View = binding.root
@@ -55,8 +53,12 @@ class SessionStarterFragment : Fragment() {
         val sessionPlayer = DataManager.shared.sessionPlayer
 //        sessionPlayer.addObserver(notifications)
 
-        binding.cadenceText.text = _cadence.toString()
-
+        val player = DataManager.shared.sessionPlayer
+        if (player.session != null && player.session!!.cadence != null) {
+            binding.cadenceText.text = player.session!!.cadence!!.roundToInt().toString()
+        } else {
+            binding.cadenceText.text = Settings.defaultCadence.roundToInt().toString()
+        }
 
         playPauseButton.setOnClickListener(View.OnClickListener {
             val player = DataManager.shared.sessionPlayer
@@ -65,25 +67,25 @@ class SessionStarterFragment : Fragment() {
                 player.stopPlaying()
                 return@OnClickListener
             } else {
-                sessionPlayer.playSession(Session.runModeSession(_cadence.toFloat()))
+                sessionPlayer.playSession(Session.runModeSession(Settings.defaultCadence.roundToInt().toFloat()))
             }
         })
 
         binding.cadenceMinusOneButton.setOnClickListener(View.OnClickListener {
             val player = DataManager.shared.sessionPlayer
-            if (player.curState == SessionPlayer.State.PLAYING) {
-                _cadence -= 1
-                player.trySetCadence(_cadence.toFloat())
-                binding.cadenceText.text = _cadence.toString()
+            if (player.curState == SessionPlayer.State.PLAYING && player.session != null && player.session!!.cadence != null) {
+                val newCadence = player.session!!.cadence!!.minus(1.0f)
+                player.trySetCadence(newCadence)
+                binding.cadenceText.text = newCadence.roundToInt().toString()
             }
         })
 
         binding.cadencePlusOneButton.setOnClickListener(View.OnClickListener {
             val player = DataManager.shared.sessionPlayer
-            if (player.curState == SessionPlayer.State.PLAYING) {
-                _cadence += 1
-                player.trySetCadence(_cadence.toFloat())
-                binding.cadenceText.text = _cadence.toString()
+            if (player.curState == SessionPlayer.State.PLAYING && player.session != null && player.session!!.cadence != null) {
+                val newCadence = player.session!!.cadence!!.plus(1.0f)
+                player.trySetCadence(newCadence)
+                binding.cadenceText.text = newCadence.roundToInt().toString()
             }
         })
 
