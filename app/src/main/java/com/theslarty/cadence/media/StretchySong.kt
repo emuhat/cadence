@@ -2,20 +2,11 @@ package com.theslarty.cadence.media
 
 import android.util.Log
 import com.breakfastquay.rubberband.RubberBandStretcher
+import com.theslarty.cadence.core.VolumeUtils
 import com.theslarty.cadence.mp3.MP3Decoder
 import com.theslarty.cadence.types.Settings
 import com.theslarty.cadence.types.song.SongSpec
 import com.theslarty.cadence.types.song.TransitionType
-
-
-// https://www.silisoftware.com/tools/db.php
-//function Amplitude2dB(amplitude) {
-//    return 20 * Math.log(amplitude) / Math.LN10;
-//}
-//function dB2Amplitude(db) {
-//    return Math.pow(10, db / 20);
-//}
-
 
 class StretchySong(playSpec: SongSpec) {
 
@@ -49,9 +40,9 @@ class StretchySong(playSpec: SongSpec) {
     private var _stretchedFramesReadIndex = 0
 
     private val _fadeInPosSec: Double
-    private val _fadeInIncPerSample: Double
+    private val _fadeInIncPerFrame: Double
     private val _fadeOutEndPosSec: Double
-    private val _fadeOutIncPerSample: Double
+    private val _fadeOutIncPerFrame: Double
 
     private val _bypassStretcher = false
 
@@ -128,45 +119,23 @@ class StretchySong(playSpec: SongSpec) {
 
         _startPos = _playSpec.startOffset - _playSpec.prerollLength
         _fadeInPosSec = playSpec.prerollLength.toDouble()
-        _fadeInIncPerSample =
-            1.0 / (_decoder.sampleRate.toDouble() * playSpec.prerollLength.toDouble())
+        val nFadeInFrames = _decoder.sampleRate.toDouble() * playSpec.prerollLength.toDouble()
+        _fadeInIncPerFrame = 1.0 / nFadeInFrames
 
         _fadeOutEndPosSec = _playSpec.endOffset + _playSpec.postrollLength.toDouble()
-        _fadeOutIncPerSample =
-            1.0 / (_decoder.sampleRate.toDouble() * _playSpec.postrollLength.toDouble())
+        val nFadeOutFrames = _decoder.sampleRate.toDouble() * _playSpec.postrollLength.toDouble()
+        _fadeOutIncPerFrame = 1.0 / nFadeOutFrames
 
-//        Log.i("LIZARD", "Hiya!!! fade postroll ${_playSpec.fadePostroll}")
-//        Log.i("LIZARD", "Hiya!!! _fadeOutEndPosSec ${_fadeOutEndPosSec}")
-//        Log.i("LIZARD", "Hiya!!! _fadeOutIncPerSample ${_fadeOutIncPerSample}")
-
-
-        val trackLoudness = if (_playSpec.trackLoudness == null) unknownLoudness else _playSpec.trackLoudness!!
+        val trackLoudness =
+            if (_playSpec.trackLoudness == null) unknownLoudness else _playSpec.trackLoudness!!
         val trackGain = Settings.targetLoudness - trackLoudness
-        _loudnessGainScalar = Math.pow(10.0, (trackGain / 20.0f).toDouble()).toFloat()
 
-        Log.i("LIZARD", "trackGain ${trackGain}")
-        Log.i("LIZARD", "_loudnessGainScalar ${_loudnessGainScalar}")
+        // from https://www.silisoftware.com/tools/db.php
+        _loudnessGainScalar = Math.pow(10.0, (trackGain / 20.0f).toDouble()).toFloat()
     }
 
     fun sampleRate(): Int {
         return _decoder.sampleRate
-    }
-
-    private fun sourceTimestampToAudioTrackPosition(timestamp: Double): Int {
-
-        // mapping FROM position in the original, unstretched source... TO a sample index in the AudioTrack
-        // we want to map between:
-        //   the position in the INPUT where the time-changed data started, and (seconds, float value)
-        //   the position in the OUTPUT where the time-changed data started playing  (a sample-index integer)
-
-        val markerPoint =
-            (timestamp - _inputSecondsAnchor) * _decoder.sampleRate.toDouble() / _speedScalar.toDouble()
-        val ret = _outputIndexAnchor + markerPoint.toInt()
-        Log.d(
-            "LIZARD",
-            "SOURCE!! ts {$timestamp} speed ${_speedScalar.toDouble()} isa ${_inputSecondsAnchor}, oia ${_outputIndexAnchor} -> ${ret}"
-        )
-        return ret
     }
 
     fun seekTo(seekToPos: Float) {
@@ -176,33 +145,7 @@ class StretchySong(playSpec: SongSpec) {
 
     fun handleSpeedChange(speedScalar: Float) {
         setSpeed(speedScalar)
-
         _speedScalar = speedScalar
-
-        //                            var framesQueuedButNotPresented =
-//                                _numOutputFramesQueued - _audioTrack!!.playbackHeadPosition
-//                            framesQueuedButNotPresented.toDouble() / _sampleExtractor!!.sampleRate.toDouble()
-//                            private var _outputIndexAnchor = 0
-//                            private var _inputSecondsAnchor = 0.0
-
-        // the position in the OUTPUT where the time-changed data started playing  (a sample-index integer)
-        // so we want the total number of samples we've already queued, plus the latency
-        // TODO man this is broken
-        _outputIndexAnchor = 0  //_numOutputFramesQueued// + _stretchy!!.startDelay()
-
-
-        //   the position in the INPUT where the time-changed data started, and (seconds, float value)
-//        _inputSecondsAnchor = _sampleExtractor.sampleTime()
-
-
-        Log.d("LIZARD", "SETTING isa ${_inputSecondsAnchor} oia ${_outputIndexAnchor}")
-
-
-//            Log.d(
-//                "LIZARD",
-//                "Setting speed to " + speedScalar + ", latency=" + _stretchy!!.derp()
-//            )
-
     }
 
     private fun convertToFloatFrames(
@@ -214,17 +157,21 @@ class StretchySong(playSpec: SongSpec) {
         if (fadeScalarBase != null)      // with fade
         {
             val fadeInc =
-                if (transitionType == TransitionType.START) _fadeInIncPerSample else _fadeOutIncPerSample
+                if (transitionType == TransitionType.START) _fadeInIncPerFrame else _fadeOutIncPerFrame
+
             for (i in 0 until _nFramesToRequestEachIteration) {
-                var fadeScalarForSample = fadeScalarBase + i.toDouble() * fadeInc
+                var fadeScalarForFrame =
+                    VolumeUtils.toLogarithmicScale(
+                        (fadeScalarBase + i.toDouble() * fadeInc).toFloat().coerceIn(0.0f, 1.0f)
+                    )
 
                 // If this is a fade-out, then adjust the scalar to go [1-0] instead of [0-1]
                 if (transitionType == TransitionType.END) {
-                    fadeScalarForSample = 1.0 - fadeScalarForSample
+                    fadeScalarForFrame = 1.0f - fadeScalarForFrame
                 }
                 for (c in 0 until _nChannels) {
                     val sample = (inputBuffer[i * _nChannels + c].toFloat() / 32767.0f)
-                    floatFrames[c][i] = sample * fadeScalarForSample.toFloat() * _loudnessGainScalar
+                    floatFrames[c][i] = sample * fadeScalarForFrame * _loudnessGainScalar
                 }
             }
         } else    // no fade
@@ -257,15 +204,18 @@ class StretchySong(playSpec: SongSpec) {
             val posAfterStart = Math.max(sampleTime - _startPos, 0.0)
             var transType: TransitionType? = null
 
-            // Are we in a fade?
+            // Are we in a preroll fade?
             if (_playSpec.fadePreroll && posAfterStart >= 0.0 && posAfterStart < _fadeInPosSec) {
                 val posAfterFadeStartInFrames = posAfterStart * _decoder.sampleRate.toDouble()
-                fadeScalarBase = Math.max(0.0, posAfterFadeStartInFrames * _fadeInIncPerSample)
+                fadeScalarBase = Math.max(0.0, posAfterFadeStartInFrames * _fadeInIncPerFrame)
                 transType = TransitionType.START
-            } else if (_playSpec.fadePostroll && sampleTime >= _playSpec.endOffset && sampleTime < _fadeOutEndPosSec) {
+            }
+
+            // What about a postroll fade?
+            else if (_playSpec.fadePostroll && sampleTime >= _playSpec.endOffset && sampleTime < _fadeOutEndPosSec) {
                 val posAfterFadeStartInFrames =
                     (sampleTime - _playSpec.endOffset) * _decoder.sampleRate.toDouble()
-                fadeScalarBase = Math.max(0.0, posAfterFadeStartInFrames * _fadeOutIncPerSample)
+                fadeScalarBase = Math.max(0.0, posAfterFadeStartInFrames * _fadeOutIncPerFrame)
                 transType = TransitionType.END
             }
 
