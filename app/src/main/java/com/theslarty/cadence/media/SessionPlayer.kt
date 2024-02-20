@@ -38,25 +38,25 @@ class SessionPlayer(ctx: Context) {
     private var _curVolume = 100
     private var _curCadence: Float? = null
 
-    var curState = _curState
+    val curState
         get() = _curState
 
-    var curPos = _curPos
+    val curPos
         get() = _curPos
 
-    var curSong = _curSong
+    val curSong
         get() = _curSong
 
-    var curVolume = _curVolume
+    val curVolume
         get() = _curVolume
 
-    var curCadence = _curCadence
+    val curCadence
         get() = _curCadence
 
     // (Should be) owned and accessed exclusively by the LOAD thread
     private var _session: SessionInterface? = null
 
-    var session: SessionInterface? = _session
+    val session: SessionInterface?
         get() = _session
 
     // (Should be) owned and accessed exclusively by the PLAY thread
