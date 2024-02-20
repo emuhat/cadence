@@ -2,7 +2,7 @@ package com.theslarty.cadence.ui.songedit
 
 import android.widget.TextView
 import com.theslarty.cadence.core.DataManager
-import com.theslarty.cadence.media.Session
+import com.theslarty.cadence.media.session.Session
 import com.theslarty.cadence.media.SessionPlayer
 import com.theslarty.cadence.types.id.SongID
 import com.theslarty.cadence.types.song.TransitionType

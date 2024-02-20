@@ -14,6 +14,5 @@ class SongSpec(
     val fadePostroll: Boolean,
     val trackLoudness: Float?,
     val songBPM: SongBPM,
-    val targetBPM: Float? = null,
-    val playStartOffset: Float? = null
+    val playStartOffset: Float?
 ) {}

@@ -3,6 +3,8 @@ package com.theslarty.cadence.media
 import android.content.Context
 import android.os.Handler
 import android.util.Log
+import com.theslarty.cadence.media.session.Session
+import com.theslarty.cadence.media.session.SessionInterface
 import com.theslarty.cadence.types.Settings
 import com.theslarty.cadence.types.id.SongID
 import com.theslarty.cadence.types.song.SongAndClicker
@@ -34,6 +36,7 @@ class SessionPlayer(ctx: Context) {
     private var _curPos = 0.0f
     private var _curSong: SongID? = null
     private var _curVolume = 100
+    private var _curCadence: Float? = null
 
     var curState = _curState
         get() = _curState
@@ -47,10 +50,13 @@ class SessionPlayer(ctx: Context) {
     var curVolume = _curVolume
         get() = _curVolume
 
-    // (Should be) owned and accessed exclusively by the LOAD thread
-    private var _session: Session? = null
+    var curCadence = _curCadence
+        get() = _curCadence
 
-    var session: Session? = _session
+    // (Should be) owned and accessed exclusively by the LOAD thread
+    private var _session: SessionInterface? = null
+
+    var session: SessionInterface? = _session
         get() = _session
 
     // (Should be) owned and accessed exclusively by the PLAY thread
@@ -151,6 +157,7 @@ class SessionPlayer(ctx: Context) {
         Log.d("LIZARD", "PlaySession!!!")
         _session = session
         _curVolume = _session!!.initialVolumeLevel
+        _curCadence = _session!!.initialCadence
         MT_startPlaying()
     }
 
@@ -167,9 +174,7 @@ class SessionPlayer(ctx: Context) {
     }
 
     fun trySetCadence(newCadence: Float) {
-        if (_session == null) return
-        _session!!.setCadence(newCadence)   // TODO This seems wrong
-
+        _curCadence = newCadence
         MT_requestParamUpdate({ x: ParamUpdateRequest -> x.newCadence = newCadence })
     }
 
@@ -255,7 +260,7 @@ class SessionPlayer(ctx: Context) {
         assert(_session != null)
         if (_mixer == null) {
             _curVolume = _session!!.initialVolumeLevel
-            _mixer = Mixer(_curVolume, fun(newSong: SongID) {
+            _mixer = Mixer(_curVolume, _curCadence, fun(newSong: SongID) {
 
                 // Update anyone who cares that we have a new song
                 PT_updateSong(newSong)
@@ -269,12 +274,12 @@ class SessionPlayer(ctx: Context) {
     private fun PT_prepareActiveSong() {
 
         // TODO this is not thread safe... we're accessing _session from a PT method
-        var curSpec = _session!!.getFirstSpec()       // Need to handle this in the loader thread?
+        val curSpec = _session!!.getFirstSpec()       // Need to handle this in the loader thread?
         if (curSpec == null) {
             return
         }
 
-        var curSongAndClicker = Util_loadFromSpecs(curSpec)
+        var curSongAndClicker = Util_loadFromSpecs(curSpec, _mixer!!.targetCadence)
         if (curSongAndClicker != null) {
             _mixer!!.setPrimarySongAndClicker(curSongAndClicker)
         }
@@ -420,7 +425,7 @@ class SessionPlayer(ctx: Context) {
         // If a song has been loaded, set it as the next song
         if (_loadedNextSong.get() != null) {
             val loadedSong = _loadedNextSong.getAndSet(null)        // reset to null
-            _mixer!!.setNextSong(loadedSong.song, loadedSong.cadence)
+            _mixer!!.setNextSong(loadedSong.song)
         }
     }
 
@@ -461,11 +466,11 @@ class SessionPlayer(ctx: Context) {
     private fun LT_loadNextSong() {
         assert(_session != null)
 
-        var nextSpec = _session!!.getNextSpec()       // Need to handle this in the loader thread?
+        var nextSpec = _session!!.getNextSpec()
         if (nextSpec != null) {
-            var nextSongAndClicker = Util_loadFromSpecs(nextSpec)
+            var nextSongAndClicker = Util_loadFromSpecs(nextSpec, _curCadence)
             if (nextSongAndClicker != null && nextSongAndClicker!!.song != null) {
-                _loadedNextSong.set(SongAndCadence(nextSongAndClicker!!.song!!, _session!!.cadence))
+                _loadedNextSong.set(SongAndCadence(nextSongAndClicker!!.song!!, _curCadence))
             }
         }
     }
@@ -500,6 +505,7 @@ class SessionPlayer(ctx: Context) {
     companion object {
         fun Util_loadFromSpecs(
             spec: SongAndClickerSpec,
+            targetBPM: Float?
         ): SongAndClicker? {
 
             try {
@@ -518,7 +524,7 @@ class SessionPlayer(ctx: Context) {
 
                 var stretchySong: StretchySong? = null
                 if (spec.songSpec != null) {
-                    stretchySong = StretchySong(spec.songSpec!!)
+                    stretchySong = StretchySong(spec.songSpec!!, targetBPM)
                 }
 
                 return SongAndClicker(stretchySong, clicker)

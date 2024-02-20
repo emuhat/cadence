@@ -19,8 +19,9 @@ import com.google.android.material.slider.Slider
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.media.AudioDataExtractor
-import com.theslarty.cadence.media.Session
+import com.theslarty.cadence.media.session.Session
 import com.theslarty.cadence.media.SessionPlayer
+import com.theslarty.cadence.media.session.SessionHelpers
 import com.theslarty.cadence.types.Settings
 import com.theslarty.cadence.types.id.SongID
 import com.theslarty.cadence.types.song.Status
@@ -525,7 +526,7 @@ class SongEditMegaEditFragment : Fragment() {
 
         val applyStartTransition = transitionType != null && transitionType == TransitionType.START
         val applyEndTransition = transitionType != null && transitionType == TransitionType.END
-        val session = Session.singleSongSessionWithOptions(
+        val session = SessionHelpers.singleSongSessionWithOptions(
             _songID,
             applyStartTransition,
             applyEndTransition,

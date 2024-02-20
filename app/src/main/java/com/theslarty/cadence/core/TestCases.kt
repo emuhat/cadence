@@ -3,7 +3,7 @@ package com.theslarty.cadence.core
 import android.content.Context
 import android.util.Log
 import android.widget.Toast
-import com.theslarty.cadence.media.Session
+import com.theslarty.cadence.media.session.Session
 import com.theslarty.cadence.media.SessionPlayer
 import com.theslarty.cadence.types.id.SongID
 import kotlinx.serialization.Serializable

@@ -8,7 +8,7 @@ import com.theslarty.cadence.types.Settings
 import com.theslarty.cadence.types.song.SongSpec
 import com.theslarty.cadence.types.song.TransitionType
 
-class StretchySong(playSpec: SongSpec) {
+class StretchySong(playSpec: SongSpec, targetBPM: Float?) {
 
     companion object {
         val unknownLoudness = -10.0f
@@ -24,12 +24,9 @@ class StretchySong(playSpec: SongSpec) {
     private val _nFramesToRequestEachIteration = 4410
     private val _framesShortArray: ShortArray
     private val _floatFrames: Array<FloatArray>
+    private var _nChannels: Int
 
     private var _playSpec = playSpec
-
-    private var _outputIndexAnchor = 0
-    private var _inputSecondsAnchor = 0.0
-    private var _nChannels: Int
 
     private var _decoder: MP3Decoder
 
@@ -78,8 +75,8 @@ class StretchySong(playSpec: SongSpec) {
             FloatArray(_nFramesToRequestEachIteration)
         }
 
-        if (playSpec.targetBPM != null && playSpec.songBPM.bpm != null) {
-            _stretchFactor = playSpec.songBPM.bpm!!.toDouble() / playSpec.targetBPM.toDouble()
+        if (targetBPM != null && playSpec.songBPM.bpm != null) {
+            _stretchFactor = playSpec.songBPM.bpm!!.toDouble() / targetBPM.toDouble()
         }
 
         _rubber = RubberBandStretcher(

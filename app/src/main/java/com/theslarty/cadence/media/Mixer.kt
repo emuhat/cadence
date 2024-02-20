@@ -19,7 +19,7 @@ import java.nio.channels.FileChannel
 
 // ~/Android/Sdk/platform-tools/adb pull /storage/emulated/0/Documents/derp.wav
 
-class Mixer(private val initialVolumeLevel: Int, val onSongStarted: ((SongID) -> Unit)) {
+class Mixer(initialVolumeLevel: Int, initialCadence: Float?, val onSongStarted: ((SongID) -> Unit)) {
 
     /*
     The RETIRED song runs until it's done.
@@ -78,6 +78,11 @@ class Mixer(private val initialVolumeLevel: Int, val onSongStarted: ((SongID) ->
     private var _nGapFramesLeft = 0L
     private var _updatedActiveSong = false
     private var _masterGain = VolumeUtils.toLogarithmicScale(initialVolumeLevel.toFloat() * 0.01f)
+
+    private var _targetCadence: Float? = initialCadence
+
+    var targetCadence: Float? = _targetCadence
+        get() = _targetCadence
 
     init {
         Log.d("LIZARD", "Mixer init start, master gain $_masterGain")
@@ -485,7 +490,9 @@ class Mixer(private val initialVolumeLevel: Int, val onSongStarted: ((SongID) ->
     }
 
 
-    fun setNextSong(nextSong: StretchySong, targetBPM: Float?) {
+    fun setNextSong(nextSong: StretchySong) {
+
+        Log.i("LIZARD", ">>>>>>>>>>>> SetNextsong $_targetCadence")
 
         if (_nextSong == null) {
             Log.d("LIZARD", "No next song. Weird.")
@@ -500,13 +507,13 @@ class Mixer(private val initialVolumeLevel: Int, val onSongStarted: ((SongID) ->
 
         // Need a cadence, and both active/next song BPMs. Without that, we can't compute what we need
         // so in that case use the uncadenced gap from the settings and call it good
-        if (targetBPM == null || _activeSong!!.playSpec.songBPM.bpm == null || _nextSong!!.playSpec.songBPM.bpm == null) {
+        if (_targetCadence == null || _activeSong!!.playSpec.songBPM.bpm == null || _nextSong!!.playSpec.songBPM.bpm == null) {
             _nGapFramesLeft =
                 (Settings.supportedSampleRate.toDouble() * Settings.uncadencedSongGapSecs.toDouble()).toLong()
             return
         }
 
-        determineTransition(targetBPM)
+        determineTransition(_targetCadence!!)
     }
 
     fun stop() {

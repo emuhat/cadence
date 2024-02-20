@@ -1,4 +1,4 @@
-package com.theslarty.cadence.media
+package com.theslarty.cadence.media.session
 
 import android.util.Log
 import com.theslarty.cadence.core.DataManager
@@ -9,7 +9,11 @@ import com.theslarty.cadence.types.song.SongAndClickerSpec
 import com.theslarty.cadence.types.song.SongSpec
 import java.util.Random
 
-class Session(private var _cadence: Float? = null) {
+class Session(private var _cadence: Float? = null) : SessionInterface {
+
+    override val initialVolumeLevel = 100
+    override val initialCadence = Settings.defaultCadence
+
     private var _runMode = false
     private var _numActiveSongs: Int
     private var _curSpec: SongAndClickerSpec? = null
@@ -25,8 +29,6 @@ class Session(private var _cadence: Float? = null) {
                 _cadence = null
             }
         }
-
-    val initialVolumeLevel = 100
 
     init {
         val db = DataManager.shared.db
@@ -48,12 +50,12 @@ class Session(private var _cadence: Float? = null) {
         _cadence = newCadence
     }
 
-    fun getFirstSpec(): SongAndClickerSpec? {
+    override fun getFirstSpec(): SongAndClickerSpec? {
         if (_runMode) return randomSpecWithCadence(_cadence)
         return _curSpec
     }
 
-    fun getNextSpec(): SongAndClickerSpec? {
+    override fun getNextSpec(): SongAndClickerSpec? {
         if (_runMode) return randomSpecWithCadence(_cadence)
         return _nextSpec
     }
@@ -71,7 +73,7 @@ class Session(private var _cadence: Float? = null) {
 
         // TODO this is where the cool PDF functions would go
         val randSong = songList[0]
-        return specWithOptions(randSong, true, true, cadence, null, null, null)
+        return SessionHelpers.specWithOptions(randSong, true, true, cadence, null, null, null)
     }
 
     companion object {
@@ -99,74 +101,13 @@ class Session(private var _cadence: Float? = null) {
             val startPlaySec = db.getEndOffsetForSongID(curSongID) - 5.0123f
 
             val curSongSpec =
-                specWithOptions(curSongID, true, true, cadence, null, null, startPlaySec)
-            val nextSongSpec = specWithOptions(nextSongID, true, true, cadence, null, null, null)
+                SessionHelpers.specWithOptions(curSongID, true, true, cadence, null, null, startPlaySec)
+            val nextSongSpec = SessionHelpers.specWithOptions(nextSongID, true, true, cadence, null, null, null)
 
             val session = Session(cadence)
             session.setActiveSpec(curSongSpec)
             session.setNextSpec(nextSongSpec)
             return session
-        }
-
-        fun singleSongSessionWithOptions(
-            id: SongID,
-            applyStartTransition: Boolean = true,
-            applyEndTransition: Boolean = true,
-            clickerBPM: Float? = null,
-            clickerPlayForSec: Float? = null,
-            playStartOffset: Float? = null,
-        ): Session {
-            val spec = specWithOptions(
-                id,
-                applyStartTransition,
-                applyEndTransition,
-                null,
-                clickerBPM,
-                clickerPlayForSec,
-                playStartOffset
-            )
-            var session = Session()
-            session.setActiveSpec(spec)
-            return session
-        }
-
-        private fun specWithOptions(
-            id: SongID,
-            applyStartTransition: Boolean,
-            applyEndTransition: Boolean,
-            targetBPM: Float?,
-            clickerBPM: Float?,
-            clickerPlayForSec: Float?,
-            playStartOffset: Float?,
-        ): SongAndClickerSpec {
-
-            val db = DataManager.shared.db
-            var clickerSpec: ClickerSpec? = null
-
-            val songSpec = SongSpec(
-                id,
-                db.getFilenameForSongID(id),
-                db.getDurationForSongID(id),
-                if (applyStartTransition) db.getStartOffsetForSongID(id) else 0.0f,
-                if (applyStartTransition) db.getPrerollLengthForSongID(id) else 0.0f,
-                if (applyStartTransition) db.isPrerollFadeEnabledForSongID(id) else false,
-                if (applyEndTransition) db.getEndOffsetForSongID(id) else db.getDurationForSongID(id),
-                if (applyEndTransition) db.getPostrollLengthForSongID(id) else 0.0f,
-                if (applyEndTransition) db.isPostrollFadeEnabledForSongID(id) else false,
-                db.getTrackLoudnessForSongID(id),
-                db.getBPMForSongID(id),
-                targetBPM,
-                playStartOffset
-            )
-
-            if (clickerBPM != null) {
-                clickerSpec = ClickerSpec(clickerBPM)
-                if (clickerPlayForSec != null) {
-                    clickerSpec.playForSec = clickerPlayForSec
-                }
-            }
-
-            return SongAndClickerSpec(songSpec, clickerSpec)
         }
 
     }

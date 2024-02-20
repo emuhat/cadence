@@ -10,7 +10,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentTransaction
 import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.databinding.FragmentSessionPlayerBinding
-import com.theslarty.cadence.media.Session
+import com.theslarty.cadence.media.session.Session
 import com.theslarty.cadence.media.SessionPlayer
 import com.theslarty.cadence.types.Settings
 import com.theslarty.cadence.types.id.SongID
@@ -56,8 +56,8 @@ class SessionPlayerFragment : Fragment() {
         sessionPlayer.addObserver(_mediaNotifications!!)
 
         val player = DataManager.shared.sessionPlayer
-        if (player.session != null && player.session!!.cadence != null) {
-            binding.cadenceText.text = player.session!!.cadence!!.roundToInt().toString()
+        if (player.session != null && player.curCadence != null) {
+            binding.cadenceText.text = player.curCadence!!.roundToInt().toString()
         } else {
             binding.cadenceText.text = Settings.defaultCadence.roundToInt().toString()
         }
@@ -75,8 +75,8 @@ class SessionPlayerFragment : Fragment() {
 
         binding.cadenceMinusOneButton.setOnClickListener(View.OnClickListener {
             val player = DataManager.shared.sessionPlayer
-            if (player.isCurrentlyPlayingSession() && player.session!!.cadence != null) {
-                val newCadence = player.session!!.cadence!!.minus(1.0f)
+            if (player.isCurrentlyPlayingSession() && player.curCadence != null) {
+                val newCadence = player.curCadence!!.minus(1.0f)
                 player.trySetCadence(newCadence)
                 binding.cadenceText.text = newCadence.roundToInt().toString()
             }
@@ -84,8 +84,8 @@ class SessionPlayerFragment : Fragment() {
 
         binding.cadencePlusOneButton.setOnClickListener(View.OnClickListener {
             val player = DataManager.shared.sessionPlayer
-            if (player.isCurrentlyPlayingSession() && player.session!!.cadence != null) {
-                val newCadence = player.session!!.cadence!!.plus(1.0f)
+            if (player.isCurrentlyPlayingSession() && player.curCadence != null) {
+                val newCadence = player.curCadence!!.plus(1.0f)
                 player.trySetCadence(newCadence)
                 binding.cadenceText.text = newCadence.roundToInt().toString()
             }
