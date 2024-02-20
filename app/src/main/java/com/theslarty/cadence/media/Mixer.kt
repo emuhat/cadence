@@ -5,9 +5,10 @@ import android.media.AudioManager
 import android.media.AudioTrack
 import android.os.Environment
 import android.util.Log
+import com.theslarty.cadence.core.VolumeUtils
 import com.theslarty.cadence.types.Settings
-import com.theslarty.cadence.types.song.SongAndClicker
 import com.theslarty.cadence.types.id.SongID
+import com.theslarty.cadence.types.song.SongAndClicker
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -18,7 +19,7 @@ import java.nio.channels.FileChannel
 
 // ~/Android/Sdk/platform-tools/adb pull /storage/emulated/0/Documents/derp.wav
 
-class Mixer(private val initialVolumeLevel:Int, val onSongStarted: ((SongID) -> Unit)) {
+class Mixer(private val initialVolumeLevel: Int, val onSongStarted: ((SongID) -> Unit)) {
 
     /*
     The RETIRED song runs until it's done.
@@ -45,7 +46,6 @@ class Mixer(private val initialVolumeLevel:Int, val onSongStarted: ((SongID) -> 
 
     private lateinit var _thread: Thread
     private var _audioTrack: AudioTrack? = null
-
 
     private var _clicker: Clicker? = null
     private var _numOutputFramesQueued = 0
@@ -77,9 +77,10 @@ class Mixer(private val initialVolumeLevel:Int, val onSongStarted: ((SongID) -> 
     private var _masterFramePos = 0L
     private var _nGapFramesLeft = 0L
     private var _updatedActiveSong = false
+    private var _masterGain = VolumeUtils.toLogarithmicScale(initialVolumeLevel.toFloat() * 0.01f)
 
     init {
-        Log.d("LIZARD", "Mixer init start")
+        Log.d("LIZARD", "Mixer init start, master gain $_masterGain")
 
         _bufferSize = AudioTrack.getMinBufferSize(
             Settings.supportedSampleRate,
@@ -120,6 +121,8 @@ class Mixer(private val initialVolumeLevel:Int, val onSongStarted: ((SongID) -> 
     var volumeLevel: Int = initialVolumeLevel.coerceIn(0, 100)
         set(value) {
             field = value.coerceIn(0, 100)
+            _masterGain = VolumeUtils.toLogarithmicScale(field.toFloat() * 0.01f)
+            Log.d("LIZARD", "change volume level to $field, gain $_masterGain")
         }
 
     fun release() {
@@ -398,8 +401,7 @@ class Mixer(private val initialVolumeLevel:Int, val onSongStarted: ((SongID) -> 
         val gapLenSecs_Wall = breakSecs_Wall - activePostrollSecs_Wall - nextPrerollSecs_Wall
         val breakSecs_Active = breakSecs_Wall * wallToActiveScalar
 
-        if (false)
-        {
+        if (false) {
             Log.i("LIZARD", "wall BPM ${targetBPM}")
 
             Log.i("LIZARD", "breakSecs_Wall (${beatsBetweenSongs} beats) $breakSecs_Wall")
@@ -607,9 +609,9 @@ class Mixer(private val initialVolumeLevel:Int, val onSongStarted: ((SongID) -> 
             _outputByteBuffer.rewind()
             _outputShortBuffer.rewind()
 
-            // TODO Do overall gain control here
+            // Convert to final 16-bit form, applying the master gain as we go
             for (i in 0 until _numSamplesForOutputBuffer) {
-                _outputShortBuffer.put(normToShort(floaties[i]))
+                _outputShortBuffer.put(normToShort(floaties[i] * _masterGain))
             }
 
             _numOutputFramesQueued += numFrames
