@@ -25,7 +25,7 @@ import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.databinding.FragmentSongsBinding
 import com.theslarty.cadence.types.song.SongFilter
-import com.theslarty.cadence.ui.songedit.SongScanActivity
+import com.theslarty.cadence.ui.song_editor.SongScanActivity
 import com.theslarty.cadence.ui.songlist.SongListFragment
 
 private lateinit var _tabs: TabLayout

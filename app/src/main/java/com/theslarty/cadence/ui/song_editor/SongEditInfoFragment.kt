@@ -1,4 +1,4 @@
-package com.theslarty.cadence.ui.songedit
+package com.theslarty.cadence.ui.song_editor
 
 import android.os.Bundle
 import android.view.LayoutInflater

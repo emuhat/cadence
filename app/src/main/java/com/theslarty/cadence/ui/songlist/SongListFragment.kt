@@ -19,7 +19,7 @@ import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.types.song.SongFilter
 import com.theslarty.cadence.types.id.SongID
 import com.theslarty.cadence.types.song.Status
-import com.theslarty.cadence.ui.songedit.SongEditActivity
+import com.theslarty.cadence.ui.song_editor.SongEditActivity
 
 class SongListFragment() : Fragment() {
 

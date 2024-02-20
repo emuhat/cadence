@@ -1,4 +1,4 @@
-package com.theslarty.cadence.ui.songedit
+package com.theslarty.cadence.ui.song_editor
 
 import android.widget.Button
 import android.widget.LinearLayout

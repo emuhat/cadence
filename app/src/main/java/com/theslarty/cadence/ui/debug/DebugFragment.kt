@@ -29,8 +29,8 @@ import com.theslarty.cadence.core.TestCases
 import com.theslarty.cadence.databinding.FragmentDebugBinding
 import com.theslarty.cadence.media.SessionPlayer
 import com.theslarty.cadence.ui.MainActivity
-import com.theslarty.cadence.ui.songedit.SongEditActivity
-import com.theslarty.cadence.ui.songedit.TapBPMActivity
+import com.theslarty.cadence.ui.song_editor.SongEditActivity
+import com.theslarty.cadence.ui.song_editor.TapBPMActivity
 
 
 class MyForegroundService : Service() {

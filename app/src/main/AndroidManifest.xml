@@ -24,13 +24,16 @@
         tools:targetApi="31">
         <service android:name="com.theslarty.cadence.ui.debug.MyForegroundService"/>
         <activity
-            android:name=".ui.songedit.TapBPMActivity"
+            android:name=".ui.song_editor.TapBPMActivity"
             android:exported="false" />
         <activity
-            android:name=".ui.songedit.SongScanActivity"
+            android:name=".ui.song_editor.SongScanActivity"
             android:exported="false" />
         <activity
-            android:name=".ui.songedit.SongEditActivity"
+            android:name=".ui.song_editor.SongEditActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.session_editor.SessionEditActivity"
             android:exported="false" />
         <activity
             android:name=".ui.MainActivity"
