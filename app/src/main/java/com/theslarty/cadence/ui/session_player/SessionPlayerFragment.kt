@@ -145,9 +145,7 @@ class SessionPlayerFragment : Fragment() {
         val sessionPlayer = DataManager.shared.sessionPlayer
         if (!sessionPlayer.isCurrentlyPlayingSession()) {
             sessionPlayer.playSession(
-                SessionHelpers.runModeSession(
-                    Settings.defaultCadence.roundToInt().toFloat()
-                )
+                SessionHelpers.runModeSession()
             )
         }
     }

@@ -6,47 +6,29 @@ import com.theslarty.cadence.types.Settings
 import com.theslarty.cadence.types.song.SongAndClickerSpec
 import java.util.Random
 
-class CadencedMultiSongSession(private var _cadence: Float) : SessionInterface {
+class CadencedMultiSongSession : SessionInterface {
 
     override val initialVolumeLevel = 100
     override val initialCadence = Settings.defaultCadence
 
     private var _numActiveSongs: Int
-    private var _curSpec: SongAndClickerSpec? = null
-    private var _nextSpec: SongAndClickerSpec? = null
     private var _rand = Random()
-
-    var cadence: Float
-        get() = _cadence
-        set(value) {
-            _cadence = value.coerceIn(Settings.minBPM, Settings.maxBPM)
-        }
 
     init {
         val db = DataManager.shared.db
 
         _numActiveSongs = db.numActiveSongs()
-
-        Log.i("LIZARD", "$_numActiveSongs = _numActiveSongs")
-    }
-
-    fun setActiveSpec(spec: SongAndClickerSpec) {
-        _curSpec = spec
-    }
-
-    fun setNextSpec(spec: SongAndClickerSpec) {
-        _nextSpec = spec
     }
 
     override fun getFirstSpec(): SongAndClickerSpec? {
-        return randomSpecWithCadence(_cadence)
+        return randomSongSpec()
     }
 
     override fun getNextSpec(): SongAndClickerSpec? {
-        return randomSpecWithCadence(_cadence)
+        return randomSongSpec()
     }
 
-    fun randomSpecWithCadence(cadence: Float?): SongAndClickerSpec? {
+    fun randomSongSpec(): SongAndClickerSpec? {
         val db = DataManager.shared.db
 
         val randOffset = _rand.nextInt(_numActiveSongs)
@@ -59,6 +41,6 @@ class CadencedMultiSongSession(private var _cadence: Float) : SessionInterface {
 
         // TODO this is where the cool PDF functions would go
         val randSong = songList[0]
-        return SessionHelpers.specWithOptions(randSong, true, true, cadence, null, null, null)
+        return SessionHelpers.specWithOptions(randSong, true, true, null, null, null)
     }
 }

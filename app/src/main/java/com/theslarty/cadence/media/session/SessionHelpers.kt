@@ -22,7 +22,6 @@ class SessionHelpers {
                 id,
                 applyStartTransition,
                 applyEndTransition,
-                null,
                 clickerBPM,
                 clickerPlayForSec,
                 playStartOffset
@@ -34,7 +33,6 @@ class SessionHelpers {
             id: SongID,
             applyStartTransition: Boolean,
             applyEndTransition: Boolean,
-            targetBPM: Float?,
             clickerBPM: Float?,
             clickerPlayForSec: Float?,
             playStartOffset: Float?,
@@ -68,8 +66,8 @@ class SessionHelpers {
             return SongAndClickerSpec(songSpec, clickerSpec)
         }
 
-        fun runModeSession(cadence: Float): SessionInterface? {
-            return CadencedMultiSongSession(cadence)
+        fun runModeSession(): SessionInterface? {
+            return CadencedMultiSongSession()
         }
 
         fun awesomeDemoSession(curSongID: SongID, nextSongID: SongID): SessionInterface? {
@@ -89,8 +87,8 @@ class SessionHelpers {
             val startPlaySec = db.getEndOffsetForSongID(curSongID) - 5.0123f
 
             val curSongSpec =
-                specWithOptions(curSongID, true, true, cadence, null, null, startPlaySec)
-            val nextSongSpec = specWithOptions(nextSongID, true, true, cadence, null, null, null)
+                specWithOptions(curSongID, true, true, null, null, startPlaySec)
+            val nextSongSpec = specWithOptions(nextSongID, true, true, null, null, null)
 
             return CadencedTransitionTestSession(curSongSpec, nextSongSpec, cadence)
         }
