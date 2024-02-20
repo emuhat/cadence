@@ -19,7 +19,6 @@ import com.google.android.material.slider.Slider
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.media.AudioDataExtractor
-import com.theslarty.cadence.media.session.Session
 import com.theslarty.cadence.media.SessionPlayer
 import com.theslarty.cadence.media.session.SessionHelpers
 import com.theslarty.cadence.types.Settings

@@ -3,7 +3,6 @@ package com.theslarty.cadence.media
 import android.content.Context
 import android.os.Handler
 import android.util.Log
-import com.theslarty.cadence.media.session.Session
 import com.theslarty.cadence.media.session.SessionInterface
 import com.theslarty.cadence.types.Settings
 import com.theslarty.cadence.types.id.SongID
@@ -148,7 +147,7 @@ class SessionPlayer(ctx: Context) {
         MT_requestParamUpdate({ x: ParamUpdateRequest -> x.newPos = pos })
     }
 
-    fun playSession(session: Session?) {
+    fun playSession(session: SessionInterface?) {
         if (session == null) {
             _session = null
             return

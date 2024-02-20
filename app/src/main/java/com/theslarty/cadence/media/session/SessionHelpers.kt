@@ -1,6 +1,7 @@
 package com.theslarty.cadence.media.session
 
 import com.theslarty.cadence.core.DataManager
+import com.theslarty.cadence.types.Settings
 import com.theslarty.cadence.types.id.SongID
 import com.theslarty.cadence.types.song.ClickerSpec
 import com.theslarty.cadence.types.song.SongAndClickerSpec
@@ -8,8 +9,7 @@ import com.theslarty.cadence.types.song.SongSpec
 
 class SessionHelpers {
 
-    companion object
-    {
+    companion object {
         fun singleSongSessionWithOptions(
             id: SongID,
             applyStartTransition: Boolean = true,
@@ -17,7 +17,7 @@ class SessionHelpers {
             clickerBPM: Float? = null,
             clickerPlayForSec: Float? = null,
             playStartOffset: Float? = null,
-        ): Session {
+        ): SessionInterface {
             val spec = specWithOptions(
                 id,
                 applyStartTransition,
@@ -27,9 +27,7 @@ class SessionHelpers {
                 clickerPlayForSec,
                 playStartOffset
             )
-            var session = Session()
-            session.setActiveSpec(spec)
-            return session
+            return NonCadencedSingleSongSession(spec)
         }
 
         fun specWithOptions(
@@ -70,5 +68,31 @@ class SessionHelpers {
             return SongAndClickerSpec(songSpec, clickerSpec)
         }
 
+        fun runModeSession(cadence: Float): SessionInterface? {
+            return CadencedMultiSongSession(cadence)
+        }
+
+        fun awesomeDemoSession(curSongID: SongID, nextSongID: SongID): SessionInterface? {
+            val db = DataManager.shared.db
+
+            val curSongBPM = db.getBPMForSongID(curSongID)
+            if (curSongBPM.bpm == null) {
+                return null
+            }
+
+            val nextSongBPM = db.getBPMForSongID(nextSongID)
+            if (nextSongBPM.bpm == null) {
+                return null
+            }
+
+            val cadence = Settings.defaultCadence
+            val startPlaySec = db.getEndOffsetForSongID(curSongID) - 5.0123f
+
+            val curSongSpec =
+                specWithOptions(curSongID, true, true, cadence, null, null, startPlaySec)
+            val nextSongSpec = specWithOptions(nextSongID, true, true, cadence, null, null, null)
+
+            return CadencedTransitionTestSession(curSongSpec, nextSongSpec, cadence)
+        }
     }
 }

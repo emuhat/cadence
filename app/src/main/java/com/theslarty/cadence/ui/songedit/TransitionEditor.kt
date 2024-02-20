@@ -2,8 +2,8 @@ package com.theslarty.cadence.ui.songedit
 
 import android.widget.TextView
 import com.theslarty.cadence.core.DataManager
-import com.theslarty.cadence.media.session.Session
 import com.theslarty.cadence.media.SessionPlayer
+import com.theslarty.cadence.media.session.SessionHelpers
 import com.theslarty.cadence.types.id.SongID
 import com.theslarty.cadence.types.song.TransitionType
 import java.text.DecimalFormat
@@ -104,9 +104,9 @@ class TransitionEditor(type: TransitionType, songID: SongID, durationSec: Float)
 
         if (_trySongID != null) {
             if (_type == TransitionType.START) {
-                player.playSession(Session.awesomeDemoSession(_trySongID!!, _songID))
+                player.playSession(SessionHelpers.awesomeDemoSession(_trySongID!!, _songID))
             } else {
-                player.playSession(Session.awesomeDemoSession(_songID, _trySongID!!))
+                player.playSession(SessionHelpers.awesomeDemoSession(_songID, _trySongID!!))
             }
         }
     }

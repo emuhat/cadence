@@ -3,8 +3,8 @@ package com.theslarty.cadence.core
 import android.content.Context
 import android.util.Log
 import android.widget.Toast
-import com.theslarty.cadence.media.session.Session
 import com.theslarty.cadence.media.SessionPlayer
+import com.theslarty.cadence.media.session.SessionHelpers
 import com.theslarty.cadence.types.id.SongID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -69,7 +69,7 @@ class TestCases(val _context: Context) {
         }
 
         if (_fromID != null && _toID != null) {
-            player.playSession(Session.awesomeDemoSession(_fromID!!, _toID!!))
+            player.playSession(SessionHelpers.awesomeDemoSession(_fromID!!, _toID!!))
         }
     }
 
