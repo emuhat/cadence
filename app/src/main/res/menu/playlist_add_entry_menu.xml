@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item android:title="Add Everything"
+        android:id="@+id/add_everything"
+        android:orderInCategory="10"
+        app:showAsAction="never"
+        android:icon="@drawable/ic_songs_black_24dp"/>
+
+    <item android:title="Add Included Categories..."
+        android:id="@+id/add_included_category"
+        android:orderInCategory="102"
+        app:showAsAction="never"
+        android:icon="@drawable/ic_songs_black_24dp"/>
+
+    <item android:title="Add Excluded Categories..."
+        android:id="@+id/add_excluded_category"
+        android:orderInCategory="103"
+        app:showAsAction="never"
+        android:icon="@drawable/ic_songs_black_24dp"/>
+
+</menu>

@@ -1,4 +1,4 @@
-package com.theslarty.cadence.types.imex
+package com.theslarty.cadence.types.category
 
 import com.theslarty.cadence.types.id.CategoryID
 import kotlinx.serialization.Serializable

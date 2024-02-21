@@ -11,13 +11,18 @@ import android.widget.Toast
 import androidx.core.database.getFloatOrNull
 import androidx.core.database.getIntOrNull
 import androidx.core.database.getStringOrNull
+import com.theslarty.cadence.types.category.Category
 import com.theslarty.cadence.types.category.CategoryForSong
+import com.theslarty.cadence.types.category.Playlist
 import com.theslarty.cadence.types.id.CategoryID
+import com.theslarty.cadence.types.id.PlaylistEntryID
+import com.theslarty.cadence.types.id.PlaylistID
 import com.theslarty.cadence.types.id.SongID
-import com.theslarty.cadence.types.imex.Category
 import com.theslarty.cadence.types.imex.ImportExport
 import com.theslarty.cadence.types.imex.SongCategoryJunction
 import com.theslarty.cadence.types.imex.SongData
+import com.theslarty.cadence.types.playlist.PlaylistEntry
+import com.theslarty.cadence.types.playlist.PlaylistEntryType
 import com.theslarty.cadence.types.song.SongBPM
 import com.theslarty.cadence.types.song.SongDisplayInfo
 import com.theslarty.cadence.types.song.SongFilter
@@ -43,6 +48,7 @@ class DBHelper(
 
         val COLUMN_ID = "_id"
 
+        // Songs table
         val TABLE_SONGS = "songs"
         val COLUMN_SONG_FILENAME = "filename"
         val COLUMN_SONG_TITLE = "title"
@@ -57,25 +63,39 @@ class DBHelper(
         val COLUMN_SONG_END_OFFSET = "offset_end"
         val COLUMN_SONG_POSTROLL_LENGTH = "postroll_length"
         val COLUMN_SONG_TRACK_LOUDNESS = "track_loudness"
-
         val ALL_SONG_COLUMNS =
             "$COLUMN_ID, $COLUMN_SONG_FILENAME, $COLUMN_SONG_TITLE, $COLUMN_SONG_ARTIST, $COLUMN_SONG_ALBUM, $COLUMN_SONG_DURATION, $COLUMN_SONG_BPM, $COLUMN_SONG_STATUS, $COLUMN_SONG_TRACK_LOUDNESS, $COLUMN_SONG_FLAGS, $COLUMN_SONG_START_OFFSET, $COLUMN_SONG_END_OFFSET, $COLUMN_SONG_PREROLL_LENGTH, $COLUMN_SONG_POSTROLL_LENGTH"
 
+        // Song filename index
         val INDEX_SONGS_FILENAME = "idx_songs_filename"
+
+        // Categories table
+        val TABLE_CATEGORIES = "categories"
+        val COLUMN_CATEGORY_NAME = "name"
+        val TABLE_SONG_CATEGORIES = "song_categories"
+
+        // ID columns
+        val COLUMN_SONG_ID = "song_id"
+        val COLUMN_CATEGORY_ID = "category_id"
+        val COLUMN_PLAYLIST_ENTRY_ID = "playlist_entry_id"
+        val COLUMN_PLAYLIST_ID = "playlist_id"
+
+        // Playlists
+        val TABLE_PLAYLISTS = "playlists"
+        val COLUMN_PLAYLIST_NAME = "name"
+
+        // Playlist entry
+        val TABLE_PLAYLIST_ENTRIES = "playlist_entries"
+        val COLUMN_PLAYLIST_ENTRIES_TYPE = "type"
+
+        // Playlist ID groups
+        val TABLE_PLAYLIST_ENTRY_CATEGORIES = "playlist_entry_categories"
 
         val BPM_LOCKED_SHIFT = 0
         val START_OFFSET_LOCKED_SHIFT = 1
         val END_OFFSET_LOCKED_SHIFT = 2
         val PREROLL_FADE_ENABLED_SHIFT = 3
         val POSTROLL_FADE_ENABLED_SHIFT = 4
-
-        val TABLE_CATEGORIES = "categories"
-        val COLUMN_CATEGORY_NAME = "name"
-        val ALL_CATEGORY_COLUMNS = "$COLUMN_ID, $COLUMN_CATEGORY_NAME"
-
-        val TABLE_SONG_CATEGORIES = "song_categories"
-        val COLUMN_SONG_ID = "song_id"
-        val COLUMN_CATEGORY_ID = "category_id"
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -102,6 +122,35 @@ class DBHelper(
             )
             """.trimIndent()
         db.execSQL(createSongCategoryJunctionTable)
+
+        val createPlaylistsTable = """
+            CREATE TABLE $TABLE_PLAYLISTS (
+                $COLUMN_ID INTEGER PRIMARY KEY,
+                $COLUMN_PLAYLIST_NAME TEXT
+            )
+            """.trimIndent()
+        db.execSQL(createPlaylistsTable)
+
+        val createPlaylistEntriesTable = """
+            CREATE TABLE $TABLE_PLAYLIST_ENTRIES (
+                $COLUMN_ID INTEGER PRIMARY KEY,
+                $COLUMN_PLAYLIST_ENTRIES_TYPE INTEGER,
+                $COLUMN_PLAYLIST_ID INTEGER,
+                FOREIGN KEY ($COLUMN_PLAYLIST_ID) REFERENCES $TABLE_PLAYLISTS($COLUMN_ID)
+            )
+            """.trimIndent()
+        db.execSQL(createPlaylistEntriesTable)
+
+        val createPlaylistEntryCategoryJunctionTable = """
+            CREATE TABLE $TABLE_PLAYLIST_ENTRY_CATEGORIES (
+                $COLUMN_PLAYLIST_ENTRY_ID INTEGER,
+                $COLUMN_CATEGORY_ID INTEGER,
+                FOREIGN KEY ($COLUMN_PLAYLIST_ENTRY_ID) REFERENCES $TABLE_PLAYLIST_ENTRIES($COLUMN_ID),
+                FOREIGN KEY ($COLUMN_CATEGORY_ID) REFERENCES $TABLE_CATEGORIES($COLUMN_ID),
+                PRIMARY KEY ($COLUMN_PLAYLIST_ENTRY_ID, $COLUMN_CATEGORY_ID)
+            )
+            """.trimIndent()
+        db.execSQL(createPlaylistEntryCategoryJunctionTable)
     }
 
     override fun onUpgrade(
@@ -129,6 +178,31 @@ class DBHelper(
         }
 
         return false
+    }
+
+    fun getAllCategories(): List<Category> {
+        val ret = arrayListOf<Category>()
+
+        val query = """
+            SELECT 
+                $COLUMN_ID,
+                $COLUMN_CATEGORY_NAME
+            FROM 
+                $TABLE_CATEGORIES
+            ORDER BY 
+                $COLUMN_CATEGORY_NAME ASC
+        """.trimIndent()
+
+        val db = this.readableDatabase
+        val cursor = db.rawQuery(query, null)
+
+        while (cursor.moveToNext()) {
+            ret.add(Category(CategoryID(cursor.getInt(0)), cursor.getString(1)))
+        }
+        cursor.close()
+        db.close()
+
+        return ret.toList()
     }
 
     fun getCategoriesForSong(songID: SongID): List<CategoryForSong> {
@@ -161,7 +235,12 @@ class DBHelper(
         return ret.toList()
     }
 
-    private fun enableCategoryForSong(db:SQLiteDatabase, songID: SongID, categoryID: CategoryID, enable: Boolean) {
+    private fun enableCategoryForSong(
+        db: SQLiteDatabase,
+        songID: SongID,
+        categoryID: CategoryID,
+        enable: Boolean,
+    ) {
         if (enable) {
             val values = ContentValues()
             values.put(COLUMN_SONG_ID, songID.value)
@@ -185,7 +264,7 @@ class DBHelper(
         db.close()
     }
 
-    private fun addCategory(db:SQLiteDatabase, id: CategoryID?, catName: String) {
+    private fun addCategory(db: SQLiteDatabase, id: CategoryID?, catName: String) {
         val values = ContentValues()
 
         // If there's an ID given, then use it
@@ -288,18 +367,6 @@ class DBHelper(
         if (cursor.moveToNext()) {
             return fixupTrackLoudness(cursor.getFloatOrNull(0))
         }
-        return null
-    }
-
-    private fun getIDForFilename(db: SQLiteDatabase, filename: String): SongID? {
-        val query = "SELECT $COLUMN_ID from $TABLE_SONGS WHERE $COLUMN_SONG_FILENAME = ?"
-
-        db.rawQuery(query, arrayOf(filename)).use { // .use requires API 16
-            if (it.moveToFirst()) {
-                return SongID(it.getInt(0))
-            }
-        }
-
         return null
     }
 
@@ -658,6 +725,15 @@ class DBHelper(
         // Kill the song/category junction table
         db.execSQL("DROP TABLE IF EXISTS $TABLE_SONG_CATEGORIES")
 
+        // Kill the playlists table
+        db.execSQL("DROP TABLE IF EXISTS $TABLE_PLAYLISTS")
+
+        // Kill the playlist entries table
+        db.execSQL("DROP TABLE IF EXISTS $TABLE_PLAYLIST_ENTRIES")
+
+        // Kill the playlist entry/category junction table
+        db.execSQL("DROP TABLE IF EXISTS $TABLE_PLAYLIST_ENTRY_CATEGORIES")
+
         this.onCreate(db)
     }
 
@@ -682,7 +758,8 @@ class DBHelper(
         val cursor = db.rawQuery(query, null)
 
         while (cursor.moveToNext()) {
-            val junction = SongCategoryJunction(SongID(cursor.getInt(0)), CategoryID(cursor.getInt(1)))
+            val junction =
+                SongCategoryJunction(SongID(cursor.getInt(0)), CategoryID(cursor.getInt(1)))
             mutableList.add(junction)
         }
         cursor.close()
@@ -893,15 +970,15 @@ class DBHelper(
     }
 
     fun getSmartDeleteList(): MutableList<SongID> {
-        var dupesList = getSongs(SongFilter.DUPES)
-        var deleteList = arrayListOf<SongID>()
+        val dupesList = getSongs(SongFilter.DUPES)
+        val deleteList = arrayListOf<SongID>()
 
         fun isDupe(i: Int, j: Int): Boolean {
-            var iTitle = getTitleForSongID(dupesList[i])
-            var jTitle = getTitleForSongID(dupesList[j])
+            val iTitle = getTitleForSongID(dupesList[i])
+            val jTitle = getTitleForSongID(dupesList[j])
             if (iTitle != jTitle) return false
-            var iArtist = getArtistForSongID(dupesList[i])
-            var jArtist = getArtistForSongID(dupesList[j])
+            val iArtist = getArtistForSongID(dupesList[i])
+            val jArtist = getArtistForSongID(dupesList[j])
             if (iArtist != jArtist) return false
             return true
         }
@@ -912,7 +989,7 @@ class DBHelper(
             // See if any of these are active
             var activeIndex: Int? = null
             for (c in 0 until count) {
-                var status = getStatusForSongID(dupesList[i + c])
+                val status = getStatusForSongID(dupesList[i + c])
 
                 if (status == Status.ACTIVE) {
                     activeIndex = c
@@ -925,9 +1002,9 @@ class DBHelper(
             Log.d("LIZARD", "      keep $activeIndex")
             for (c in 0 until count) {
                 if (c == activeIndex) continue;
-                var deleteSongID = dupesList[i + c]
-                var deleteSongTitle = getTitleForSongID(deleteSongID)
-                var deleteSongStatus = getStatusForSongID(deleteSongID)
+                val deleteSongID = dupesList[i + c]
+                val deleteSongTitle = getTitleForSongID(deleteSongID)
+                val deleteSongStatus = getStatusForSongID(deleteSongID)
                 Log.d("LIZARD", "   delete! $deleteSongID $deleteSongStatus $deleteSongTitle")
                 deleteList.add(deleteSongID)
             }
@@ -960,6 +1037,70 @@ class DBHelper(
         return nFailed
     }
 
+    fun getAllPlaylists(): List<Playlist> {
+        val list = mutableListOf<Playlist>()
+
+        val query =
+            "SELECT $COLUMN_ID, $COLUMN_PLAYLIST_NAME from $TABLE_PLAYLISTS ORDER BY $COLUMN_PLAYLIST_NAME ASC"
+        val db = this.readableDatabase
+        val cursor = db.rawQuery(query, null)
+
+        while (cursor.moveToNext()) {
+            list.add(Playlist(PlaylistID(cursor.getInt(0)), cursor.getString(1)))
+        }
+
+        cursor.close()
+        return list.toList()
+    }
+
+    fun getPlaylistByID(id: PlaylistID): Playlist? {
+        val db = this.readableDatabase
+        val query =
+            "SELECT $COLUMN_ID, $COLUMN_PLAYLIST_NAME from $TABLE_PLAYLISTS WHERE $COLUMN_ID=?"
+
+        db.rawQuery(query, arrayOf(id.value.toString())).use { // .use requires API 16
+            if (it.moveToFirst()) {
+                return Playlist(PlaylistID(it.getInt(0)), it.getString(1))
+            }
+        }
+
+        return null
+    }
+
+    private fun getCategoriesForEntry(
+        db: SQLiteDatabase,
+        entryID: PlaylistEntryID,
+    ): List<CategoryID> {
+        val query =
+            "SELECT $COLUMN_PLAYLIST_ENTRY_ID, $COLUMN_CATEGORY_ID from $TABLE_PLAYLIST_ENTRY_CATEGORIES WHERE $COLUMN_PLAYLIST_ENTRY_ID=?"
+
+        Log.d("LIZARD", "^^^^^^^^^^^^^^^^^^^^ Getting cats for entry $entryID")
+
+        val mutList = mutableListOf<CategoryID>()
+        val cursor = db.rawQuery(query, arrayOf(entryID.value.toString()))
+        while (cursor.moveToNext()) {
+            mutList.add(CategoryID(cursor.getInt(1)))
+        }
+
+        return mutList.toList()
+    }
+
+    fun getEntriesForPlaylist(playlistID: PlaylistID): MutableList<PlaylistEntry> {
+        val db = this.readableDatabase
+        val query =
+            "SELECT $COLUMN_ID, $COLUMN_PLAYLIST_ENTRIES_TYPE from $TABLE_PLAYLIST_ENTRIES WHERE $COLUMN_PLAYLIST_ID=?"
+
+        val mutableList = mutableListOf<PlaylistEntry>()
+        val cursor = db.rawQuery(query, arrayOf(playlistID.value.toString()))
+        while (cursor.moveToNext()) {
+            val entryID = PlaylistEntryID(cursor.getInt(0))
+            val entryType = PlaylistEntryType.fromInt(cursor.getInt(1))
+            mutableList.add(PlaylistEntry(entryType, getCategoriesForEntry(db, entryID)))
+        }
+
+        return mutableList
+    }
+
 //    fun awesome() {
 //        val values = ContentValues()
 //        values.put(COLUMN_SONG_STATUS, Status.TODO.value)
@@ -968,4 +1109,213 @@ class DBHelper(
 //        db.update(TABLE_SONGS, values, "$COLUMN_SONG_STATUS = ?", arrayOf(Status.ACTIVE.value.toString()));
 //        db.close()
 //    }
+
+    fun makePlaylistWithCategories(playlistName: String, cats: Set<CategoryID>) {
+        val db = this.writableDatabase
+
+        // temp debug -- nuke all the things
+//        db.delete(TABLE_PLAYLISTS, "", arrayOf<String>())
+//        db.delete(TABLE_PLAYLIST_ENTRIES, "", arrayOf<String>())
+//        db.delete(TABLE_PLAYLIST_ENTRY_CATEGORIES, "", arrayOf<String>())
+
+        // make a playlist, get the ID
+        var values = ContentValues()
+        values.put(COLUMN_PLAYLIST_NAME, playlistName)
+        val playlistID = db.insertWithOnConflict(
+            TABLE_PLAYLISTS, null, values, SQLiteDatabase.CONFLICT_IGNORE
+        )
+
+        Log.i("LIZARD", "GOt playlist id $playlistID")
+
+        // add an entry, link it with the playlist
+        values = ContentValues()
+        values.put(COLUMN_PLAYLIST_ENTRIES_TYPE, PlaylistEntryType.INCLUDED_CATEGORIES.ordinal)
+        values.put(COLUMN_PLAYLIST_ID, playlistID)
+        val entryID = db.insertWithOnConflict(
+            TABLE_PLAYLIST_ENTRIES, null, values, SQLiteDatabase.CONFLICT_IGNORE
+        )
+
+        Log.i("LIZARD", "GOt entryID id $entryID")
+
+        // add 1-N entries to the junction table, link it with the entry
+        for (cat in cats) {
+            values = ContentValues()
+            values.put(COLUMN_PLAYLIST_ENTRY_ID, entryID)
+            values.put(COLUMN_CATEGORY_ID, cat.value)
+            db.insertWithOnConflict(
+                TABLE_PLAYLIST_ENTRY_CATEGORIES, null, values, SQLiteDatabase.CONFLICT_IGNORE
+            )
+        }
+    }
+
+    fun deletePlaylist(playlistID: PlaylistID) {
+        val db = this.writableDatabase
+
+        // Nuke everything in the playlist
+        deletePlaylistContentsButNotPlaylist(db, playlistID)
+
+        // Now delete the playlist itself
+        db.delete(
+            TABLE_PLAYLISTS, "$COLUMN_ID=?", arrayOf<String>(playlistID.value.toString())
+        )
+    }
+
+    private fun deletePlaylistCategoryEntries(db: SQLiteDatabase, entryID: PlaylistEntryID) {
+        // Delete all the categories for this playlist
+        db.delete(
+            TABLE_PLAYLIST_ENTRY_CATEGORIES,
+            "$COLUMN_PLAYLIST_ENTRY_ID=?",
+            arrayOf<String>(entryID.value.toString())
+        )
+    }
+
+    fun nukeAllPlaylists() {
+        val db = this.writableDatabase
+
+        // Kill the playlists table
+        db.execSQL("DELETE FROM $TABLE_PLAYLISTS")
+
+        // Kill the playlist entries table
+        db.execSQL("DELETE FROM $TABLE_PLAYLIST_ENTRIES")
+
+        // Kill the playlist entry/category junction table
+        db.execSQL("DELETE FROM $TABLE_PLAYLIST_ENTRY_CATEGORIES")
+    }
+
+    private fun deletePlaylistContentsButNotPlaylist(db: SQLiteDatabase, playlistID: PlaylistID) {
+        Log.d("LIZARD", "deletePlaylistContentsButNotPlaylist!!!")
+
+        // Find all the entries for this playlist
+        val query =
+            "SELECT $COLUMN_ID, $COLUMN_PLAYLIST_ENTRIES_TYPE from $TABLE_PLAYLIST_ENTRIES WHERE $COLUMN_ID = ${playlistID.value}"
+        val cursor = db.rawQuery(query, null)
+        while (cursor.moveToNext()) {
+
+            val entryID = cursor.getInt(0)
+            val type = PlaylistEntryType.fromInt(cursor.getInt(1))
+            Log.d("LIZARD", "  entry $entryID")
+
+            when (type) {
+
+                PlaylistEntryType.INCLUDED_CATEGORIES -> deletePlaylistCategoryEntries(
+                    db, PlaylistEntryID(entryID)
+                )
+
+                PlaylistEntryType.EXCLUDED_CATEGORIES -> deletePlaylistCategoryEntries(
+                    db, PlaylistEntryID(entryID)
+                )
+
+                else -> {}
+            }
+        }
+        cursor.close()
+
+        // Then delete the entries for the playlist
+        db.delete(
+            TABLE_PLAYLIST_ENTRIES,
+            "$COLUMN_PLAYLIST_ID=?",
+            arrayOf<String>(playlistID.value.toString())
+        )
+    }
+
+    private fun updatePlaylistWithEntries(
+        db: SQLiteDatabase,
+        playlistID: PlaylistID,
+        entries: List<PlaylistEntry>,
+    ) {
+
+        // First nuke everything in the playlist (but not the playlist itself)
+        deletePlaylistContentsButNotPlaylist(db, playlistID)
+
+        // Loop through and insert the entries
+        for (entry in entries) {
+
+            // add an entry, link it with the playlist
+            var values = ContentValues()
+            values.put(COLUMN_PLAYLIST_ENTRIES_TYPE, entry.type.ordinal)
+            values.put(COLUMN_PLAYLIST_ID, playlistID.value)
+            val entryID = db.insertWithOnConflict(
+                TABLE_PLAYLIST_ENTRIES, null, values, SQLiteDatabase.CONFLICT_IGNORE
+            )
+
+            // For categories, insert all of those
+            if (entry.type == PlaylistEntryType.INCLUDED_CATEGORIES || entry.type == PlaylistEntryType.EXCLUDED_CATEGORIES) {
+
+                Log.d("LIZARD", "   entry type ${entry.type} with ${entry.catList.size} cats")
+
+                for (cat in entry.catList) {
+                    values = ContentValues()
+
+                    Log.d("LIZARD", "      adding cat $entryID ${cat.value}")
+
+                    values.put(COLUMN_PLAYLIST_ENTRY_ID, entryID)
+                    values.put(COLUMN_CATEGORY_ID, cat.value)
+                    db.insertWithOnConflict(
+                        TABLE_PLAYLIST_ENTRY_CATEGORIES,
+                        null,
+                        values,
+                        SQLiteDatabase.CONFLICT_IGNORE
+                    )
+                }
+
+
+            }
+        }
+
+//        // add an entry, link it with the playlist
+//        values = ContentValues()
+//        values.put(COLUMN_PLAYLIST_ENTRIES_TYPE, PlaylistEntryType.INCLUDED_CATEGORIES.ordinal)
+//        values.put(COLUMN_PLAYLIST_ID, playlistID)
+//        val entryID = db.insertWithOnConflict(
+//            TABLE_PLAYLIST_ENTRIES, null, values, SQLiteDatabase.CONFLICT_IGNORE
+//        )
+
+//        Log.i("LIZARD", "GOt entryID id $entryID")
+//
+//        // add 1-N entries to the junction table, link it with the entry
+//        for (cat in cats) {
+//            values = ContentValues()
+//            values.put(COLUMN_PLAYLIST_ENTRY_ID, entryID)
+//            values.put(COLUMN_CATEGORY_ID, cat.value)
+//            db.insertWithOnConflict(
+//                TABLE_PLAYLIST_ENTRY_CATEGORIES, null, values, SQLiteDatabase.CONFLICT_IGNORE
+//            )
+//        }
+    }
+
+    fun updatePlaylistWithEntries(
+        playlistID: PlaylistID,
+        name: String,
+        entries: List<PlaylistEntry>,
+    ) {
+        val db = writableDatabase
+
+        // Update the playlist name
+        val values = ContentValues()
+        values.put(COLUMN_PLAYLIST_NAME, name)
+        db.update(TABLE_PLAYLISTS, values, "$COLUMN_ID = ?", arrayOf(playlistID.value.toString()));
+
+        // Call the other function to do the rest of the work
+        updatePlaylistWithEntries(db, playlistID, entries)
+
+        db.close()
+    }
+
+    fun makePlaylistWithEntries(playlistName: String, entries: List<PlaylistEntry>) {
+        val db = writableDatabase
+
+        Log.d("LIZARD", "make playlist with name $playlistName and ${entries.size} entries")
+
+        // make a playlist, get the ID
+        val values = ContentValues()
+        values.put(COLUMN_PLAYLIST_NAME, playlistName)
+        val playlistID = db.insertWithOnConflict(
+            TABLE_PLAYLISTS, null, values, SQLiteDatabase.CONFLICT_IGNORE
+        )
+
+        Log.d("LIZARD", "Made playlist!! new ID = $playlistID")
+
+        // Call the other function to do the rest of the work
+        updatePlaylistWithEntries(db, PlaylistID(playlistID.toInt()), entries)
+    }
 }

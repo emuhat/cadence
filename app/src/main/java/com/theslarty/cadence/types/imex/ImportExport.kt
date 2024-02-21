@@ -1,5 +1,6 @@
 package com.theslarty.cadence.types.imex
 
+import com.theslarty.cadence.types.category.Category
 import kotlinx.serialization.Serializable
 
 @Serializable

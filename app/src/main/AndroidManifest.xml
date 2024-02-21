@@ -36,6 +36,12 @@
             android:name=".ui.session_editor.SessionEditActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.session_editor.PlaylistEditActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.session_editor.PlaylistEntryCategoryActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.MainActivity"
             android:exported="true"
             android:label="@string/app_name">

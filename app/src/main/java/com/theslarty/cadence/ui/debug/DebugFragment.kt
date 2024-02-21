@@ -109,7 +109,7 @@ class HomeFragment : Fragment() {
 
         val textView2: TextView = binding.textHome2
         val nukeButton: Button = binding.nukeButton
-        val awesomeButton: Button = binding.awesomeButton
+        val nukePlaylistsButton: Button = binding.nukePlaylistsButton
         val exportButton: Button = binding.exportButton
         val importButton: Button = binding.importButton
         val tapButton: Button = binding.tapButton
@@ -154,7 +154,23 @@ class HomeFragment : Fragment() {
         })
 
 
-        awesomeButton.setOnClickListener(View.OnClickListener {
+        nukePlaylistsButton.setOnClickListener(View.OnClickListener {
+
+            AlertDialog.Builder(getContext()).setTitle("About to Nuke Playlists")
+                .setMessage("Nuke Playlists?")
+                .setPositiveButton(
+                    "Nuke",
+                    DialogInterface.OnClickListener { dialog, which ->
+
+                        val toast = Toast.makeText(
+                            context,
+                            "NUKE PLAYLISTS.",
+                            Toast.LENGTH_SHORT
+                        ) // in Activity
+                        toast.show()
+                        DataManager.shared.db.nukeAllPlaylists()
+
+                    }).setNegativeButton("Cancel", null).show()
 //            DataManager.shared.db.awesome()
 
             // https://medium.com/@engineermuse/foreground-services-in-android-e131a863a33d

@@ -135,20 +135,7 @@
         xmlns:tools="http://schemas.android.com/tools"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="50dp"
         android:orientation="horizontal">
-
-        <Button
-            android:id="@+id/nuke_button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Nuke DB" />
-
-        <Button
-            android:id="@+id/awesome_button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Awesome" />
 
         <Button
             android:id="@+id/import_button"
@@ -161,6 +148,28 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Export" />
+
+    </LinearLayout>
+
+
+    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:tools="http://schemas.android.com/tools"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/nuke_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Nuke DB" />
+
+        <Button
+            android:id="@+id/nuke_playlists_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Nuke Playlists" />
 
     </LinearLayout>
 

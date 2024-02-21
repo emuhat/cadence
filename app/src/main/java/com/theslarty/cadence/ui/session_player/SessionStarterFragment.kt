@@ -31,7 +31,6 @@ class SessionStarterFragment() : Fragment() {
     }
 
     private lateinit var _adapter: SessionListAdapter
-    private var _songFilter = SongFilter.ALL
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -169,7 +168,7 @@ class SessionStarterFragment() : Fragment() {
             x: Int,
             y: Int,
         ): Boolean {
-            return true
+            return false
         }
 
         override fun onGetItemDraggableRange(

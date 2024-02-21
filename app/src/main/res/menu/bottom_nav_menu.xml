@@ -7,6 +7,11 @@
         android:title="Session" />
 
     <item
+        android:id="@+id/navigation_playlists"
+        android:icon="@drawable/ic_home_black_24dp"
+        android:title="Playlists" />
+
+    <item
         android:id="@+id/navigation_songs"
         android:icon="@drawable/ic_songs_black_24dp"
         android:title="Songs" />
