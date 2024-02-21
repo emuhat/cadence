@@ -180,7 +180,6 @@ class PageAdapter(ctxt: Context?, mgr: FragmentManager?) : FragmentPagerAdapter(
                 SongsFragment.Thinger("Active", SongFilter.ACTIVE),
                 SongsFragment.Thinger("Dupes", SongFilter.DUPES),
                 SongsFragment.Thinger("Ignored", SongFilter.IGNORED),
-                SongsFragment.Thinger("Marked", SongFilter.MARKED),
                 SongsFragment.Thinger("All", SongFilter.ALL)
             )
         }

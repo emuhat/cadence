@@ -220,12 +220,10 @@ class DBHelper(
 
         val query = when (songFilter) {
             SongFilter.ALL -> getBasicSongSelectQuery("order by title COLLATE NOCASE asc")
-            SongFilter.MARKED -> getBasicSongSelectQuery("where title not like '%150%' order by title COLLATE NOCASE asc")
             SongFilter.TODO -> getBasicSongSelectQuery("where status = ${Status.TODO.value} order by title COLLATE NOCASE asc")
             SongFilter.ACTIVE -> getBasicSongSelectQuery("where status = ${Status.ACTIVE.value} order by title COLLATE NOCASE asc")
             SongFilter.IGNORED -> getBasicSongSelectQuery("where status = ${Status.IGNORED.value} order by title COLLATE NOCASE asc")
             SongFilter.DUPES -> getDuplicateSongsQuery(" order by title COLLATE NOCASE asc, status desc")
-            SongFilter.NEW_DUPES -> getDuplicateSongsQuery("where a.status = ${Status.TODO.value} order by title COLLATE NOCASE asc, status desc")
         }
 
         val db = this.readableDatabase
