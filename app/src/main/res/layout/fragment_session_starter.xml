@@ -6,19 +6,13 @@
     android:orientation="vertical"
     tools:context=".ui.song_editor.SongEditMegaEditFragment">
 
-    <ScrollView
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/recycler_view"
+        style="@style/myRecyclerViewStyle"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_weight="1.0"
-        android:fillViewport="false">
+        android:layout_height="fill_parent"
+        android:layout_weight="1.0"/>
 
-        <LinearLayout
-            android:id="@+id/info_categories_layout"
-            android:layout_width="fill_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical" />
-
-    </ScrollView>
 
     <LinearLayout
         android:layout_width="fill_parent"
