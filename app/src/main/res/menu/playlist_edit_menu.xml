@@ -10,7 +10,6 @@
 
     <item
         android:id="@+id/delete"
-        android:icon="@drawable/ic_songs_black_24dp"
         android:orderInCategory="999"
         android:title="Delete Playlist..."
         app:showAsAction="never" />

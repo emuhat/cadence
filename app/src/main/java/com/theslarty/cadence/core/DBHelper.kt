@@ -17,12 +17,15 @@ import com.theslarty.cadence.types.category.Playlist
 import com.theslarty.cadence.types.id.CategoryID
 import com.theslarty.cadence.types.id.PlaylistEntryID
 import com.theslarty.cadence.types.id.PlaylistID
+import com.theslarty.cadence.types.id.SessionID
 import com.theslarty.cadence.types.id.SongID
 import com.theslarty.cadence.types.imex.ImportExport
 import com.theslarty.cadence.types.imex.SongCategoryJunction
 import com.theslarty.cadence.types.imex.SongData
 import com.theslarty.cadence.types.playlist.PlaylistEntry
 import com.theslarty.cadence.types.playlist.PlaylistEntryType
+import com.theslarty.cadence.types.session.SessionData
+import com.theslarty.cadence.types.session.SessionNameAndID
 import com.theslarty.cadence.types.song.SongBPM
 import com.theslarty.cadence.types.song.SongDisplayInfo
 import com.theslarty.cadence.types.song.SongFilter
@@ -91,6 +94,14 @@ class DBHelper(
         // Playlist ID groups
         val TABLE_PLAYLIST_ENTRY_CATEGORIES = "playlist_entry_categories"
 
+        // Sessions
+        val TABLE_SESSIONS = "sessions"
+        val COLUMN_SESSION_NAME = "name"
+        val COLUMN_VOLUME = "volume"
+        val COLUMN_ENABLE_MEDIA_CONTROLS = "enable_media_controls"
+        val COLUMN_PLAY_LOGGING = "enable_play_logging"
+        val COLUMN_SESSION_BPM = "bpm"
+
         val BPM_LOCKED_SHIFT = 0
         val START_OFFSET_LOCKED_SHIFT = 1
         val END_OFFSET_LOCKED_SHIFT = 2
@@ -151,6 +162,20 @@ class DBHelper(
             )
             """.trimIndent()
         db.execSQL(createPlaylistEntryCategoryJunctionTable)
+
+        val createSessionsTable = """
+            CREATE TABLE $TABLE_SESSIONS (
+                $COLUMN_ID INTEGER PRIMARY KEY,
+                $COLUMN_SESSION_NAME TEXT,
+                $COLUMN_PLAYLIST_ID INTEGER,
+                $COLUMN_VOLUME INTEGER,
+                $COLUMN_ENABLE_MEDIA_CONTROLS INTEGER,
+                $COLUMN_PLAY_LOGGING INTEGER,
+                $COLUMN_SESSION_BPM REAL,
+                FOREIGN KEY ($COLUMN_PLAYLIST_ID) REFERENCES $TABLE_PLAYLISTS($COLUMN_ID)                
+            )
+            """.trimIndent()
+        db.execSQL(createSessionsTable)
     }
 
     override fun onUpgrade(
@@ -249,7 +274,6 @@ class DBHelper(
                 TABLE_SONG_CATEGORIES, null, values, SQLiteDatabase.CONFLICT_IGNORE
             )
         } else {
-            val db = this.writableDatabase
             db.delete(
                 TABLE_SONG_CATEGORIES,
                 "$COLUMN_SONG_ID=? and $COLUMN_CATEGORY_ID=?",
@@ -734,6 +758,9 @@ class DBHelper(
         // Kill the playlist entry/category junction table
         db.execSQL("DROP TABLE IF EXISTS $TABLE_PLAYLIST_ENTRY_CATEGORIES")
 
+        // Kill the sessions table
+        db.execSQL("DROP TABLE IF EXISTS $TABLE_SESSIONS")
+
         this.onCreate(db)
     }
 
@@ -1180,6 +1207,8 @@ class DBHelper(
 
         // Kill the playlist entry/category junction table
         db.execSQL("DELETE FROM $TABLE_PLAYLIST_ENTRY_CATEGORIES")
+
+        db.execSQL("DELETE FROM $TABLE_SESSIONS")
     }
 
     private fun deletePlaylistContentsButNotPlaylist(db: SQLiteDatabase, playlistID: PlaylistID) {
@@ -1317,5 +1346,107 @@ class DBHelper(
 
         // Call the other function to do the rest of the work
         updatePlaylistWithEntries(db, PlaylistID(playlistID.toInt()), entries)
+    }
+
+    private fun makeContentValuesForSessionData(sessionData: SessionData): ContentValues {
+        val values = ContentValues()
+        values.put(COLUMN_PLAYLIST_ID, sessionData.playlistID.value)
+        values.put(COLUMN_SESSION_NAME, sessionData.sessionName)
+        values.put(COLUMN_VOLUME, sessionData.startingVolume)
+        values.put(COLUMN_ENABLE_MEDIA_CONTROLS, sessionData.enableSysControls)
+        values.put(COLUMN_PLAY_LOGGING, sessionData.enablePlayLogging)
+
+        if (sessionData.initialBPM != null) {
+            values.put(COLUMN_SESSION_BPM, sessionData.initialBPM)
+        } else {
+            values.putNull(COLUMN_SESSION_BPM)
+        }
+        return values
+    }
+
+    fun makeSession(sessionData: SessionData) {
+        val db = writableDatabase
+        val values = makeContentValuesForSessionData(sessionData)
+
+        db.insertWithOnConflict(
+            TABLE_SESSIONS, null, values, SQLiteDatabase.CONFLICT_IGNORE
+        )
+    }
+
+    fun updateSession(sessionID: SessionID, sessionData: SessionData) {
+        val values = makeContentValuesForSessionData(sessionData)
+        val db = this.writableDatabase
+        db.update(TABLE_SESSIONS, values, "_id = ?", arrayOf(sessionID.value.toString()));
+        db.close()
+    }
+
+    fun deleteSessionWithID(sessionID: SessionID) {
+        val db = this.writableDatabase
+        db.delete(
+            TABLE_SESSIONS, "$COLUMN_ID=?", arrayOf<String>(sessionID.value.toString())
+        )
+    }
+
+    fun getSessionList(): MutableList<SessionNameAndID> {
+        val query = """
+            SELECT 
+                $COLUMN_ID,
+                $COLUMN_SESSION_NAME
+            FROM 
+                $TABLE_SESSIONS
+            ORDER BY 
+                $COLUMN_SESSION_NAME ASC
+        """.trimIndent()
+
+        val db = this.readableDatabase
+        val mutList = mutableListOf<SessionNameAndID>()
+        val cursor = db.rawQuery(query, null)
+
+        while (cursor.moveToNext()) {
+            mutList.add(SessionNameAndID(SessionID(cursor.getInt(0)), cursor.getString(1)))
+        }
+        cursor.close()
+        db.close()
+        return mutList
+    }
+
+    fun getSessionDataForSessionID(sessionID: SessionID): SessionData? {
+        val query = """
+            SELECT 
+                $COLUMN_SESSION_NAME,
+                $COLUMN_PLAYLIST_ID,
+                $COLUMN_VOLUME,
+                $COLUMN_SESSION_BPM,
+                $COLUMN_ENABLE_MEDIA_CONTROLS,
+                $COLUMN_PLAY_LOGGING
+            FROM 
+                $TABLE_SESSIONS
+            WHERE
+                $COLUMN_ID = ? 
+            ORDER BY 
+                $COLUMN_SESSION_NAME ASC
+        """.trimIndent()
+
+        val db = this.readableDatabase
+        val cursor = db.rawQuery(query, arrayOf(sessionID.value.toString()))
+
+        if (!cursor.moveToNext()) {
+            cursor.close()
+            db.close()
+            return null
+        }
+
+        val sessionData = SessionData(
+            cursor.getString(0),
+            PlaylistID(cursor.getInt(1)),
+            cursor.getInt(2),
+            cursor.getFloatOrNull(3),
+            if (cursor.getInt(4) == 0) false else true,
+            if (cursor.getInt(5) == 0) false else true
+        )
+
+        cursor.close()
+        db.close()
+        return sessionData
     }
 }

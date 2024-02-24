@@ -1,35 +1,30 @@
 package com.theslarty.cadence.ui.session_player
 
-import android.app.AlertDialog
+import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
-import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentTransaction
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.h6ah4i.android.widget.advrecyclerview.draggable.DraggableItemAdapter
 import com.h6ah4i.android.widget.advrecyclerview.draggable.ItemDraggableRange
 import com.h6ah4i.android.widget.advrecyclerview.draggable.RecyclerViewDragDropManager
 import com.h6ah4i.android.widget.advrecyclerview.utils.AbstractDraggableItemViewHolder
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
-import com.theslarty.cadence.types.id.SongID
-import com.theslarty.cadence.types.song.SongFilter
+import com.theslarty.cadence.types.id.SessionID
+import com.theslarty.cadence.types.session.SessionNameAndID
 import com.theslarty.cadence.ui.session_editor.SessionEditActivity
 
-class SessionStarterFragment() : Fragment() {
-
-    companion object {
-        val DEFAULT_LOG_STATE = false
-    }
-
+class SessionChooserFragment() : Fragment() {
     private lateinit var _adapter: SessionListAdapter
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -43,19 +38,9 @@ class SessionStarterFragment() : Fragment() {
         super.onCreateView(inflater, container, savedInstanceState)
         val view = inflater.inflate(R.layout.fragment_session_starter, container, false)
 
-        // On session start... replace this fragment with a player fragment
-        view.findViewById<Button>(R.id.start_session_button)
-            .setOnClickListener(View.OnClickListener {
-                maybeStartSession()
-            })
-
-        view.findViewById<Button>(R.id.add_session_button).setOnClickListener(View.OnClickListener {
-            val myIntent = Intent(activity, SessionEditActivity::class.java)
-//                myIntent.putExtra("songid", _testCases.from!!.value)
-//                context.startActivityForResult(myIntent, 0)
-            context?.startActivity(myIntent)
+        view.findViewById<FloatingActionButton>(R.id.add_fab).setOnClickListener({
+            createOrEditSession(null)
         })
-
 
         val recyclerView: RecyclerView = view.findViewById(R.id.recycler_view)
 
@@ -69,10 +54,7 @@ class SessionStarterFragment() : Fragment() {
 
         _adapter = SessionListAdapter()
         _adapter.setOnClickListener {
-//            val myIntent = Intent(activity, SongEditActivity::class.java)
-//            myIntent.putExtra("songid", it.value) //Optional parameters
-//            context!!.startActivityForResult(myIntent, 0)
-            maybeStartSession()
+            createOrEditSession(it)
         }
 
         recyclerView.adapter = dragMgr.createWrappedAdapter(_adapter)
@@ -81,20 +63,30 @@ class SessionStarterFragment() : Fragment() {
         return view
     }
 
-    private fun maybeStartSession() {
-        val checkBoxView = View.inflate(context, R.layout.alert_start_session_layout, null)
-        val checkBox = checkBoxView.findViewById<View>(R.id.checkbox) as CheckBox
-        checkBox.isChecked = DEFAULT_LOG_STATE
-        checkBox.text = "Log play history"
+    private fun createOrEditSession(editID: SessionID?) {
+        if (!DataManager.shared.db.getAllPlaylists().isEmpty()) {
+            val myIntent = Intent(activity, SessionEditActivity::class.java)
+            if (editID != null) {
+                myIntent.putExtra(SessionEditActivity.SESSION_ID, editID.value)
+            }
+            startActivityForResult(myIntent, 0)
+        } else {
+            Toast.makeText(activity, "Need some playlists!!", Toast.LENGTH_SHORT).show()
+        }
+    }
 
-        val builder = AlertDialog.Builder(context)
-        builder.setTitle("Start Session")
-        builder.setMessage("Start My Cool Session?").setView(checkBoxView).setCancelable(true)
-            .setPositiveButton("Start") { dialog, id ->
-                startSession()
-            }.setNegativeButton(
-                "Cancel"
-            ) { dialog, id -> dialog.cancel() }.show()
+    private fun refresh() {
+        _adapter.getSome()
+        _adapter.notifyDataSetChanged()
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+
+        if (resultCode == Activity.RESULT_OK) {
+            startSession()
+        }
+        refresh()
     }
 
     private fun startSession() {
@@ -117,20 +109,24 @@ class SessionStarterFragment() : Fragment() {
 
     internal class SessionListAdapter() : RecyclerView.Adapter<SessionViewHolder>(),
         DraggableItemAdapter<SessionViewHolder> {
-        var _items: MutableList<SongID>
-        private var _onClickListener: ((SongID) -> Unit)? = null
+        var _items: MutableList<SessionNameAndID>
+        private var _onClickListener: ((SessionID) -> Unit)? = null
 
-        fun setOnClickListener(onClickListener: (SongID) -> Unit) {
+        fun setOnClickListener(onClickListener: (SessionID) -> Unit) {
             _onClickListener = onClickListener
         }
 
         init {
             setHasStableIds(true) // this is required for D&D feature.
-            _items = DataManager.shared.db.getSongs(SongFilter.ACTIVE)
+            _items = DataManager.shared.db.getSessionList()
+        }
+
+        fun getSome() {
+            _items = DataManager.shared.db.getSessionList()
         }
 
         override fun getItemId(position: Int): Long {
-            return _items[position].value.toLong() // need to return stable (= not change even after reordered) value
+            return _items[position].id.value.toLong() // need to return stable (= not change even after reordered) value
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SessionViewHolder {
@@ -140,15 +136,13 @@ class SessionStarterFragment() : Fragment() {
         }
 
         override fun onBindViewHolder(holder: SessionViewHolder, position: Int) {
-            val db = DataManager.shared.db
-            val id = _items[position]
-            val info = db.getSongDisplayInfoForSongID(id)
-            holder.songName.text = info.title
-            holder.songArtist.text = info.artist
+            val item = _items[position]
+            holder.songName.text = item.name
+            holder.songArtist.text = "asdfadsf"
 
             holder.container.setOnClickListener(View.OnClickListener {
                 if (_onClickListener != null) {
-                    _onClickListener?.let { it(id) }
+                    _onClickListener?.let { it(item.id) }
                 }
             })
         }

@@ -9,7 +9,7 @@ import java.util.Random
 class CadencedMultiSongSession : SessionInterface {
 
     override val initialVolumeLevel = 100
-    override val initialCadence = Settings.defaultCadence
+    override val initialCadence = Settings.defaultBPM
 
     private var _numActiveSongs: Int
     private var _rand = Random()

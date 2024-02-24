@@ -41,7 +41,6 @@ class PlaylistEditActivity : AppCompatActivity() {
     }
 
     private lateinit var _playlistNameEdit: TextView
-    private var _catSet = mutableSetOf<CategoryID>()
     private var _playlistID: PlaylistID? = null
     private var _playlist: Playlist? = null
     private lateinit var _adapter: PlaylistEntryListAdapter
@@ -226,7 +225,7 @@ class PlaylistEditActivity : AppCompatActivity() {
     }
 
     private fun addDisplayEntryToEnd(entry: PlaylistEntry) {
-        val text = when(entry.type) {
+        val text = when (entry.type) {
             PlaylistEntryType.EVERYTHING -> "All Songs"
             PlaylistEntryType.INCLUDED_CATEGORIES -> "${entry.catList.size} Included Categories"
             PlaylistEntryType.EXCLUDED_CATEGORIES -> "${entry.catList.size} Excluded Categories"
@@ -278,18 +277,22 @@ class PlaylistEditActivity : AppCompatActivity() {
 
         Log.d("LIZARD", "**************** save::: -- $name")
         for (e in _displayEntries) {
-            Log.d("LIZARD", "    index:${e.index} type:${e.displayText} num:${e.entry.catList.size}")
+            Log.d(
+                "LIZARD", "    index:${e.index} type:${e.displayText} num:${e.entry.catList.size}"
+            )
         }
         Log.d("LIZARD", "****************")
 
         // we're editing, so we already have a playlist
         if (_playlistID != null) {
             db.updatePlaylistWithEntries(
-                _playlistID!!, _playlistNameEdit.text.toString(), mutableEntryList.toList()
+                _playlistID!!, _playlistNameEdit.text.trim().toString(), mutableEntryList.toList()
             )
         } else {
             Log.d("LIZARD", "Making new playlist!!!")
-            db.makePlaylistWithEntries(_playlistNameEdit.text.toString(), mutableEntryList.toList())
+            db.makePlaylistWithEntries(
+                _playlistNameEdit.text.trim().toString(), mutableEntryList.toList()
+            )
         }
 
         finish()

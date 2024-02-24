@@ -59,7 +59,7 @@ class SessionPlayerFragment : Fragment() {
         if (player.session != null && player.curCadence != null) {
             binding.cadenceText.text = player.curCadence!!.roundToInt().toString()
         } else {
-            binding.cadenceText.text = Settings.defaultCadence.roundToInt().toString()
+            binding.cadenceText.text = Settings.defaultBPM.roundToInt().toString()
         }
 
         playPauseButton.setOnClickListener(View.OnClickListener {
@@ -111,7 +111,7 @@ class SessionPlayerFragment : Fragment() {
 
             // replace this fragment with the loading fragment again
             val ft: FragmentTransaction = requireFragmentManager().beginTransaction()
-            ft.replace(this.id, SessionStarterFragment())
+            ft.replace(this.id, SessionChooserFragment())
             ft.commit()
 
             true

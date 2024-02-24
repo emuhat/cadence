@@ -28,12 +28,11 @@ class SessionUIFragment() : Fragment() {
         val player = DataManager.shared.sessionPlayer
         ft.replace(
             R.id.fragment_container,
-            if (player.isCurrentlyPlayingSession()) SessionPlayerFragment() else SessionStarterFragment()
+            if (player.isCurrentlyPlayingSession()) SessionPlayerFragment() else SessionChooserFragment()
         )
         ft.commit()
 
         return view
     }
-
 }
 

@@ -83,7 +83,7 @@ class SessionHelpers {
                 return null
             }
 
-            val cadence = Settings.defaultCadence
+            val cadence = Settings.defaultBPM
             val startPlaySec = db.getEndOffsetForSongID(curSongID) - 5.0123f
 
             val curSongSpec =

@@ -57,7 +57,7 @@ class SongListFragment() : Fragment() {
         var context = this
         _adapter.setOnClickListener {
             val myIntent = Intent(activity, SongEditActivity::class.java)
-            myIntent.putExtra("songid", it.value) //Optional parameters
+            myIntent.putExtra("songid", it.value)
             context!!.startActivityForResult(myIntent, 0)
         }
 

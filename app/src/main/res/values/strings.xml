@@ -3,7 +3,7 @@
     <string name="title_debug">Debug</string>
     <string name="title_playlists">Playlists</string>
     <string name="title_songs">Songs</string>
-    <string name="title_session_player">Session</string>
+    <string name="title_session_player">Sessions</string>
     <string name="faicon_lock">\uf023</string>
     <string name="faicon_unlock">\uf09c</string>
     <string name="faicon_play">\uf04b</string>
