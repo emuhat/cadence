@@ -704,11 +704,14 @@ class DBHelper(
         return 0
     }
 
-    fun randomActiveSongList(startOffset: Int, numSongs: Int): Array<SongID> {
+    fun randomActiveSongList(catList: List<CategoryID>?, startOffset: Int, numSongs: Int): Array<SongID> {
         var mutList = mutableListOf<SongID>()
 
         val query =
             getBasicSongSelectQuery("where status = ${Status.ACTIVE.value} ORDER BY $COLUMN_ID LIMIT $numSongs OFFSET $startOffset")
+
+//        val query =
+//            getBasicSongSelectQuery(", $TABLE_CATEGORIES, $TABLE_SONG_CATEGORIES where $TABLE_SONGS.$COLUMN_ID=$TABLE_SONG_CATEGORIES.$COLUMN_SONG_ID AND $TABLE_CATEGORIES.$COLUMN_CATEGORY_ID=$TABLE_SONG_CATEGORIES.$COLUMN_CATEGORY_ID AND status = ${Status.ACTIVE.value} ORDER BY $COLUMN_ID LIMIT $numSongs OFFSET $startOffset")
 
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)

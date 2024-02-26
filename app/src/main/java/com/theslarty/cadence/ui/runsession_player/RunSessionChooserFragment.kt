@@ -88,17 +88,15 @@ class RunSessionChooserFragment() : Fragment() {
             if (data != null && data.hasExtra(RunSessionEditActivity.RUN_SESSION_ID)) {
                 val sessionID = data.getIntExtra(RunSessionEditActivity.RUN_SESSION_ID, -1)
                 assert(sessionID != -1)
-                startSession()
+                startSession(RunSessionID(sessionID))
             }
-
-            startSession()
         }
         refresh()
     }
 
-    private fun startSession() {
+    private fun startSession(runSessionID: RunSessionID) {
         val ft: FragmentTransaction = requireFragmentManager().beginTransaction()
-        ft.replace(this.id, RunSessionPlayerFragment())
+        ft.replace(this.id, RunSessionPlayerFragment.newInstance(runSessionID))
         ft.commit()
     }
 

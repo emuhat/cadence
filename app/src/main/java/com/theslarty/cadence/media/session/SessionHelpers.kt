@@ -2,6 +2,7 @@ package com.theslarty.cadence.media.session
 
 import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.types.Settings
+import com.theslarty.cadence.types.id.RunSessionID
 import com.theslarty.cadence.types.id.SongID
 import com.theslarty.cadence.types.song.ClickerSpec
 import com.theslarty.cadence.types.song.SongAndClickerSpec
@@ -66,8 +67,8 @@ class SessionHelpers {
             return SongAndClickerSpec(songSpec, clickerSpec)
         }
 
-        fun runModeSession(): SessionInterface? {
-            return CadencedRunSession()
+        fun runModeSession(runSessionID: RunSessionID): SessionInterface? {
+            return CadencedRunSession(runSessionID)
         }
 
         fun awesomeDemoSession(curSongID: SongID, nextSongID: SongID): SessionInterface? {
@@ -86,8 +87,7 @@ class SessionHelpers {
             val cadence = Settings.defaultBPM
             val startPlaySec = db.getEndOffsetForSongID(curSongID) - 5.0123f
 
-            val curSongSpec =
-                specWithOptions(curSongID, true, true, null, null, startPlaySec)
+            val curSongSpec = specWithOptions(curSongID, true, true, null, null, startPlaySec)
             val nextSongSpec = specWithOptions(nextSongID, true, true, null, null, null)
 
             return CadencedTransitionTestSession(curSongSpec, nextSongSpec, cadence)

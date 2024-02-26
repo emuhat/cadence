@@ -33,10 +33,17 @@ class RunSessionPlayerFragment : Fragment() {
         }
     }
 
+    private var _runSessionID: RunSessionID? = null
     private var _binding: FragmentSessionPlayerBinding? = null
     private val binding get() = _binding!!
-
     private var _mediaNotifications: SessionPlayer.Notifications? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        arguments?.let {
+            _runSessionID = RunSessionID(it.getInt(ARG_SESSION_ID))
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -151,9 +158,9 @@ class RunSessionPlayerFragment : Fragment() {
 
     private fun startMeUp() {
         val sessionPlayer = DataManager.shared.sessionPlayer
-        if (!sessionPlayer.isCurrentlyPlayingSession()) {
+        if (!sessionPlayer.isCurrentlyPlayingSession() && _runSessionID != null) {
             sessionPlayer.playSession(
-                SessionHelpers.runModeSession()
+                SessionHelpers.runModeSession(_runSessionID!!)
             )
         }
     }

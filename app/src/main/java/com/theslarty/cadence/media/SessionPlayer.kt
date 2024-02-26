@@ -5,6 +5,7 @@ import android.os.Handler
 import android.util.Log
 import com.theslarty.cadence.media.session.SessionInterface
 import com.theslarty.cadence.types.Settings
+import com.theslarty.cadence.types.id.RunSessionID
 import com.theslarty.cadence.types.id.SongID
 import com.theslarty.cadence.types.song.SongAndClicker
 import com.theslarty.cadence.types.song.SongAndClickerSpec
@@ -57,6 +58,9 @@ class SessionPlayer(ctx: Context) {
 
     val session: SessionInterface?
         get() = _session
+
+    val runSessionID: RunSessionID
+        get() = _session!!.runSessionID!!
 
     // (Should be) owned and accessed exclusively by the PLAY thread
     private var _mixer: Mixer? = null
