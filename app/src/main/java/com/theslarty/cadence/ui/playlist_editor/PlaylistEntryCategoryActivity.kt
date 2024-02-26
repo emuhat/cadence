@@ -1,4 +1,4 @@
-package com.theslarty.cadence.ui.session_editor
+package com.theslarty.cadence.ui.runsession_editor
 
 import android.content.Intent
 import android.os.Bundle

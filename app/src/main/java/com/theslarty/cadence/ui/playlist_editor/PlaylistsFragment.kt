@@ -1,4 +1,4 @@
-package com.theslarty.cadence.ui.session_player
+package com.theslarty.cadence.ui.runsession_player
 
 import android.content.Context
 import android.content.Intent
@@ -20,7 +20,7 @@ import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.types.category.Playlist
 import com.theslarty.cadence.types.id.PlaylistID
-import com.theslarty.cadence.ui.session_editor.PlaylistEditActivity
+import com.theslarty.cadence.ui.runsession_editor.PlaylistEditActivity
 
 class PlaylistsFragment() : Fragment() {
 

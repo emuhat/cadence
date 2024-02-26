@@ -1,4 +1,4 @@
-package com.theslarty.cadence.ui.session_player
+package com.theslarty.cadence.ui.runsession_player
 
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -13,14 +13,24 @@ import com.theslarty.cadence.databinding.FragmentSessionPlayerBinding
 import com.theslarty.cadence.media.SessionPlayer
 import com.theslarty.cadence.media.session.SessionHelpers
 import com.theslarty.cadence.types.Settings
+import com.theslarty.cadence.types.id.RunSessionID
 import com.theslarty.cadence.types.id.SongID
 import kotlin.math.roundToInt
 
 
-class SessionPlayerFragment : Fragment() {
+class RunSessionPlayerFragment : Fragment() {
 
     companion object {
         val VOLUME_INCREMENT = 5
+
+        private const val ARG_SESSION_ID = "sessionID"
+
+        @JvmStatic
+        fun newInstance(runSessionID: RunSessionID) = RunSessionPlayerFragment().apply {
+            arguments = Bundle().apply {
+                putInt(ARG_SESSION_ID, runSessionID.value)
+            }
+        }
     }
 
     private var _binding: FragmentSessionPlayerBinding? = null
@@ -63,18 +73,17 @@ class SessionPlayerFragment : Fragment() {
         }
 
         playPauseButton.setOnClickListener(View.OnClickListener {
-            val player = DataManager.shared.sessionPlayer
-
-            if (player.curState == SessionPlayer.State.PLAYING) {
-                player.stopPlaying()
-                return@OnClickListener
-            } else {
-                startMeUp()
-            }
+//            val player = DataManager.shared.sessionPlayer
+//
+//            if (player.curState == SessionPlayer.State.PLAYING) {
+//                player.stopPlaying()
+//                return@OnClickListener
+//            } else {
+//                startMeUp()
+//            }
         })
 
         binding.cadenceMinusOneButton.setOnClickListener(View.OnClickListener {
-            val player = DataManager.shared.sessionPlayer
             if (player.isCurrentlyPlayingSession() && player.curCadence != null) {
                 val newCadence = player.curCadence!!.minus(1.0f)
                 player.trySetCadence(newCadence)
@@ -83,7 +92,6 @@ class SessionPlayerFragment : Fragment() {
         })
 
         binding.cadencePlusOneButton.setOnClickListener(View.OnClickListener {
-            val player = DataManager.shared.sessionPlayer
             if (player.isCurrentlyPlayingSession() && player.curCadence != null) {
                 val newCadence = player.curCadence!!.plus(1.0f)
                 player.trySetCadence(newCadence)
@@ -111,7 +119,7 @@ class SessionPlayerFragment : Fragment() {
 
             // replace this fragment with the loading fragment again
             val ft: FragmentTransaction = requireFragmentManager().beginTransaction()
-            ft.replace(this.id, SessionChooserFragment())
+            ft.replace(this.id, RunSessionChooserFragment())
             ft.commit()
 
             true

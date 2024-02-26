@@ -1,4 +1,4 @@
-package com.theslarty.cadence.ui.session_player
+package com.theslarty.cadence.ui.runsession_player
 
 import android.app.Activity
 import android.content.Intent
@@ -20,11 +20,11 @@ import com.h6ah4i.android.widget.advrecyclerview.draggable.RecyclerViewDragDropM
 import com.h6ah4i.android.widget.advrecyclerview.utils.AbstractDraggableItemViewHolder
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
-import com.theslarty.cadence.types.id.SessionID
-import com.theslarty.cadence.types.session.SessionNameAndID
-import com.theslarty.cadence.ui.session_editor.SessionEditActivity
+import com.theslarty.cadence.types.id.RunSessionID
+import com.theslarty.cadence.types.session.RunSessionNameAndID
+import com.theslarty.cadence.ui.runsession_editor.RunSessionEditActivity
 
-class SessionChooserFragment() : Fragment() {
+class RunSessionChooserFragment() : Fragment() {
     private lateinit var _adapter: SessionListAdapter
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,11 +63,11 @@ class SessionChooserFragment() : Fragment() {
         return view
     }
 
-    private fun createOrEditSession(editID: SessionID?) {
+    private fun createOrEditSession(editID: RunSessionID?) {
         if (!DataManager.shared.db.getAllPlaylists().isEmpty()) {
-            val myIntent = Intent(activity, SessionEditActivity::class.java)
+            val myIntent = Intent(activity, RunSessionEditActivity::class.java)
             if (editID != null) {
-                myIntent.putExtra(SessionEditActivity.SESSION_ID, editID.value)
+                myIntent.putExtra(RunSessionEditActivity.SESSION_ID, editID.value)
             }
             startActivityForResult(myIntent, 0)
         } else {
@@ -84,6 +84,13 @@ class SessionChooserFragment() : Fragment() {
         super.onActivityResult(requestCode, resultCode, data)
 
         if (resultCode == Activity.RESULT_OK) {
+
+            if (data != null && data.hasExtra(RunSessionEditActivity.SESSION_ID)) {
+                val sessionID = data.getIntExtra(RunSessionEditActivity.SESSION_ID, -1)
+                assert(sessionID != -1)
+                startSession()
+            }
+
             startSession()
         }
         refresh()
@@ -91,7 +98,7 @@ class SessionChooserFragment() : Fragment() {
 
     private fun startSession() {
         val ft: FragmentTransaction = requireFragmentManager().beginTransaction()
-        ft.replace(this.id, SessionPlayerFragment())
+        ft.replace(this.id, RunSessionPlayerFragment())
         ft.commit()
     }
 
@@ -109,20 +116,20 @@ class SessionChooserFragment() : Fragment() {
 
     internal class SessionListAdapter() : RecyclerView.Adapter<SessionViewHolder>(),
         DraggableItemAdapter<SessionViewHolder> {
-        var _items: MutableList<SessionNameAndID>
-        private var _onClickListener: ((SessionID) -> Unit)? = null
+        var _items: MutableList<RunSessionNameAndID>
+        private var _onClickListener: ((RunSessionID) -> Unit)? = null
 
-        fun setOnClickListener(onClickListener: (SessionID) -> Unit) {
+        fun setOnClickListener(onClickListener: (RunSessionID) -> Unit) {
             _onClickListener = onClickListener
         }
 
         init {
             setHasStableIds(true) // this is required for D&D feature.
-            _items = DataManager.shared.db.getSessionList()
+            _items = DataManager.shared.db.getRunSessionList()
         }
 
         fun getSome() {
-            _items = DataManager.shared.db.getSessionList()
+            _items = DataManager.shared.db.getRunSessionList()
         }
 
         override fun getItemId(position: Int): Long {

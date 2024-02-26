@@ -7,13 +7,13 @@
 
     <fragment
         android:id="@+id/navigation_session_player"
-        android:name="com.theslarty.cadence.ui.session_player.SessionUIFragment"
+        android:name="com.theslarty.cadence.ui.runsession_player.RunSessionUIFragment"
         android:label="@string/title_session_player"
         tools:layout="@layout/fragment_session_ui" />
 
     <fragment
         android:id="@+id/navigation_playlists"
-        android:name="com.theslarty.cadence.ui.session_player.PlaylistsFragment"
+        android:name="com.theslarty.cadence.ui.runsession_player.PlaylistsFragment"
         android:label="@string/title_playlists"
         tools:layout="@layout/fragment_playlists" />
 

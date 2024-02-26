@@ -33,13 +33,13 @@
             android:name=".ui.song_editor.SongEditActivity"
             android:exported="false" />
         <activity
-            android:name=".ui.session_editor.SessionEditActivity"
+            android:name=".ui.runsession_editor.RunSessionEditActivity"
             android:exported="false" />
         <activity
-            android:name=".ui.session_editor.PlaylistEditActivity"
+            android:name=".ui.runsession_editor.PlaylistEditActivity"
             android:exported="false" />
         <activity
-            android:name=".ui.session_editor.PlaylistEntryCategoryActivity"
+            android:name=".ui.runsession_editor.PlaylistEntryCategoryActivity"
             android:exported="false" />
         <activity
             android:name=".ui.MainActivity"

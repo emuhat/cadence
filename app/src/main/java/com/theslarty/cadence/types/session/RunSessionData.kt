@@ -2,7 +2,7 @@ package com.theslarty.cadence.types.session
 
 import com.theslarty.cadence.types.id.PlaylistID
 
-class SessionData(
+class RunSessionData(
     val sessionName: String,
     val playlistID: PlaylistID,
     val startingVolume: Int,

@@ -1,4 +1,4 @@
-package com.theslarty.cadence.ui.session_player
+package com.theslarty.cadence.ui.runsession_player
 
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -10,7 +10,7 @@ import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
 
 
-class SessionUIFragment() : Fragment() {
+class RunSessionUIFragment() : Fragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,7 +28,7 @@ class SessionUIFragment() : Fragment() {
         val player = DataManager.shared.sessionPlayer
         ft.replace(
             R.id.fragment_container,
-            if (player.isCurrentlyPlayingSession()) SessionPlayerFragment() else SessionChooserFragment()
+            if (player.isCurrentlyPlayingSession()) RunSessionPlayerFragment() else RunSessionChooserFragment()
         )
         ft.commit()
 

@@ -17,15 +17,15 @@ import com.theslarty.cadence.types.category.Playlist
 import com.theslarty.cadence.types.id.CategoryID
 import com.theslarty.cadence.types.id.PlaylistEntryID
 import com.theslarty.cadence.types.id.PlaylistID
-import com.theslarty.cadence.types.id.SessionID
+import com.theslarty.cadence.types.id.RunSessionID
 import com.theslarty.cadence.types.id.SongID
 import com.theslarty.cadence.types.imex.ImportExport
 import com.theslarty.cadence.types.imex.SongCategoryJunction
 import com.theslarty.cadence.types.imex.SongData
 import com.theslarty.cadence.types.playlist.PlaylistEntry
 import com.theslarty.cadence.types.playlist.PlaylistEntryType
-import com.theslarty.cadence.types.session.SessionData
-import com.theslarty.cadence.types.session.SessionNameAndID
+import com.theslarty.cadence.types.session.RunSessionData
+import com.theslarty.cadence.types.session.RunSessionNameAndID
 import com.theslarty.cadence.types.song.SongBPM
 import com.theslarty.cadence.types.song.SongDisplayInfo
 import com.theslarty.cadence.types.song.SongFilter
@@ -1348,46 +1348,46 @@ class DBHelper(
         updatePlaylistWithEntries(db, PlaylistID(playlistID.toInt()), entries)
     }
 
-    private fun makeContentValuesForSessionData(sessionData: SessionData): ContentValues {
+    private fun makeContentValuesForRunSessionData(runSessionData: RunSessionData): ContentValues {
         val values = ContentValues()
-        values.put(COLUMN_PLAYLIST_ID, sessionData.playlistID.value)
-        values.put(COLUMN_SESSION_NAME, sessionData.sessionName)
-        values.put(COLUMN_VOLUME, sessionData.startingVolume)
-        values.put(COLUMN_ENABLE_MEDIA_CONTROLS, sessionData.enableSysControls)
-        values.put(COLUMN_PLAY_LOGGING, sessionData.enablePlayLogging)
+        values.put(COLUMN_PLAYLIST_ID, runSessionData.playlistID.value)
+        values.put(COLUMN_SESSION_NAME, runSessionData.sessionName)
+        values.put(COLUMN_VOLUME, runSessionData.startingVolume)
+        values.put(COLUMN_ENABLE_MEDIA_CONTROLS, runSessionData.enableSysControls)
+        values.put(COLUMN_PLAY_LOGGING, runSessionData.enablePlayLogging)
 
-        if (sessionData.initialBPM != null) {
-            values.put(COLUMN_SESSION_BPM, sessionData.initialBPM)
+        if (runSessionData.initialBPM != null) {
+            values.put(COLUMN_SESSION_BPM, runSessionData.initialBPM)
         } else {
             values.putNull(COLUMN_SESSION_BPM)
         }
         return values
     }
 
-    fun makeSession(sessionData: SessionData) {
+    fun makeRunSession(runSessionData: RunSessionData) {
         val db = writableDatabase
-        val values = makeContentValuesForSessionData(sessionData)
+        val values = makeContentValuesForRunSessionData(runSessionData)
 
         db.insertWithOnConflict(
             TABLE_SESSIONS, null, values, SQLiteDatabase.CONFLICT_IGNORE
         )
     }
 
-    fun updateSession(sessionID: SessionID, sessionData: SessionData) {
-        val values = makeContentValuesForSessionData(sessionData)
+    fun updateRunSession(runSessionID: RunSessionID, runSessionData: RunSessionData) {
+        val values = makeContentValuesForRunSessionData(runSessionData)
         val db = this.writableDatabase
-        db.update(TABLE_SESSIONS, values, "_id = ?", arrayOf(sessionID.value.toString()));
+        db.update(TABLE_SESSIONS, values, "_id = ?", arrayOf(runSessionID.value.toString()));
         db.close()
     }
 
-    fun deleteSessionWithID(sessionID: SessionID) {
+    fun deleteRunSessionWithID(runSessionID: RunSessionID) {
         val db = this.writableDatabase
         db.delete(
-            TABLE_SESSIONS, "$COLUMN_ID=?", arrayOf<String>(sessionID.value.toString())
+            TABLE_SESSIONS, "$COLUMN_ID=?", arrayOf<String>(runSessionID.value.toString())
         )
     }
 
-    fun getSessionList(): MutableList<SessionNameAndID> {
+    fun getRunSessionList(): MutableList<RunSessionNameAndID> {
         val query = """
             SELECT 
                 $COLUMN_ID,
@@ -1399,18 +1399,18 @@ class DBHelper(
         """.trimIndent()
 
         val db = this.readableDatabase
-        val mutList = mutableListOf<SessionNameAndID>()
+        val mutList = mutableListOf<RunSessionNameAndID>()
         val cursor = db.rawQuery(query, null)
 
         while (cursor.moveToNext()) {
-            mutList.add(SessionNameAndID(SessionID(cursor.getInt(0)), cursor.getString(1)))
+            mutList.add(RunSessionNameAndID(RunSessionID(cursor.getInt(0)), cursor.getString(1)))
         }
         cursor.close()
         db.close()
         return mutList
     }
 
-    fun getSessionDataForSessionID(sessionID: SessionID): SessionData? {
+    fun getRunSessionDataForID(runSessionID: RunSessionID): RunSessionData? {
         val query = """
             SELECT 
                 $COLUMN_SESSION_NAME,
@@ -1428,7 +1428,7 @@ class DBHelper(
         """.trimIndent()
 
         val db = this.readableDatabase
-        val cursor = db.rawQuery(query, arrayOf(sessionID.value.toString()))
+        val cursor = db.rawQuery(query, arrayOf(runSessionID.value.toString()))
 
         if (!cursor.moveToNext()) {
             cursor.close()
@@ -1436,7 +1436,7 @@ class DBHelper(
             return null
         }
 
-        val sessionData = SessionData(
+        val runSessionData = RunSessionData(
             cursor.getString(0),
             PlaylistID(cursor.getInt(1)),
             cursor.getInt(2),
@@ -1447,6 +1447,6 @@ class DBHelper(
 
         cursor.close()
         db.close()
-        return sessionData
+        return runSessionData
     }
 }

@@ -1,4 +1,4 @@
-package com.theslarty.cadence.ui.session_editor
+package com.theslarty.cadence.ui.runsession_editor
 
 import android.app.AlertDialog
 import android.content.Intent
@@ -18,13 +18,13 @@ import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.types.Settings
 import com.theslarty.cadence.types.category.Playlist
 import com.theslarty.cadence.types.id.PlaylistID
-import com.theslarty.cadence.types.id.SessionID
-import com.theslarty.cadence.types.session.SessionData
+import com.theslarty.cadence.types.id.RunSessionID
+import com.theslarty.cadence.types.session.RunSessionData
 import java.text.DecimalFormat
 import kotlin.math.roundToInt
 
 
-class SessionEditActivity : AppCompatActivity() {
+class RunSessionEditActivity : AppCompatActivity() {
     private lateinit var _bpmSlider: Slider
     private lateinit var _bpmEnableCheckbox: CheckBox
     private lateinit var _enableSysControls: CheckBox
@@ -35,7 +35,7 @@ class SessionEditActivity : AppCompatActivity() {
     private lateinit var _playlistSpinner: Spinner
     private lateinit var _playlists: List<Playlist>
     private var _df = DecimalFormat("0.00")
-    private var _sessionID: SessionID? = null
+    private var _runSessionID: RunSessionID? = null
 
     companion object {
         val SESSION_ID = "sessionID"
@@ -86,24 +86,24 @@ class SessionEditActivity : AppCompatActivity() {
         _enablePlayLogging = findViewById(R.id.enable_play_logging)
         _sessionName = findViewById(R.id.session_name)
 
-        var sessionData: SessionData? = null
+        var runSessionData: RunSessionData? = null
         if (intent.hasExtra(SESSION_ID)) {
-            _sessionID = SessionID(intent.getIntExtra(SESSION_ID, -1))
-            assert(_sessionID!!.value != -1)
+            _runSessionID = RunSessionID(intent.getIntExtra(SESSION_ID, -1))
+            assert(_runSessionID!!.value != -1)
 
-            sessionData = db.getSessionDataForSessionID(_sessionID!!)
-            if (sessionData != null) {
-                _sessionName.text = sessionData.sessionName
-                _volSlider.value = sessionData.startingVolume.coerceIn(0, 100).toFloat()
-                _enablePlayLogging.isChecked = sessionData.enablePlayLogging
-                _enableSysControls.isChecked = sessionData.enableSysControls
-                _bpmEnableCheckbox.isChecked = (sessionData.initialBPM != null)
-                if (sessionData.initialBPM != null) {
+            runSessionData = db.getRunSessionDataForID(_runSessionID!!)
+            if (runSessionData != null) {
+                _sessionName.text = runSessionData.sessionName
+                _volSlider.value = runSessionData.startingVolume.coerceIn(0, 100).toFloat()
+                _enablePlayLogging.isChecked = runSessionData.enablePlayLogging
+                _enableSysControls.isChecked = runSessionData.enableSysControls
+                _bpmEnableCheckbox.isChecked = (runSessionData.initialBPM != null)
+                if (runSessionData.initialBPM != null) {
                     _bpmSlider.value =
-                        sessionData.initialBPM!!.coerceIn(Settings.minBPM, Settings.maxBPM)
+                        runSessionData.initialBPM!!.coerceIn(Settings.minBPM, Settings.maxBPM)
                 }
 
-                val spinnerIndex = getIndexOfPlaylist(sessionData.playlistID)
+                val spinnerIndex = getIndexOfPlaylist(runSessionData.playlistID)
                 if (spinnerIndex != null) {
                     _playlistSpinner.setSelection(spinnerIndex)
                 }
@@ -111,7 +111,7 @@ class SessionEditActivity : AppCompatActivity() {
         }
 
         val saveButton = findViewById<Button>(R.id.save_button)
-        saveButton.text = if (sessionData == null) "Save" else "Update"
+        saveButton.text = if (runSessionData == null) "Save" else "Update"
         saveButton.setOnClickListener({
             val updatedSessionData = getSessionDataFromUI()
             if (updatedSessionData.sessionName.isEmpty()) {
@@ -120,32 +120,32 @@ class SessionEditActivity : AppCompatActivity() {
             }
 
             // Create
-            if (_sessionID == null) {
-                DataManager.shared.db.makeSession(updatedSessionData)
+            if (_runSessionID == null) {
+                DataManager.shared.db.makeRunSession(updatedSessionData)
                 Toast.makeText(this, "Saved session.", Toast.LENGTH_SHORT).show()
             }
 
             // Update
             else {
-                DataManager.shared.db.updateSession(_sessionID!!, updatedSessionData)
+                DataManager.shared.db.updateRunSession(_runSessionID!!, updatedSessionData)
                 Toast.makeText(this, "Updated session.", Toast.LENGTH_SHORT).show()
             }
         })
 
-        supportActionBar!!.title = if (_sessionID != null) "Edit Session" else "Create Session"
+        supportActionBar!!.title = if (_runSessionID != null) "Edit Session" else "Create Session"
 
         setBPMStuff()
         setVolumeStuff()
     }
 
-    private fun getSessionDataFromUI(): SessionData {
+    private fun getSessionDataFromUI(): RunSessionData {
         val sessionName = _sessionName.text.trim().toString()
         val playlistID = _playlists[_playlistSpinner.selectedItemPosition].id
         val startingVolume = _volSlider.value.roundToInt().coerceIn(0, 100)
         val initialBPM: Float? = if (_bpmEnableCheckbox.isChecked) _bpmSlider.value else null
         val enableSysControls = _enableSysControls.isChecked
         val enablePlayLogging = _enablePlayLogging.isChecked
-        return SessionData(
+        return RunSessionData(
             sessionName,
             playlistID,
             startingVolume,
@@ -160,14 +160,20 @@ class SessionEditActivity : AppCompatActivity() {
             R.id.play -> {
                 val resIntent = Intent()
                 setResult(RESULT_OK, resIntent)
+
+                // TODO we should ALWAYS have a session ID here, even if it's just the "last-played" one
+                if (_runSessionID != null) {
+                    resIntent.putExtra(SESSION_ID, _runSessionID!!.value)
+                }
+
                 finish()
             }
 
             R.id.delete -> {
-                if (_sessionID != null) {
+                if (_runSessionID != null) {
                     AlertDialog.Builder(this).setTitle("Delete").setMessage("Delete this session?")
                         .setPositiveButton("Delete", { dialog, which ->
-                            DataManager.shared.db.deleteSessionWithID(_sessionID!!)
+                            DataManager.shared.db.deleteRunSessionWithID(_runSessionID!!)
                             finish()
                         }).setNegativeButton("Cancel", null).show()
                 }
@@ -199,7 +205,7 @@ class SessionEditActivity : AppCompatActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(
-            if (_sessionID == null) R.menu.session_add_menu else R.menu.session_edit_menu, menu
+            if (_runSessionID == null) R.menu.session_add_menu else R.menu.session_edit_menu, menu
         )
         return super.onCreateOptionsMenu(menu)
     }
