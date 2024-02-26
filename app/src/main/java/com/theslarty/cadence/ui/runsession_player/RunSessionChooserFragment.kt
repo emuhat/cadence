@@ -67,7 +67,7 @@ class RunSessionChooserFragment() : Fragment() {
         if (!DataManager.shared.db.getAllPlaylists().isEmpty()) {
             val myIntent = Intent(activity, RunSessionEditActivity::class.java)
             if (editID != null) {
-                myIntent.putExtra(RunSessionEditActivity.SESSION_ID, editID.value)
+                myIntent.putExtra(RunSessionEditActivity.RUN_SESSION_ID, editID.value)
             }
             startActivityForResult(myIntent, 0)
         } else {
@@ -85,8 +85,8 @@ class RunSessionChooserFragment() : Fragment() {
 
         if (resultCode == Activity.RESULT_OK) {
 
-            if (data != null && data.hasExtra(RunSessionEditActivity.SESSION_ID)) {
-                val sessionID = data.getIntExtra(RunSessionEditActivity.SESSION_ID, -1)
+            if (data != null && data.hasExtra(RunSessionEditActivity.RUN_SESSION_ID)) {
+                val sessionID = data.getIntExtra(RunSessionEditActivity.RUN_SESSION_ID, -1)
                 assert(sessionID != -1)
                 startSession()
             }

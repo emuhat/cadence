@@ -28,7 +28,7 @@ class RunSessionUIFragment() : Fragment() {
         val player = DataManager.shared.sessionPlayer
         ft.replace(
             R.id.fragment_container,
-            if (player.isCurrentlyPlayingSession()) RunSessionPlayerFragment() else RunSessionChooserFragment()
+            if (player.isCurrentlyPlayingRunSession()) RunSessionPlayerFragment() else RunSessionChooserFragment()
         )
         ft.commit()
 

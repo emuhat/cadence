@@ -128,6 +128,10 @@ class SessionPlayer(ctx: Context) {
         return hasSession() && _curState == State.PLAYING
     }
 
+    fun isCurrentlyPlayingRunSession(): Boolean {
+        return hasSession() && _curState == State.PLAYING && _session!!.runSessionID != null
+    }
+
     fun stopPlaying() {
         if (_curState != State.STOPPED) {
             requestTransitionTo(State.STOPPED)

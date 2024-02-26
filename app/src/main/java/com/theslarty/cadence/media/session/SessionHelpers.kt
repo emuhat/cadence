@@ -67,7 +67,7 @@ class SessionHelpers {
         }
 
         fun runModeSession(): SessionInterface? {
-            return CadencedMultiSongSession()
+            return CadencedRunSession()
         }
 
         fun awesomeDemoSession(curSongID: SongID, nextSongID: SongID): SessionInterface? {

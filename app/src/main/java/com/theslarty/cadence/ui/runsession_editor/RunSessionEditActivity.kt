@@ -38,7 +38,7 @@ class RunSessionEditActivity : AppCompatActivity() {
     private var _runSessionID: RunSessionID? = null
 
     companion object {
-        val SESSION_ID = "sessionID"
+        val RUN_SESSION_ID = "runSessionID"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -87,8 +87,8 @@ class RunSessionEditActivity : AppCompatActivity() {
         _sessionName = findViewById(R.id.session_name)
 
         var runSessionData: RunSessionData? = null
-        if (intent.hasExtra(SESSION_ID)) {
-            _runSessionID = RunSessionID(intent.getIntExtra(SESSION_ID, -1))
+        if (intent.hasExtra(RUN_SESSION_ID)) {
+            _runSessionID = RunSessionID(intent.getIntExtra(RUN_SESSION_ID, -1))
             assert(_runSessionID!!.value != -1)
 
             runSessionData = db.getRunSessionDataForID(_runSessionID!!)
@@ -163,7 +163,7 @@ class RunSessionEditActivity : AppCompatActivity() {
 
                 // TODO we should ALWAYS have a session ID here, even if it's just the "last-played" one
                 if (_runSessionID != null) {
-                    resIntent.putExtra(SESSION_ID, _runSessionID!!.value)
+                    resIntent.putExtra(RUN_SESSION_ID, _runSessionID!!.value)
                 }
 
                 finish()

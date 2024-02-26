@@ -1,5 +1,6 @@
 package com.theslarty.cadence.media.session
 
+import com.theslarty.cadence.types.id.RunSessionID
 import com.theslarty.cadence.types.song.SongAndClickerSpec
 
 class CadencedTransitionTestSession(
@@ -10,6 +11,7 @@ class CadencedTransitionTestSession(
 
     override val initialVolumeLevel = 100
     override val initialCadence = _cadence
+    override val runSessionID = null
 
     override fun getFirstSpec(): SongAndClickerSpec {
         return _curSpec
