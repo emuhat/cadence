@@ -69,6 +69,7 @@ class DBHelper(
         val ALL_SONG_COLUMNS =
             "$COLUMN_ID, $COLUMN_SONG_FILENAME, $COLUMN_SONG_TITLE, $COLUMN_SONG_ARTIST, $COLUMN_SONG_ALBUM, $COLUMN_SONG_DURATION, $COLUMN_SONG_BPM, $COLUMN_SONG_STATUS, $COLUMN_SONG_TRACK_LOUDNESS, $COLUMN_SONG_FLAGS, $COLUMN_SONG_START_OFFSET, $COLUMN_SONG_END_OFFSET, $COLUMN_SONG_PREROLL_LENGTH, $COLUMN_SONG_POSTROLL_LENGTH"
 
+
         // Song filename index
         val INDEX_SONGS_FILENAME = "idx_songs_filename"
 
@@ -690,12 +691,43 @@ class DBHelper(
         return SongID(cursor.getInt(0))
     }
 
-    fun numActiveSongs(): Int {
+    private fun catListString(list: List<CategoryID>): String {
+        val catListStr = list.map { it.value }.joinToString(",")
+        return "($catListStr)"
+    }
+
+    fun numActiveSongs(
+        playlistEntryType: PlaylistEntryType,
+        catList: List<CategoryID>?
+    ): Int {
         val query =
-            "select count(*) from $TABLE_SONGS where $COLUMN_SONG_STATUS = ${Status.ACTIVE.value}"
+            if (playlistEntryType == PlaylistEntryType.EXCLUDED_CATEGORIES && catList != null) {
+                val catty = catListString(catList)
+                """
+                select count(*) from $TABLE_SONGS s
+                LEFT JOIN $TABLE_SONG_CATEGORIES sc ON s._id = sc.song_id
+                WHERE (sc.category_id IS NULL OR sc.category_id NOT IN $catty) AND s.$COLUMN_SONG_STATUS = ${Status.ACTIVE.value}      
+            """.trimIndent()
+            } else if (playlistEntryType == PlaylistEntryType.INCLUDED_CATEGORIES && catList != null) {
+                val catty = catListString(catList)
+                """
+                select count(*) from $TABLE_SONGS s
+                JOIN $TABLE_SONG_CATEGORIES sc ON s.$COLUMN_ID = sc.$COLUMN_SONG_ID
+                WHERE sc.category_id IN $catty AND s.$COLUMN_SONG_STATUS = ${Status.ACTIVE.value}                
+            """.trimIndent()
+            } else {
+                """
+                select count(*) from $TABLE_SONGS
+                where $COLUMN_SONG_STATUS = ${Status.ACTIVE.value}                
+            """.trimIndent()
+            }
+
+        Log.i("LIZARD", "$query")
 
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)
+
+        Log.i("LIZARD", "yeaaaaaaaaaaaaaaaaaaaaaaaaaaahhhhh")
 
         if (cursor.moveToNext()) {
             return cursor.getInt(0)
@@ -704,14 +736,44 @@ class DBHelper(
         return 0
     }
 
-    fun randomActiveSongList(catList: List<CategoryID>?, startOffset: Int, numSongs: Int): Array<SongID> {
-        var mutList = mutableListOf<SongID>()
+    fun randomActiveSongList(
+        playlistEntryType: PlaylistEntryType,
+        catList: List<CategoryID>?,
+        startOffset: Int,
+        numSongs: Int,
+    ): Array<SongID> {
+        val mutList = mutableListOf<SongID>()
 
         val query =
-            getBasicSongSelectQuery("where status = ${Status.ACTIVE.value} ORDER BY $COLUMN_ID LIMIT $numSongs OFFSET $startOffset")
+            if (playlistEntryType == PlaylistEntryType.EXCLUDED_CATEGORIES && catList != null) {
+                Log.d("LIZARD", "YEAAAAAAAAHHHHHH!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
+                val catty = catListString(catList)
+                val ending = """ s 
+                LEFT JOIN $TABLE_SONG_CATEGORIES sc ON s._id = sc.song_id
+                WHERE (sc.category_id IS NULL OR sc.category_id NOT IN $catty) AND s.$COLUMN_SONG_STATUS = ${Status.ACTIVE.value}
+                ORDER BY $COLUMN_ID
+                LIMIT $numSongs OFFSET $startOffset
+            """.trimIndent()
+                getBasicSongSelectQuery(ending)
+            } else if (playlistEntryType == PlaylistEntryType.INCLUDED_CATEGORIES && catList != null) {
+                val catty = catListString(catList)
+                val ending = """ s 
+                JOIN $TABLE_SONG_CATEGORIES sc ON s.$COLUMN_ID = sc.$COLUMN_SONG_ID
+                WHERE sc.category_id IN $catty AND $COLUMN_SONG_STATUS = ${Status.ACTIVE.value}
+                ORDER BY $COLUMN_ID
+                LIMIT $numSongs OFFSET $startOffset
+            """.trimIndent()
+                getBasicSongSelectQuery(ending)
+            } else {
+                val ending = """ s 
+                WHERE $COLUMN_SONG_STATUS = ${Status.ACTIVE.value}
+                ORDER BY $COLUMN_ID
+                LIMIT $numSongs OFFSET $startOffset
+            """.trimIndent()
+                getBasicSongSelectQuery(ending)
+            }
 
-//        val query =
-//            getBasicSongSelectQuery(", $TABLE_CATEGORIES, $TABLE_SONG_CATEGORIES where $TABLE_SONGS.$COLUMN_ID=$TABLE_SONG_CATEGORIES.$COLUMN_SONG_ID AND $TABLE_CATEGORIES.$COLUMN_CATEGORY_ID=$TABLE_SONG_CATEGORIES.$COLUMN_CATEGORY_ID AND status = ${Status.ACTIVE.value} ORDER BY $COLUMN_ID LIMIT $numSongs OFFSET $startOffset")
+        Log.i("LIZARD", "$query")
 
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)

@@ -19,11 +19,10 @@ class CadencedRunSession(runSessionID: RunSessionID) : SessionInterface {
     private var _rand = Random()
     private var _runSessionID = runSessionID
     private var _catList: List<CategoryID>? = null
+    private var _playlistEntryType = PlaylistEntryType.EVERYTHING
 
     init {
         val db = DataManager.shared.db
-
-        _numActiveSongs = db.numActiveSongs()
 
         // Grab the session data
         val sessionData = db.getRunSessionDataForID(_runSessionID)
@@ -39,11 +38,17 @@ class CadencedRunSession(runSessionID: RunSessionID) : SessionInterface {
 
             // Grab the first entry (for now)
             val firstEntry = playlistEntries[0]
+            _playlistEntryType = firstEntry.type
             if (firstEntry.type == PlaylistEntryType.INCLUDED_CATEGORIES) {
                 _catList = firstEntry.catList
-                Log.i("LIZARD", "cat list is $_catList")
+            }
+            if (firstEntry.type == PlaylistEntryType.EXCLUDED_CATEGORIES) {
+                _catList = firstEntry.catList
             }
         }
+
+        _numActiveSongs = db.numActiveSongs(_playlistEntryType, _catList)
+        Log.d("LIZARD", "_numActiveSongs = $_numActiveSongs")
     }
 
     override fun getFirstSpec(): SongAndClickerSpec? {
@@ -60,7 +65,7 @@ class CadencedRunSession(runSessionID: RunSessionID) : SessionInterface {
         val randOffset = _rand.nextInt(_numActiveSongs)
 
         Log.i("LIZARD", "randOffset = $randOffset (of $_numActiveSongs)")
-        val songList = db.randomActiveSongList(_catList, randOffset, 1)
+        val songList = db.randomActiveSongList(_playlistEntryType, _catList, randOffset, 1)
         if (songList.isEmpty()) {
             return null
         }

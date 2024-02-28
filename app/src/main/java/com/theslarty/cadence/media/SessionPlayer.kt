@@ -388,7 +388,7 @@ class SessionPlayer(ctx: Context) {
                 PT_updateState(State.STOPPED)
 
             } catch (e: Exception) {
-                Log.d("LIZARD", "Session Player Main Loop ... exception!!!")
+                Log.d("LIZARD", "Session Player Main Loop ... exception!!! " + e.toString())
             } finally {
                 Log.d("LIZARD", "Session Player Main Loop ... finally!!!")
             }
