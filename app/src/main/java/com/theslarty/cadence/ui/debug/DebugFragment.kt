@@ -1,15 +1,11 @@
 package com.theslarty.cadence.ui.debug
 
+import android.app.ActivityManager
 import android.app.AlertDialog
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.Service
 import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
-import android.os.IBinder
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
@@ -20,7 +16,7 @@ import android.widget.Button
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
-import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.theslarty.cadence.R
@@ -28,55 +24,10 @@ import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.core.TestCases
 import com.theslarty.cadence.databinding.FragmentDebugBinding
 import com.theslarty.cadence.media.SessionPlayer
+import com.theslarty.cadence.session.LizardForegroundService
 import com.theslarty.cadence.ui.MainActivity
 import com.theslarty.cadence.ui.song_editor.SongEditActivity
 import com.theslarty.cadence.ui.song_editor.TapBPMActivity
-
-
-class MyForegroundService : Service() {
-
-    companion object {
-        val service_channel = "awesomeServiceChannel"
-    }
-
-    override fun onBind(intent: Intent?): IBinder? {
-        // Return null if your service doesn't support binding.
-        return null
-    }
-
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-
-        Log.d("LIZARD", "notify 0")
-
-        // Create a notification channel
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val notificationChannel = NotificationChannel(
-                service_channel, "My Service Channel", NotificationManager.IMPORTANCE_DEFAULT
-            )
-
-            Log.d("LIZARD", "notify 1")
-
-            val notificationManager = getSystemService(NotificationManager::class.java)
-            notificationManager.createNotificationChannel(notificationChannel)
-
-            Log.d("LIZARD", "notify 2")
-        }
-
-        val notification = NotificationCompat.Builder(this, service_channel)
-            .setContentTitle("My Foreground Service").setContentText("Lizard!!!")
-            .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setSmallIcon(R.drawable.ic_stat_name) // You can uncomment this line if you have a valid icon.
-            .build()
-
-        Log.d("LIZARD", "notify 3")
-
-        startForeground(1, notification)
-
-        Log.d("LIZARD", "notify 4")
-
-        return START_STICKY
-    }
-}
 
 class HomeFragment : Fragment() {
 
@@ -95,6 +46,8 @@ class HomeFragment : Fragment() {
 
     private lateinit var _testCases: TestCases
     private lateinit var _context: Context
+
+
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -123,6 +76,9 @@ class HomeFragment : Fragment() {
 
         _testCases = TestCases(context)
 
+        binding.awesomeButton.setOnClickListener(View.OnClickListener {
+        })
+
         nukeButton.setOnClickListener(View.OnClickListener {
 
 
@@ -132,15 +88,11 @@ class HomeFragment : Fragment() {
 
 
                     AlertDialog.Builder(getContext()).setTitle("About to Nuke")
-                        .setMessage("Really sure?")
-                        .setPositiveButton(
-                            "Nuke",
+                        .setMessage("Really sure?").setPositiveButton("Nuke",
                             DialogInterface.OnClickListener { dialog, which ->
 
                                 val toast = Toast.makeText(
-                                    context,
-                                    "NUKE.",
-                                    Toast.LENGTH_SHORT
+                                    context, "NUKE.", Toast.LENGTH_SHORT
                                 ) // in Activity
                                 toast.show()
                                 Log.d("LIZARD", "PreNuke")
@@ -158,19 +110,15 @@ class HomeFragment : Fragment() {
 
             AlertDialog.Builder(getContext()).setTitle("About to Nuke Playlists")
                 .setMessage("Nuke Playlists?")
-                .setPositiveButton(
-                    "Nuke",
-                    DialogInterface.OnClickListener { dialog, which ->
+                .setPositiveButton("Nuke", DialogInterface.OnClickListener { dialog, which ->
 
-                        val toast = Toast.makeText(
-                            context,
-                            "NUKE PLAYLISTS.",
-                            Toast.LENGTH_SHORT
-                        ) // in Activity
-                        toast.show()
-                        DataManager.shared.db.nukeAllPlaylists()
+                    val toast = Toast.makeText(
+                        context, "NUKE PLAYLISTS.", Toast.LENGTH_SHORT
+                    ) // in Activity
+                    toast.show()
+                    DataManager.shared.db.nukeAllPlaylists()
 
-                    }).setNegativeButton("Cancel", null).show()
+                }).setNegativeButton("Cancel", null).show()
 //            DataManager.shared.db.awesome()
 
             // https://medium.com/@engineermuse/foreground-services-in-android-e131a863a33d

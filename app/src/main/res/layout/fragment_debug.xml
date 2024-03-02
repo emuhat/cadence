@@ -171,6 +171,12 @@
             android:layout_height="wrap_content"
             android:text="Nuke Playlists" />
 
+        <Button
+            android:id="@+id/awesome_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Awesome" />
+
     </LinearLayout>
 
 

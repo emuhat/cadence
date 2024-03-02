@@ -1,7 +1,12 @@
 package com.theslarty.cadence.ui
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
@@ -17,6 +22,7 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.databinding.ActivityMainBinding
+import com.theslarty.cadence.session.LizardForegroundService
 
 class MainActivity : AppCompatActivity() {
 
@@ -25,7 +31,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        DataManager.shared = DataManager(this)
+        DataManager.initIfNeeded(this)
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -58,6 +64,8 @@ class MainActivity : AppCompatActivity() {
                 return true
             }
         })
+
+        createNotificationChannel()
     }
 
     override fun onRequestPermissionsResult(
@@ -79,6 +87,27 @@ class MainActivity : AppCompatActivity() {
                 }
                 return
             }
+        }
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+
+            val name = "FileDownload"
+            val description = "Notifications for download status"
+
+
+            Log.d("LIZARD", "createNotificationChannel!!!!")
+            val channel = NotificationChannel(
+                LizardForegroundService.CHANNEL_ID,
+                "Foreground Service Channel",
+                NotificationManager.IMPORTANCE_DEFAULT
+            )
+            channel.description = description
+            channel.enableLights(true)
+            channel.lightColor = Color.BLUE
+            val manager = getSystemService(NotificationManager::class.java)
+            manager.createNotificationChannel(channel)
         }
     }
 

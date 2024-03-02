@@ -1,9 +1,14 @@
 package com.theslarty.cadence.media
 
+import android.app.ActivityManager
 import android.content.Context
+import android.content.Intent
 import android.os.Handler
 import android.util.Log
+import android.widget.Toast
+import androidx.core.content.ContextCompat
 import com.theslarty.cadence.media.session.SessionInterface
+import com.theslarty.cadence.session.LizardForegroundService
 import com.theslarty.cadence.types.Settings
 import com.theslarty.cadence.types.id.RunSessionID
 import com.theslarty.cadence.types.id.SongID
@@ -37,6 +42,7 @@ class SessionPlayer(ctx: Context) {
     private var _curSong: SongID? = null
     private var _curVolume = 100
     private var _curCadence: Float? = null
+    private val _context = ctx
 
     val curState
         get() = _curState
@@ -137,10 +143,14 @@ class SessionPlayer(ctx: Context) {
     }
 
     fun stopPlaying() {
-        if (_curState != State.STOPPED) {
-            requestTransitionTo(State.STOPPED)
-            _curSong = null      // should we let the player stop first??
+        if (_curState == State.STOPPED) {
+            return
         }
+
+        stopService()   // might not be running, but just in case
+        requestTransitionTo(State.STOPPED)
+        _curSong = null      // should we let the player stop first??
+        _session = null
     }
 
     fun pauseOrResume() {
@@ -165,6 +175,11 @@ class SessionPlayer(ctx: Context) {
         _session = session
         _curVolume = _session!!.initialVolumeLevel
         _curCadence = _session!!.initialCadence
+
+        if (_session!!.runSessionID != null) {
+            startService()
+        }
+
         MT_startPlaying()
     }
 
@@ -512,7 +527,7 @@ class SessionPlayer(ctx: Context) {
     companion object {
         fun Util_loadFromSpecs(
             spec: SongAndClickerSpec,
-            targetBPM: Float?
+            targetBPM: Float?,
         ): SongAndClicker? {
 
             try {
@@ -542,5 +557,41 @@ class SessionPlayer(ctx: Context) {
 
             return null
         }
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////////////
+    // SERVICE CONTROL FUNCTIONS
+    ////////////////////////////////////////////////////////////////////////////////////////
+
+    private fun isServiceRunning(): Boolean {
+        val manager = _context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        for (service in manager.getRunningServices(Int.MAX_VALUE)) {
+            if (LizardForegroundService::class.java.name == service.service.className) {
+                return true
+            }
+        }
+        return false
+    }
+
+    private fun startService() {
+        if (isServiceRunning()) {
+            return
+        }
+
+        val serviceIntent = Intent(_context, LizardForegroundService::class.java)
+        ContextCompat.startForegroundService(_context, serviceIntent)
+        val toast = Toast.makeText(_context, "STARTING", Toast.LENGTH_SHORT) // in Activity
+        toast.show()
+    }
+
+    private fun stopService() {
+        if (!isServiceRunning()) {
+            return
+        }
+
+        val serviceIntent = Intent(_context, LizardForegroundService::class.java)
+        _context.stopService(serviceIntent)
+        val toast = Toast.makeText(_context, "STOPPING", Toast.LENGTH_SHORT) // in Activity
+        toast.show()
     }
 }
