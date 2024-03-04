@@ -123,6 +123,11 @@ class StretchySong(playSpec: SongSpec, targetBPM: Float?) {
         val nFadeOutFrames = _decoder.sampleRate.toDouble() * _playSpec.postrollLength.toDouble()
         _fadeOutIncPerFrame = 1.0 / nFadeOutFrames
 
+        Log.i("LIZARD", "_fadeOutEndPosSec $_fadeOutEndPosSec")
+        Log.i("LIZARD", "_fadeOutEndPosSec ${_playSpec.postrollLength}")
+        Log.i("LIZARD", "nFadeOutFrames $nFadeOutFrames")
+        Log.i("LIZARD", "_fadeOutIncPerFrame $_fadeOutIncPerFrame")
+
         val trackLoudness =
             if (_playSpec.trackLoudness == null) unknownLoudness else _playSpec.trackLoudness!!
         val trackGain = Settings.targetLoudness - trackLoudness
@@ -157,15 +162,16 @@ class StretchySong(playSpec: SongSpec, targetBPM: Float?) {
                 if (transitionType == TransitionType.START) _fadeInIncPerFrame else _fadeOutIncPerFrame
 
             for (i in 0 until _nFramesToRequestEachIteration) {
-                var fadeScalarForFrame =
-                    VolumeUtils.toLogarithmicScale(
-                        (fadeScalarBase + i.toDouble() * fadeInc).toFloat().coerceIn(0.0f, 1.0f)
-                    )
+                var fadeScalarForFrame = VolumeUtils.toLogarithmicScale(
+                    (fadeScalarBase + i.toDouble() * fadeInc).toFloat().coerceIn(0.0f, 1.0f)
+                )
 
                 // If this is a fade-out, then adjust the scalar to go [1-0] instead of [0-1]
                 if (transitionType == TransitionType.END) {
                     fadeScalarForFrame = 1.0f - fadeScalarForFrame
                 }
+
+//                Log.d("LIZARD", "FadeScalar $fadeScalarForFrame")
                 for (c in 0 until _nChannels) {
                     val sample = (inputBuffer[i * _nChannels + c].toFloat() / 32767.0f)
                     floatFrames[c][i] = sample * fadeScalarForFrame * _loudnessGainScalar
@@ -197,8 +203,8 @@ class StretchySong(playSpec: SongSpec, targetBPM: Float?) {
 
             var fadeScalarBase: Double? = null
             curDecoderFrame = _decoder.curFramePosition
-            var sampleTime = curDecoderFrame.toDouble() / _decoder.sampleRate.toDouble()
-            val posAfterStart = Math.max(sampleTime - _startPos, 0.0)
+            val sampleTime = curDecoderFrame.toDouble() / _decoder.sampleRate.toDouble()
+            val posAfterStart = sampleTime.coerceIn(0.0, _playSpec.duration.toDouble())
             var transType: TransitionType? = null
 
             // Are we in a preroll fade?
@@ -209,11 +215,16 @@ class StretchySong(playSpec: SongSpec, targetBPM: Float?) {
             }
 
             // What about a postroll fade?
-            else if (_playSpec.fadePostroll && sampleTime >= _playSpec.endOffset && sampleTime < _fadeOutEndPosSec) {
-                val posAfterFadeStartInFrames =
-                    (sampleTime - _playSpec.endOffset) * _decoder.sampleRate.toDouble()
-                fadeScalarBase = Math.max(0.0, posAfterFadeStartInFrames * _fadeOutIncPerFrame)
-                transType = TransitionType.END
+            else if (_playSpec.fadePostroll && sampleTime >= _playSpec.endOffset) {
+
+                // We're after the end
+                val posAfterEndOffset = sampleTime - _playSpec.endOffset
+                if (posAfterEndOffset <= _fadeOutEndPosSec) {
+                    val posAfterFadeStartInFrames =
+                        posAfterEndOffset * _decoder.sampleRate.toDouble()
+                    fadeScalarBase = Math.max(0.0, posAfterFadeStartInFrames * _fadeOutIncPerFrame)
+                    transType = TransitionType.END
+                }
             }
 
             _decoder.readSamples(_framesShortArray)
