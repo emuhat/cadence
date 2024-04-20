@@ -9,6 +9,15 @@
     android:clickable="true"
     android:orientation="horizontal">
 
+    <Button
+        android:id="@+id/add_to_playlist"
+        android:layout_width="42dp"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:visibility="gone"
+        android:layout_marginRight="10dp"
+        android:text="+" />
+
     <LinearLayout
         xmlns:android="http://schemas.android.com/apk/res/android"
         android:id="@+id/vert_container"
@@ -41,6 +50,7 @@
 
     <TextView
         android:id="@+id/tag"
+        android:layout_weight="0.0"
         android:layout_width="28dp"
         android:layout_height="28dp"
         android:textSize="15dp"
@@ -50,6 +60,15 @@
         android:layout_gravity="center"
         android:textStyle="bold"
         android:text="D"/>
+
+    <Button
+        android:id="@+id/delete"
+        android:layout_width="42dp"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:layout_marginLeft="10dp"
+        android:visibility="gone"
+        android:text="X" />
 
 </LinearLayout>
 

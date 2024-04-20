@@ -164,7 +164,7 @@ class PageAdapter(ctxt: Context?, mgr: FragmentManager?) : FragmentPagerAdapter(
     override fun getItem(position: Int): Fragment {
         val fragment = SongListFragment()
         val bundle = Bundle()
-        bundle.putSerializable("song_filter", _tabNames[position].filter)
+        bundle.putSerializable(SongListFragment.SONG_FILTER, _tabNames[position].filter)
         fragment.setArguments(bundle)
         return fragment
     }

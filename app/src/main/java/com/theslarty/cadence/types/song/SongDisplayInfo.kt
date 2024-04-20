@@ -7,5 +7,6 @@ class SongDisplayInfo(
     val status: Status = Status.IGNORED,
     val title: String = "",
     val artist: String = "",
+    val songInPlaylist: Boolean = false
 ) {
 }

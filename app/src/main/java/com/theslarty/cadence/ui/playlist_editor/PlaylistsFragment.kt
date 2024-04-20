@@ -18,9 +18,9 @@ import com.h6ah4i.android.widget.advrecyclerview.draggable.RecyclerViewDragDropM
 import com.h6ah4i.android.widget.advrecyclerview.utils.AbstractDraggableItemViewHolder
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
-import com.theslarty.cadence.types.category.Superlist
+import com.theslarty.cadence.types.id.PlaylistID
 import com.theslarty.cadence.types.id.SuperlistID
-import com.theslarty.cadence.ui.superlist_editor.SuperlistEditActivity
+import com.theslarty.cadence.types.playlist.PlaylistNameAndID
 
 class PlaylistsFragment() : Fragment() {
 
@@ -41,7 +41,7 @@ class PlaylistsFragment() : Fragment() {
         val context = this
         val fab = view.findViewById<FloatingActionButton>(R.id.add_fab)
         fab.setOnClickListener(View.OnClickListener {
-            val myIntent = Intent(activity, SuperlistEditActivity::class.java)
+            val myIntent = Intent(activity, PlaylistEditActivity::class.java)
             context.startActivityForResult(myIntent, 0)
         })
 
@@ -57,8 +57,8 @@ class PlaylistsFragment() : Fragment() {
 
         _adapter = PlaylistListAdapter(requireContext())
         _adapter.setOnClickListener {
-            val myIntent = Intent(activity, SuperlistEditActivity::class.java)
-            myIntent.putExtra(SuperlistEditActivity.SUPERLIST_ID, it.value)
+            val myIntent = Intent(activity, PlaylistEditActivity::class.java)
+            myIntent.putExtra(PlaylistEditActivity.PLAYLIST_ID, it.value)
             context.startActivityForResult(myIntent, 0)
         }
 
@@ -90,24 +90,24 @@ class PlaylistsFragment() : Fragment() {
 
     internal class PlaylistListAdapter(private var _context: Context) :
         RecyclerView.Adapter<SuperlistViewHolder>(), DraggableItemAdapter<SuperlistViewHolder> {
-        var _superlists: List<Superlist>
-        private var _onClickListener: ((SuperlistID) -> Unit)? = null
+        var _playlists: List<PlaylistNameAndID>
+        private var _onClickListener: ((PlaylistID) -> Unit)? = null
 
-        fun setOnClickListener(onClickListener: (SuperlistID) -> Unit) {
+        fun setOnClickListener(onClickListener: (PlaylistID) -> Unit) {
             _onClickListener = onClickListener
         }
 
         init {
             setHasStableIds(true) // this is required for D&D feature.
-            _superlists = DataManager.shared.db.getAllSuperlists()
+            _playlists = DataManager.shared.db.getAllPlaylists()
         }
 
         fun getSome() {
-            _superlists = DataManager.shared.db.getAllSuperlists()
+            _playlists = DataManager.shared.db.getAllPlaylists()
         }
 
         override fun getItemId(position: Int): Long {
-            return _superlists[position].id.value.toLong() // need to return stable (= not change even after reordered) value
+            return _playlists[position].id.value.toLong() // need to return stable (= not change even after reordered) value
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SuperlistViewHolder {
@@ -117,8 +117,8 @@ class PlaylistsFragment() : Fragment() {
         }
 
         override fun onBindViewHolder(holder: SuperlistViewHolder, position: Int) {
-            val id = _superlists[position].id
-            holder.songName.text = _superlists[position].name
+            val id = _playlists[position].id
+            holder.songName.text = _playlists[position].name
 
             holder.container.setOnClickListener({
                 if (_onClickListener != null) {
@@ -128,7 +128,7 @@ class PlaylistsFragment() : Fragment() {
         }
 
         override fun getItemCount(): Int {
-            return _superlists.size
+            return _playlists.size
         }
 
         override fun onMoveItem(fromPosition: Int, toPosition: Int) {

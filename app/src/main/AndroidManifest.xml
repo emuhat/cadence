@@ -46,6 +46,12 @@
             android:name=".ui.superlist_editor.SuperlistEntryCategoryActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.playlist_editor.PlaylistEditActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.playlist_editor.PlaylistAddSongsActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.MainActivity"
             android:exported="true">
             <intent-filter>

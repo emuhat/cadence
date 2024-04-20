@@ -1,10 +1,14 @@
 package com.theslarty.cadence.ui.songlist
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
+import android.util.Log
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
@@ -16,16 +20,23 @@ import com.h6ah4i.android.widget.advrecyclerview.draggable.RecyclerViewDragDropM
 import com.h6ah4i.android.widget.advrecyclerview.utils.AbstractDraggableItemViewHolder
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
-import com.theslarty.cadence.types.song.SongFilter
+import com.theslarty.cadence.types.id.PlaylistID
 import com.theslarty.cadence.types.id.SongID
+import com.theslarty.cadence.types.song.SongFilter
 import com.theslarty.cadence.types.song.Status
 import com.theslarty.cadence.ui.song_editor.SongEditActivity
 
 class SongListFragment() : Fragment() {
 
     private lateinit var _adapter: SongListAdapter
-    private var _songFilter = SongFilter.ALL
     private lateinit var _summaryText: TextView
+
+    companion object {
+        val SONG_FILTER = "song_filter"
+        val PLAYLIST_ID = "playlist_id"
+        val ADD_MORE_SONGS_MODE = "add_more_songs_mode"
+        val EDIT_PLAYLIST_MODE = "edit_playlist_mode"
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,7 +48,31 @@ class SongListFragment() : Fragment() {
     ): View? {
         super.onCreateView(inflater, container, savedInstanceState)
 
-        _songFilter = requireArguments().getSerializable("song_filter") as SongFilter
+        val typedValue = TypedValue()
+        requireActivity().theme.resolveAttribute(android.R.attr.textColorPrimary, typedValue, true)
+        val textColor = typedValue.data
+
+        val args = requireArguments()
+
+        var songFilter: SongFilter? = null
+        if (args.getSerializable(SONG_FILTER) != null) {
+            songFilter = args.getSerializable(SONG_FILTER) as SongFilter
+        }
+
+        var playlistID: PlaylistID? = null
+        if (args.getSerializable(PLAYLIST_ID) != null) {
+            playlistID = PlaylistID(args.getSerializable(PLAYLIST_ID) as Int)
+        }
+
+        var addMoreSongsMode = false
+        if (args.getSerializable(ADD_MORE_SONGS_MODE) != null) {
+            addMoreSongsMode = args.getSerializable(ADD_MORE_SONGS_MODE) as Boolean
+        }
+
+        var editPlaylistMode = false
+        if (args.getSerializable(EDIT_PLAYLIST_MODE) != null) {
+            editPlaylistMode = args.getSerializable(EDIT_PLAYLIST_MODE) as Boolean
+        }
 
         val view = inflater.inflate(R.layout.fragment_song_list, container, false)
 
@@ -52,13 +87,17 @@ class SongListFragment() : Fragment() {
 
         recyclerView.layoutManager = LinearLayoutManager(activity)
 
-        _adapter = SongListAdapter(_songFilter)
+        _adapter = SongListAdapter(textColor, songFilter, playlistID, addMoreSongsMode, editPlaylistMode)
 
         var context = this
         _adapter.setOnClickListener {
             val myIntent = Intent(activity, SongEditActivity::class.java)
             myIntent.putExtra("songid", it.value)
             context!!.startActivityForResult(myIntent, 0)
+        }
+
+        _adapter.setRefreshListener {
+            refresh()
         }
 
         recyclerView.adapter = dragMgr.createWrappedAdapter(_adapter)
@@ -83,8 +122,7 @@ class SongListFragment() : Fragment() {
         updateSummaryText()
     }
 
-    private fun updateSummaryText()
-    {
+    private fun updateSummaryText() {
         val nItems = _adapter.getItemCount()
         _summaryText.text = "$nItems songs"
     }
@@ -96,6 +134,8 @@ class SongListFragment() : Fragment() {
     internal class SongViewHolder(itemView: View) : AbstractDraggableItemViewHolder(itemView) {
         var songName: TextView
         var songArtist: TextView
+        var addToPlaylistButton: Button
+        var deleteButton: Button
         var container: LinearLayout
         var tag: TextView
 
@@ -103,27 +143,50 @@ class SongListFragment() : Fragment() {
             songName = itemView.findViewById(R.id.song_name)
             songArtist = itemView.findViewById(R.id.song_artist)
             container = itemView.findViewById(R.id.the_container)
+            addToPlaylistButton = itemView.findViewById(R.id.add_to_playlist)
+            deleteButton = itemView.findViewById(R.id.delete)
             tag = itemView.findViewById(R.id.tag)
+
+
+
         }
     }
 
-    internal class SongListAdapter(songFilter: SongFilter) : RecyclerView.Adapter<SongViewHolder>(),
-        DraggableItemAdapter<SongViewHolder> {
-        var _items: MutableList<SongID>
+    internal class SongListAdapter(
+        val textColor: Int,
+        val songFilter: SongFilter?,
+        val playlistID: PlaylistID?,
+        val addMoreSongsMode: Boolean,
+        val editPlaylistMode: Boolean,
+    ) : RecyclerView.Adapter<SongViewHolder>(), DraggableItemAdapter<SongViewHolder> {
+        var _items: MutableList<SongID> = mutableListOf()
         private var _onClickListener: ((SongID) -> Unit)? = null
-        private var _songFilter = songFilter
+        private var _refreshThinger: (() -> Unit)? = null
+
+        companion object {
+            private val _greenColor = Color.parseColor("#50A747")
+            private val _blackColor = Color.parseColor("#444444")
+        }
 
         fun setOnClickListener(onClickListener: (SongID) -> Unit) {
             _onClickListener = onClickListener
         }
 
+        fun setRefreshListener(refreshListener: () -> Unit) {
+            _refreshThinger = refreshListener
+        }
+
         fun getSome() {
-            _items = DataManager.shared.db.getSongs(_songFilter)
+            if (songFilter != null) {
+                _items = DataManager.shared.db.getSongs(songFilter!!)
+            } else if (playlistID != null) {
+                _items = DataManager.shared.db.getSongsForPlaylist(playlistID!!)
+            }
         }
 
         init {
             setHasStableIds(true) // this is required for D&D feature.
-            _items = DataManager.shared.db.getSongs(_songFilter)
+            getSome()
         }
 
         override fun getItemId(position: Int): Long {
@@ -139,10 +202,39 @@ class SongListFragment() : Fragment() {
         override fun onBindViewHolder(holder: SongViewHolder, position: Int) {
             val db = DataManager.shared.db
             val id = _items[position]
-            val info = db.getSongDisplayInfoForSongID(id)
+            val info =
+                db.getSongDisplayInfoForSongID(id, if (addMoreSongsMode) playlistID else null)
             val status = info.status
             holder.songName.text = info.title
             holder.songArtist.text = info.artist
+
+            if (info.songInPlaylist) {
+                holder.songName.setTextColor(_greenColor)
+            } else {
+                holder.songName.setTextColor(_blackColor)
+            }
+
+            if (addMoreSongsMode && playlistID != null) {
+                holder.tag.visibility = android.view.View.GONE
+
+                holder.addToPlaylistButton.setOnClickListener {
+                    db.addSongToEndOfPlaylist(id, playlistID)
+                    holder.songName.setTextColor(_greenColor)
+                }
+                holder.addToPlaylistButton.visibility = android.view.View.VISIBLE
+            }
+
+            if (editPlaylistMode && playlistID != null) {
+                holder.tag.visibility = android.view.View.GONE
+
+                holder.deleteButton.setOnClickListener {
+                    db.removeItemFromPlaylistAtIndex(playlistID, position)
+
+                    // refresh everything
+                    refreshAll()
+                }
+                holder.deleteButton.visibility = android.view.View.VISIBLE
+            }
 
             when (status) {
                 Status.TODO -> {
@@ -168,13 +260,24 @@ class SongListFragment() : Fragment() {
             })
         }
 
+        private fun refreshAll() {
+            if (_refreshThinger != null) {
+                _refreshThinger?.let { it() }
+            }
+        }
+
         override fun getItemCount(): Int {
             return _items.size
         }
 
         override fun onMoveItem(fromPosition: Int, toPosition: Int) {
-            val movedItem = _items.removeAt(fromPosition)
-            _items.add(toPosition, movedItem)
+            if (playlistID == null) {
+                return
+            }
+            val songID = _items[fromPosition]
+            Log.d("LIZARD", "MOVe?? $fromPosition $toPosition")
+            DataManager.shared.db.moveSongInPlaylist(playlistID, songID, fromPosition, toPosition)
+            refreshAll()
         }
 
         override fun onCheckCanStartDrag(
@@ -183,7 +286,7 @@ class SongListFragment() : Fragment() {
             x: Int,
             y: Int,
         ): Boolean {
-            return false
+            return (playlistID != null)     // stuff is movable if we have a playlist to edit
         }
 
         override fun onGetItemDraggableRange(

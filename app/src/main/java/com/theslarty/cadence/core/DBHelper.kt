@@ -15,21 +15,25 @@ import com.theslarty.cadence.types.category.Category
 import com.theslarty.cadence.types.category.CategoryForSong
 import com.theslarty.cadence.types.category.Superlist
 import com.theslarty.cadence.types.id.CategoryID
-import com.theslarty.cadence.types.id.SuperlistEntryID
-import com.theslarty.cadence.types.id.SuperlistID
+import com.theslarty.cadence.types.id.PlaylistID
 import com.theslarty.cadence.types.id.RunSessionID
 import com.theslarty.cadence.types.id.SongID
+import com.theslarty.cadence.types.id.SuperlistEntryID
+import com.theslarty.cadence.types.id.SuperlistID
 import com.theslarty.cadence.types.imex.ImportExport
+import com.theslarty.cadence.types.imex.PlaylistContent
+import com.theslarty.cadence.types.imex.PlaylistEntry
 import com.theslarty.cadence.types.imex.SongCategoryJunction
 import com.theslarty.cadence.types.imex.SongData
-import com.theslarty.cadence.types.superlist.SuperlistEntry
-import com.theslarty.cadence.types.superlist.SuperlistEntryType
+import com.theslarty.cadence.types.playlist.PlaylistNameAndID
 import com.theslarty.cadence.types.session.RunSessionData
 import com.theslarty.cadence.types.session.RunSessionNameAndID
 import com.theslarty.cadence.types.song.SongBPM
 import com.theslarty.cadence.types.song.SongDisplayInfo
 import com.theslarty.cadence.types.song.SongFilter
 import com.theslarty.cadence.types.song.Status
+import com.theslarty.cadence.types.superlist.SuperlistEntry
+import com.theslarty.cadence.types.superlist.SuperlistEntryType
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -94,6 +98,15 @@ class DBHelper(
 
         // Superlist ID groups
         val TABLE_SUPERLIST_ENTRY_CATEGORIES = "superlist_entry_categories"
+
+        // Playlists
+        val TABLE_PLAYLISTS = "playlists"
+        val COLUMN_PLAYLIST_NAME = "name"
+
+        // Playlist entries
+        val TABLE_PLAYLIST_ENTRIES = "playlist_entries"
+        val COLUMN_PLAYLIST_ID = "playlist_id"
+        val COLUMN_PLAYLIST_ORDER = "playlist_order"
 
         // Sessions
         val TABLE_SESSIONS = "sessions"
@@ -177,7 +190,38 @@ class DBHelper(
             )
             """.trimIndent()
         db.execSQL(createSessionsTable)
+
+        val createPlaylistsTable = """
+            CREATE TABLE $TABLE_PLAYLISTS (
+                $COLUMN_ID INTEGER PRIMARY KEY,
+                $COLUMN_PLAYLIST_NAME TEXT
+            )
+            """.trimIndent()
+        db.execSQL(createPlaylistsTable)
+
+        val createPlaylistEntriesTable = """
+            CREATE TABLE $TABLE_PLAYLIST_ENTRIES (
+                $COLUMN_ID INTEGER PRIMARY KEY,
+                $COLUMN_PLAYLIST_ID INTEGER,
+                $COLUMN_PLAYLIST_ORDER INTEGER,
+                $COLUMN_SONG_ID INTEGER,
+                FOREIGN KEY ($COLUMN_SONG_ID) REFERENCES $TABLE_SONGS($COLUMN_ID),
+                FOREIGN KEY ($COLUMN_PLAYLIST_ID) REFERENCES $TABLE_PLAYLISTS($COLUMN_ID)
+            )
+            """.trimIndent()
+
+        Log.d("LIZARD", createPlaylistEntriesTable)
+
+        db.execSQL(createPlaylistEntriesTable)
+
+//        playlists:
+        //  999  "test playlist"
+
+        // entries:
+        // 999 1 SongID(5)
+        // 999 2 SongID(10)
     }
+
 
     override fun onUpgrade(
         db: SQLiteDatabase, oldVersion: Int,
@@ -497,8 +541,7 @@ class DBHelper(
         return 0.0f
     }
 
-    fun getSongDisplayInfoForSongID(songID: SongID): SongDisplayInfo {
-
+    fun getSongDisplayInfoForSongID(songID: SongID, playlistID: PlaylistID?): SongDisplayInfo {
         val query =
             "SELECT $COLUMN_SONG_STATUS, $COLUMN_SONG_TITLE, $COLUMN_SONG_ARTIST from $TABLE_SONGS WHERE $COLUMN_ID =" + songID.value
         val db = this.readableDatabase
@@ -508,8 +551,14 @@ class DBHelper(
             val status = Status.fromInt(cursor.getInt(0))
             val title = cursor.getStringOrNull(1)
             val artist = cursor.getStringOrNull(2)
+            val songInPlaylist =
+                if (playlistID != null) isSongInPlaylist(db, songID, playlistID) else false
             return SongDisplayInfo(
-                songID, status, if (title != null) title else "", if (artist != null) artist else ""
+                songID,
+                status,
+                if (title != null) title else "",
+                if (artist != null) artist else "",
+                songInPlaylist
             )
         }
         return SongDisplayInfo(songID)
@@ -698,7 +747,7 @@ class DBHelper(
 
     fun numActiveSongs(
         superlistEntryType: SuperlistEntryType,
-        catList: List<CategoryID>?
+        catList: List<CategoryID>?,
     ): Int {
         val query =
             if (superlistEntryType == SuperlistEntryType.EXCLUDED_CATEGORIES && catList != null) {
@@ -826,6 +875,10 @@ class DBHelper(
         // Kill the sessions table
         db.execSQL("DROP TABLE IF EXISTS $TABLE_SESSIONS")
 
+        // Kill the playlists tables
+        db.execSQL("DROP TABLE IF EXISTS $TABLE_PLAYLISTS")
+        db.execSQL("DROP TABLE IF EXISTS $TABLE_PLAYLIST_ENTRIES")
+
         this.onCreate(db)
     }
 
@@ -856,6 +909,35 @@ class DBHelper(
         }
         cursor.close()
         return mutableList.toList()
+    }
+
+    private fun getPlaylistListForExport(db: SQLiteDatabase): List<PlaylistContent> {
+        val query = "SELECT $COLUMN_ID, $COLUMN_PLAYLIST_NAME FROM $TABLE_PLAYLISTS"
+        val cursor = db.rawQuery(query, null)
+
+        val totesList = mutableListOf<PlaylistContent>()
+        while (cursor.moveToNext()) {
+            val playlistID = PlaylistID(cursor.getInt(0))
+            val playlistName = cursor.getString(1)
+            val mutList = getPlaylistEntriesForExport(db, playlistID)
+            totesList.add( PlaylistContent(playlistID, playlistName, mutList.toList()) )
+        }
+        cursor.close()
+        return totesList.toList()
+    }
+
+    private fun getPlaylistEntriesForExport(db: SQLiteDatabase, playlistID: PlaylistID): List<PlaylistEntry> {
+        val query = "SELECT $COLUMN_SONG_ID, $COLUMN_PLAYLIST_ORDER FROM $TABLE_PLAYLIST_ENTRIES WHERE $COLUMN_PLAYLIST_ID == ${playlistID.value}"
+        val cursor = db.rawQuery(query, null)
+
+        val totesList = mutableListOf<PlaylistEntry>()
+        while (cursor.moveToNext()) {
+            val songID = SongID(cursor.getInt(0))
+            val songOrder = cursor.getInt(1)
+            totesList.add( PlaylistEntry(songID, songOrder) )
+        }
+        cursor.close()
+        return totesList.toList()
     }
 
     private fun getSongListForExport(db: SQLiteDatabase): List<SongData> {
@@ -913,13 +995,15 @@ class DBHelper(
             var songList: List<SongData>
             var catList: List<Category>
             var songCatList: List<SongCategoryJunction>
+            val playlistList: List<PlaylistContent>
 
             val timeInMills = measureTimeMillis {
                 songList = getSongListForExport(db)
                 catList = getCategoryListForExport(db)
                 songCatList = getSongCategoryJunctionListForExport(db)
+                playlistList = getPlaylistListForExport(db)
 
-                val imex = ImportExport(songList, catList, songCatList)
+                val imex = ImportExport(songList, catList, songCatList, playlistList)
                 val serializedString = Json.encodeToString(imex)
 
                 val fileName = "export.txt"
@@ -1024,6 +1108,11 @@ class DBHelper(
                     val importedStr = File(path, fileName).readText()
                     val imex = Json.decodeFromString<ImportExport>(importedStr)
 
+                    Log.d("LIZARD", "IMPORT YEAH!!!!!!")
+
+                    Log.d("LIZARD", "num playlists ${imex.playlistList.size}")
+                    Log.d("LIZARD", "num playlist entries ${imex.playlistList[0].entries.size}")
+
                     nuke()      // gulp
 
                     numSongs = imex.songList.size
@@ -1037,6 +1126,10 @@ class DBHelper(
 
                     for (junction in imex.songCategoryJunctionList) {
                         enableCategoryForSong(db, junction.songID, junction.categoryID, true)
+                    }
+
+                    for (pl in imex.playlistList) {
+                        insertPlaylistContent(pl)
                     }
                 }
 
@@ -1238,7 +1331,10 @@ class DBHelper(
         db.execSQL("DELETE FROM $TABLE_SESSIONS")
     }
 
-    private fun deleteSuperlistContentsButNotSuperlist(db: SQLiteDatabase, superlistID: SuperlistID) {
+    private fun deleteSuperlistContentsButNotSuperlist(
+        db: SQLiteDatabase,
+        superlistID: SuperlistID,
+    ) {
         Log.d("LIZARD", "deleteSuperlistContentsButNotSuperlist!!!")
 
         // Find all the entries for this superlist
@@ -1327,7 +1423,9 @@ class DBHelper(
         // Update the superlist name
         val values = ContentValues()
         values.put(COLUMN_SUPERLIST_NAME, name)
-        db.update(TABLE_SUPERLISTS, values, "$COLUMN_ID = ?", arrayOf(superlistID.value.toString()));
+        db.update(
+            TABLE_SUPERLISTS, values, "$COLUMN_ID = ?", arrayOf(superlistID.value.toString())
+        );
 
         // Call the other function to do the rest of the work
         updateSuperlistWithEntries(db, superlistID, entries)
@@ -1453,5 +1551,193 @@ class DBHelper(
         cursor.close()
         db.close()
         return runSessionData
+    }
+
+    private fun insertPlaylistContent(playlistContent: PlaylistContent) {
+        createPlaylist(playlistContent.name, playlistContent.id)
+
+        val db = writableDatabase
+        for (entry in playlistContent.entries) {
+            addSongToPlaylistAtIndex(db, entry.id, playlistContent.id, entry.orderIndex)
+        }
+    }
+
+    fun createPlaylist(playlistName: String, playlistID: PlaylistID? = null) {
+        val db = writableDatabase
+
+        val values = ContentValues()
+        values.put(COLUMN_SUPERLIST_NAME, playlistName)
+
+        // If an ID was specified, then use that
+        if (playlistID != null) {
+            values.put(COLUMN_ID, playlistID!!.value)
+        }
+
+        db.insertWithOnConflict(
+            TABLE_PLAYLISTS, null, values, SQLiteDatabase.CONFLICT_IGNORE
+        )
+    }
+
+    fun getPlaylistNameByID(id: PlaylistID): String? {
+        val db = this.readableDatabase
+        val query = "SELECT $COLUMN_PLAYLIST_NAME from $TABLE_PLAYLISTS WHERE $COLUMN_ID=?"
+//
+        var name = ""
+        db.rawQuery(query, arrayOf(id.value.toString())).use { // .use requires API 16
+            if (!it.moveToFirst()) {
+                return null
+            }
+            name = it.getString(0)
+        }
+
+        return name
+    }
+
+    fun getAllPlaylists(): MutableList<PlaylistNameAndID> {
+        val query = """
+            SELECT 
+                $COLUMN_ID,
+                $COLUMN_PLAYLIST_NAME
+            FROM 
+                $TABLE_PLAYLISTS
+            ORDER BY 
+                $COLUMN_PLAYLIST_NAME ASC
+        """.trimIndent()
+
+        val db = this.readableDatabase
+        val mutList = mutableListOf<PlaylistNameAndID>()
+        val cursor = db.rawQuery(query, null)
+
+        while (cursor.moveToNext()) {
+            mutList.add(PlaylistNameAndID(PlaylistID(cursor.getInt(0)), cursor.getString(1)))
+        }
+        cursor.close()
+        db.close()
+        return mutList
+    }
+
+    private fun getNumEntriesInPlaylist(db: SQLiteDatabase, playlistID: PlaylistID): Int {
+        val query =
+            "select count($COLUMN_PLAYLIST_ORDER) from $TABLE_PLAYLIST_ENTRIES where $COLUMN_PLAYLIST_ID = ${playlistID.value}"
+        val cursor = db.rawQuery(query, null)
+        if (cursor.moveToNext()) {
+            val id = cursor.getInt(0)
+            cursor.close()
+            return id
+        }
+        cursor.close()
+        return 0
+    }
+
+    private fun getOrderNumForPlaylistInsertion(db: SQLiteDatabase, playlistID: PlaylistID): Int {
+
+        // no entries -- just return 0
+        if (getNumEntriesInPlaylist(db, playlistID) == 0) {
+            return 0
+        }
+
+        val query =
+            "select max($COLUMN_PLAYLIST_ORDER) from $TABLE_PLAYLIST_ENTRIES where $COLUMN_PLAYLIST_ID = ${playlistID.value}"
+        val cursor = db.rawQuery(query, null)
+        if (cursor.moveToNext()) {
+            val id = cursor.getInt(0) + 1
+            cursor.close()
+            return id
+        }
+        cursor.close()
+        return 0
+    }
+
+    fun addSongToEndOfPlaylist(songID: SongID, playlistID: PlaylistID) {
+        val db = this.writableDatabase
+        val orderNum = getOrderNumForPlaylistInsertion(db, playlistID)
+        addSongToPlaylistAtIndex(db, songID, playlistID, orderNum)
+    }
+
+    private fun addSongToPlaylistAtIndex(db:SQLiteDatabase, songID: SongID, playlistID: PlaylistID, orderIndex: Int) {
+        Log.d(
+            "LIZARD",
+            "addSongToPlaylist!!!! playlist ${playlistID.value}  songid ${songID.value}, maxOrderValue $orderIndex"
+        )
+
+        val values = ContentValues()
+        values.put(COLUMN_PLAYLIST_ID, playlistID.value)
+        values.put(COLUMN_PLAYLIST_ORDER, orderIndex)
+        values.put(COLUMN_SONG_ID, songID.value)
+        db.insertWithOnConflict(
+            TABLE_PLAYLIST_ENTRIES, null, values, SQLiteDatabase.CONFLICT_IGNORE
+        )
+    }
+
+
+    fun isSongInPlaylist(db: SQLiteDatabase, songID: SongID, inPlaylist: PlaylistID): Boolean {
+        val query =
+            "select $COLUMN_PLAYLIST_ORDER from $TABLE_PLAYLIST_ENTRIES where $COLUMN_PLAYLIST_ID = ${inPlaylist.value} and $COLUMN_SONG_ID = ${songID.value}"
+
+        val cursor = db.rawQuery(query, null)
+        val res = if (cursor.moveToNext()) true else false
+        cursor.close()
+        return res
+    }
+
+    fun getSongsForPlaylist(id: PlaylistID): MutableList<SongID> {
+        Log.d("LIZARD", "getSongsForPlaylist!!!! playlist ${id.value}")
+
+        val list = mutableListOf<SongID>()      // SongID(5), SongID(13)
+        val query =
+            "select $COLUMN_SONG_ID, $COLUMN_PLAYLIST_ORDER from $TABLE_PLAYLIST_ENTRIES where $COLUMN_PLAYLIST_ID = ${id.value} ORDER by $COLUMN_PLAYLIST_ORDER"
+
+        val db = this.readableDatabase
+        val cursor = db.rawQuery(query, null)
+
+        Log.d("LIZARD", "START")
+        while (cursor.moveToNext()) {
+            Log.d("LIZARD", "  >>> [${cursor.getInt(1)}] -- ${cursor.getInt(0)}")
+            list.add(SongID(cursor.getInt(0)))
+        }
+        Log.d("LIZARD", "   total ${list.size}")
+
+        cursor.close()
+        db.close()
+
+        return list
+    }
+
+    fun removeItemFromPlaylistAtIndex(playlistID: PlaylistID, orderIndex: Int) {
+        val db = writableDatabase
+        Log.d("LIZARD", "**** remove $playlistID $orderIndex")
+
+        val query0 = "delete from $TABLE_PLAYLIST_ENTRIES where $COLUMN_PLAYLIST_ID = ${playlistID.value} and $COLUMN_PLAYLIST_ORDER = $orderIndex"
+        Log.d("LIZARD", query0)
+        db.execSQL(query0)
+
+        val query1 = "update $TABLE_PLAYLIST_ENTRIES set $COLUMN_PLAYLIST_ORDER = $COLUMN_PLAYLIST_ORDER - 1 where $COLUMN_PLAYLIST_ID = ${playlistID.value} and $COLUMN_PLAYLIST_ORDER > $orderIndex"
+        Log.d("LIZARD", query1)
+        db.execSQL(query1)
+    }
+
+    fun insertItemIntoPlaylistAtIndex(playlistID: PlaylistID, songID: SongID, orderIndex: Int) {
+        val db = writableDatabase
+        Log.d("LIZARD", "**** insert ${songID.value}  into $playlistID  at $orderIndex")
+
+        // First shift everything down to make room
+        val query0 = "update $TABLE_PLAYLIST_ENTRIES set $COLUMN_PLAYLIST_ORDER = $COLUMN_PLAYLIST_ORDER + 1 where $COLUMN_PLAYLIST_ID = ${playlistID.value} and $COLUMN_PLAYLIST_ORDER >= $orderIndex"
+        Log.d("LIZARD", query0)
+        db.execSQL(query0)
+
+        // Then insert the song ID in its correct spot
+        Log.d("LIZARD", "GONNA DO INSERT NOW THING")
+        val values = ContentValues()
+        values.put(COLUMN_PLAYLIST_ID, playlistID.value)
+        values.put(COLUMN_SONG_ID, songID.value)
+        values.put(COLUMN_PLAYLIST_ORDER, orderIndex)
+        db.insertWithOnConflict(
+            TABLE_PLAYLIST_ENTRIES, null, values, SQLiteDatabase.CONFLICT_IGNORE
+        )
+    }
+
+    fun moveSongInPlaylist(playlistID: PlaylistID, songID: SongID, fromPos: Int, toPos: Int) {
+        removeItemFromPlaylistAtIndex(playlistID, fromPos)
+        insertItemIntoPlaylistAtIndex(playlistID, songID, toPos)
     }
 }

@@ -296,7 +296,6 @@ class SuperlistEditActivity : AppCompatActivity() {
         finish()
     }
 
-
     inner class SuperlistEntryViewHolder(itemView: View) :
         AbstractDraggableItemViewHolder(itemView) {
         var songName: TextView
