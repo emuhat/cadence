@@ -18,11 +18,11 @@ import com.h6ah4i.android.widget.advrecyclerview.draggable.RecyclerViewDragDropM
 import com.h6ah4i.android.widget.advrecyclerview.utils.AbstractDraggableItemViewHolder
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
-import com.theslarty.cadence.types.category.Playlist
-import com.theslarty.cadence.types.id.PlaylistID
-import com.theslarty.cadence.ui.runsession_editor.PlaylistEditActivity
+import com.theslarty.cadence.types.category.Songsource
+import com.theslarty.cadence.types.id.SongsourceID
+import com.theslarty.cadence.ui.runsession_editor.SongsourceEditActivity
 
-class PlaylistsFragment() : Fragment() {
+class SongsourcesEditorFragment() : Fragment() {
 
     private lateinit var _adapter: SessionListAdapter
 
@@ -35,12 +35,12 @@ class PlaylistsFragment() : Fragment() {
         savedInstanceState: Bundle?,
     ): View? {
         super.onCreateView(inflater, container, savedInstanceState)
-        val view = inflater.inflate(R.layout.fragment_playlists, container, false)
+        val view = inflater.inflate(R.layout.fragment_songsources_editor, container, false)
 
         val context = this
         val fab = view.findViewById<FloatingActionButton>(R.id.add_fab)
         fab.setOnClickListener(View.OnClickListener {
-            val myIntent = Intent(activity, PlaylistEditActivity::class.java)
+            val myIntent = Intent(activity, SongsourceEditActivity::class.java)
             context.startActivityForResult(myIntent, 0)
         })
 
@@ -56,8 +56,8 @@ class PlaylistsFragment() : Fragment() {
 
         _adapter = SessionListAdapter(requireContext())
         _adapter.setOnClickListener {
-            val myIntent = Intent(activity, PlaylistEditActivity::class.java)
-            myIntent.putExtra(PlaylistEditActivity.PLAYLIST_ID, it.value)
+            val myIntent = Intent(activity, SongsourceEditActivity::class.java)
+            myIntent.putExtra(SongsourceEditActivity.SONGSOURCE_ID, it.value)
             context.startActivityForResult(myIntent, 0)
         }
 
@@ -77,7 +77,7 @@ class PlaylistsFragment() : Fragment() {
         _adapter.notifyDataSetChanged()
     }
 
-    internal class PlaylistViewHolder(itemView: View) : AbstractDraggableItemViewHolder(itemView) {
+    internal class SongsourceViewHolder(itemView: View) : AbstractDraggableItemViewHolder(itemView) {
         var songName: TextView
         var container: LinearLayout
 
@@ -88,36 +88,36 @@ class PlaylistsFragment() : Fragment() {
     }
 
     internal class SessionListAdapter(private var _context: Context) :
-        RecyclerView.Adapter<PlaylistViewHolder>(), DraggableItemAdapter<PlaylistViewHolder> {
-        var _playlists: List<Playlist>
-        private var _onClickListener: ((PlaylistID) -> Unit)? = null
+        RecyclerView.Adapter<SongsourceViewHolder>(), DraggableItemAdapter<SongsourceViewHolder> {
+        var _songsources: List<Songsource>
+        private var _onClickListener: ((SongsourceID) -> Unit)? = null
 
-        fun setOnClickListener(onClickListener: (PlaylistID) -> Unit) {
+        fun setOnClickListener(onClickListener: (SongsourceID) -> Unit) {
             _onClickListener = onClickListener
         }
 
         init {
             setHasStableIds(true) // this is required for D&D feature.
-            _playlists = DataManager.shared.db.getAllPlaylists()
+            _songsources = DataManager.shared.db.getAllSongsources()
         }
 
         fun getSome() {
-            _playlists = DataManager.shared.db.getAllPlaylists()
+            _songsources = DataManager.shared.db.getAllSongsources()
         }
 
         override fun getItemId(position: Int): Long {
-            return _playlists[position].id.value.toLong() // need to return stable (= not change even after reordered) value
+            return _songsources[position].id.value.toLong() // need to return stable (= not change even after reordered) value
         }
 
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PlaylistViewHolder {
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SongsourceViewHolder {
             val v: View = LayoutInflater.from(parent.context)
-                .inflate(R.layout.playlist_item, parent, false)
-            return PlaylistViewHolder(v)
+                .inflate(R.layout.songsource_item, parent, false)
+            return SongsourceViewHolder(v)
         }
 
-        override fun onBindViewHolder(holder: PlaylistViewHolder, position: Int) {
-            val id = _playlists[position].id
-            holder.songName.text = _playlists[position].name
+        override fun onBindViewHolder(holder: SongsourceViewHolder, position: Int) {
+            val id = _songsources[position].id
+            holder.songName.text = _songsources[position].name
 
             holder.container.setOnClickListener({
                 if (_onClickListener != null) {
@@ -127,16 +127,16 @@ class PlaylistsFragment() : Fragment() {
         }
 
         override fun getItemCount(): Int {
-            return _playlists.size
+            return _songsources.size
         }
 
         override fun onMoveItem(fromPosition: Int, toPosition: Int) {
-//            val movedItem = _playlists.removeAt(fromPosition)
-//            _playlists.add(toPosition, movedItem)
+//            val movedItem = _songsources.removeAt(fromPosition)
+//            _songsources.add(toPosition, movedItem)
         }
 
         override fun onCheckCanStartDrag(
-            holder: PlaylistViewHolder,
+            holder: SongsourceViewHolder,
             position: Int,
             x: Int,
             y: Int,
@@ -145,7 +145,7 @@ class PlaylistsFragment() : Fragment() {
         }
 
         override fun onGetItemDraggableRange(
-            holder: PlaylistViewHolder,
+            holder: SongsourceViewHolder,
             position: Int,
         ): ItemDraggableRange? {
             return null

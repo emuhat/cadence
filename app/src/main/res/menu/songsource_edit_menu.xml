@@ -11,7 +11,7 @@
     <item
         android:id="@+id/delete"
         android:orderInCategory="999"
-        android:title="Delete Playlist..."
+        android:title="Delete Songsource..."
         app:showAsAction="never" />
 
 </menu>

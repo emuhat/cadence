@@ -13,17 +13,17 @@ import androidx.core.database.getIntOrNull
 import androidx.core.database.getStringOrNull
 import com.theslarty.cadence.types.category.Category
 import com.theslarty.cadence.types.category.CategoryForSong
-import com.theslarty.cadence.types.category.Playlist
+import com.theslarty.cadence.types.category.Songsource
 import com.theslarty.cadence.types.id.CategoryID
-import com.theslarty.cadence.types.id.PlaylistEntryID
-import com.theslarty.cadence.types.id.PlaylistID
+import com.theslarty.cadence.types.id.SongsourceEntryID
+import com.theslarty.cadence.types.id.SongsourceID
 import com.theslarty.cadence.types.id.RunSessionID
 import com.theslarty.cadence.types.id.SongID
 import com.theslarty.cadence.types.imex.ImportExport
 import com.theslarty.cadence.types.imex.SongCategoryJunction
 import com.theslarty.cadence.types.imex.SongData
-import com.theslarty.cadence.types.playlist.PlaylistEntry
-import com.theslarty.cadence.types.playlist.PlaylistEntryType
+import com.theslarty.cadence.types.songsource.SongsourceEntry
+import com.theslarty.cadence.types.songsource.SongsourceEntryType
 import com.theslarty.cadence.types.session.RunSessionData
 import com.theslarty.cadence.types.session.RunSessionNameAndID
 import com.theslarty.cadence.types.song.SongBPM
@@ -81,19 +81,19 @@ class DBHelper(
         // ID columns
         val COLUMN_SONG_ID = "song_id"
         val COLUMN_CATEGORY_ID = "category_id"
-        val COLUMN_PLAYLIST_ENTRY_ID = "playlist_entry_id"
-        val COLUMN_PLAYLIST_ID = "playlist_id"
+        val COLUMN_SONGSOURCE_ENTRY_ID = "songsource_entry_id"
+        val COLUMN_SONGSOURCE_ID = "songsource_id"
 
-        // Playlists
-        val TABLE_PLAYLISTS = "playlists"
-        val COLUMN_PLAYLIST_NAME = "name"
+        // Songsources
+        val TABLE_SONGSOURCES = "songsources"
+        val COLUMN_SONGSOURCE_NAME = "name"
 
-        // Playlist entry
-        val TABLE_PLAYLIST_ENTRIES = "playlist_entries"
-        val COLUMN_PLAYLIST_ENTRIES_TYPE = "type"
+        // Songsource entry
+        val TABLE_SONGSOURCE_ENTRIES = "songsource_entries"
+        val COLUMN_SONGSOURCE_ENTRIES_TYPE = "type"
 
-        // Playlist ID groups
-        val TABLE_PLAYLIST_ENTRY_CATEGORIES = "playlist_entry_categories"
+        // Songsource ID groups
+        val TABLE_SONGSOURCE_ENTRY_CATEGORIES = "songsource_entry_categories"
 
         // Sessions
         val TABLE_SESSIONS = "sessions"
@@ -135,45 +135,45 @@ class DBHelper(
             """.trimIndent()
         db.execSQL(createSongCategoryJunctionTable)
 
-        val createPlaylistsTable = """
-            CREATE TABLE $TABLE_PLAYLISTS (
+        val createSongsourcesTable = """
+            CREATE TABLE $TABLE_SONGSOURCES (
                 $COLUMN_ID INTEGER PRIMARY KEY,
-                $COLUMN_PLAYLIST_NAME TEXT
+                $COLUMN_SONGSOURCE_NAME TEXT
             )
             """.trimIndent()
-        db.execSQL(createPlaylistsTable)
+        db.execSQL(createSongsourcesTable)
 
-        val createPlaylistEntriesTable = """
-            CREATE TABLE $TABLE_PLAYLIST_ENTRIES (
+        val createSongsourceEntriesTable = """
+            CREATE TABLE $TABLE_SONGSOURCE_ENTRIES (
                 $COLUMN_ID INTEGER PRIMARY KEY,
-                $COLUMN_PLAYLIST_ENTRIES_TYPE INTEGER,
-                $COLUMN_PLAYLIST_ID INTEGER,
-                FOREIGN KEY ($COLUMN_PLAYLIST_ID) REFERENCES $TABLE_PLAYLISTS($COLUMN_ID)
+                $COLUMN_SONGSOURCE_ENTRIES_TYPE INTEGER,
+                $COLUMN_SONGSOURCE_ID INTEGER,
+                FOREIGN KEY ($COLUMN_SONGSOURCE_ID) REFERENCES $TABLE_SONGSOURCES($COLUMN_ID)
             )
             """.trimIndent()
-        db.execSQL(createPlaylistEntriesTable)
+        db.execSQL(createSongsourceEntriesTable)
 
-        val createPlaylistEntryCategoryJunctionTable = """
-            CREATE TABLE $TABLE_PLAYLIST_ENTRY_CATEGORIES (
-                $COLUMN_PLAYLIST_ENTRY_ID INTEGER,
+        val createSongsourceEntryCategoryJunctionTable = """
+            CREATE TABLE $TABLE_SONGSOURCE_ENTRY_CATEGORIES (
+                $COLUMN_SONGSOURCE_ENTRY_ID INTEGER,
                 $COLUMN_CATEGORY_ID INTEGER,
-                FOREIGN KEY ($COLUMN_PLAYLIST_ENTRY_ID) REFERENCES $TABLE_PLAYLIST_ENTRIES($COLUMN_ID),
+                FOREIGN KEY ($COLUMN_SONGSOURCE_ENTRY_ID) REFERENCES $TABLE_SONGSOURCE_ENTRIES($COLUMN_ID),
                 FOREIGN KEY ($COLUMN_CATEGORY_ID) REFERENCES $TABLE_CATEGORIES($COLUMN_ID),
-                PRIMARY KEY ($COLUMN_PLAYLIST_ENTRY_ID, $COLUMN_CATEGORY_ID)
+                PRIMARY KEY ($COLUMN_SONGSOURCE_ENTRY_ID, $COLUMN_CATEGORY_ID)
             )
             """.trimIndent()
-        db.execSQL(createPlaylistEntryCategoryJunctionTable)
+        db.execSQL(createSongsourceEntryCategoryJunctionTable)
 
         val createSessionsTable = """
             CREATE TABLE $TABLE_SESSIONS (
                 $COLUMN_ID INTEGER PRIMARY KEY,
                 $COLUMN_SESSION_NAME TEXT,
-                $COLUMN_PLAYLIST_ID INTEGER,
+                $COLUMN_SONGSOURCE_ID INTEGER,
                 $COLUMN_VOLUME INTEGER,
                 $COLUMN_ENABLE_MEDIA_CONTROLS INTEGER,
                 $COLUMN_PLAY_LOGGING INTEGER,
                 $COLUMN_SESSION_BPM REAL,
-                FOREIGN KEY ($COLUMN_PLAYLIST_ID) REFERENCES $TABLE_PLAYLISTS($COLUMN_ID)                
+                FOREIGN KEY ($COLUMN_SONGSOURCE_ID) REFERENCES $TABLE_SONGSOURCES($COLUMN_ID)                
             )
             """.trimIndent()
         db.execSQL(createSessionsTable)
@@ -697,18 +697,18 @@ class DBHelper(
     }
 
     fun numActiveSongs(
-        playlistEntryType: PlaylistEntryType,
+        songsourceEntryType: SongsourceEntryType,
         catList: List<CategoryID>?
     ): Int {
         val query =
-            if (playlistEntryType == PlaylistEntryType.EXCLUDED_CATEGORIES && catList != null) {
+            if (songsourceEntryType == SongsourceEntryType.EXCLUDED_CATEGORIES && catList != null) {
                 val catty = catListString(catList)
                 """
                 select count(*) from $TABLE_SONGS s
                 LEFT JOIN $TABLE_SONG_CATEGORIES sc ON s._id = sc.song_id
                 WHERE (sc.category_id IS NULL OR sc.category_id NOT IN $catty) AND s.$COLUMN_SONG_STATUS = ${Status.ACTIVE.value}      
             """.trimIndent()
-            } else if (playlistEntryType == PlaylistEntryType.INCLUDED_CATEGORIES && catList != null) {
+            } else if (songsourceEntryType == SongsourceEntryType.INCLUDED_CATEGORIES && catList != null) {
                 val catty = catListString(catList)
                 """
                 select count(*) from $TABLE_SONGS s
@@ -737,7 +737,7 @@ class DBHelper(
     }
 
     fun randomActiveSongList(
-        playlistEntryType: PlaylistEntryType,
+        songsourceEntryType: SongsourceEntryType,
         catList: List<CategoryID>?,
         startOffset: Int,
         numSongs: Int,
@@ -745,7 +745,7 @@ class DBHelper(
         val mutList = mutableListOf<SongID>()
 
         val query =
-            if (playlistEntryType == PlaylistEntryType.EXCLUDED_CATEGORIES && catList != null) {
+            if (songsourceEntryType == SongsourceEntryType.EXCLUDED_CATEGORIES && catList != null) {
                 Log.d("LIZARD", "YEAAAAAAAAHHHHHH!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
                 val catty = catListString(catList)
                 val ending = """ s 
@@ -755,7 +755,7 @@ class DBHelper(
                 LIMIT $numSongs OFFSET $startOffset
             """.trimIndent()
                 getBasicSongSelectQuery(ending)
-            } else if (playlistEntryType == PlaylistEntryType.INCLUDED_CATEGORIES && catList != null) {
+            } else if (songsourceEntryType == SongsourceEntryType.INCLUDED_CATEGORIES && catList != null) {
                 val catty = catListString(catList)
                 val ending = """ s 
                 JOIN $TABLE_SONG_CATEGORIES sc ON s.$COLUMN_ID = sc.$COLUMN_SONG_ID
@@ -814,14 +814,14 @@ class DBHelper(
         // Kill the song/category junction table
         db.execSQL("DROP TABLE IF EXISTS $TABLE_SONG_CATEGORIES")
 
-        // Kill the playlists table
-        db.execSQL("DROP TABLE IF EXISTS $TABLE_PLAYLISTS")
+        // Kill the songsources table
+        db.execSQL("DROP TABLE IF EXISTS $TABLE_SONGSOURCES")
 
-        // Kill the playlist entries table
-        db.execSQL("DROP TABLE IF EXISTS $TABLE_PLAYLIST_ENTRIES")
+        // Kill the songsource entries table
+        db.execSQL("DROP TABLE IF EXISTS $TABLE_SONGSOURCE_ENTRIES")
 
-        // Kill the playlist entry/category junction table
-        db.execSQL("DROP TABLE IF EXISTS $TABLE_PLAYLIST_ENTRY_CATEGORIES")
+        // Kill the songsource entry/category junction table
+        db.execSQL("DROP TABLE IF EXISTS $TABLE_SONGSOURCE_ENTRY_CATEGORIES")
 
         // Kill the sessions table
         db.execSQL("DROP TABLE IF EXISTS $TABLE_SESSIONS")
@@ -1129,30 +1129,30 @@ class DBHelper(
         return nFailed
     }
 
-    fun getAllPlaylists(): List<Playlist> {
-        val list = mutableListOf<Playlist>()
+    fun getAllSongsources(): List<Songsource> {
+        val list = mutableListOf<Songsource>()
 
         val query =
-            "SELECT $COLUMN_ID, $COLUMN_PLAYLIST_NAME from $TABLE_PLAYLISTS ORDER BY $COLUMN_PLAYLIST_NAME ASC"
+            "SELECT $COLUMN_ID, $COLUMN_SONGSOURCE_NAME from $TABLE_SONGSOURCES ORDER BY $COLUMN_SONGSOURCE_NAME ASC"
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)
 
         while (cursor.moveToNext()) {
-            list.add(Playlist(PlaylistID(cursor.getInt(0)), cursor.getString(1)))
+            list.add(Songsource(SongsourceID(cursor.getInt(0)), cursor.getString(1)))
         }
 
         cursor.close()
         return list.toList()
     }
 
-    fun getPlaylistByID(id: PlaylistID): Playlist? {
+    fun getSongsourceByID(id: SongsourceID): Songsource? {
         val db = this.readableDatabase
         val query =
-            "SELECT $COLUMN_ID, $COLUMN_PLAYLIST_NAME from $TABLE_PLAYLISTS WHERE $COLUMN_ID=?"
+            "SELECT $COLUMN_ID, $COLUMN_SONGSOURCE_NAME from $TABLE_SONGSOURCES WHERE $COLUMN_ID=?"
 
         db.rawQuery(query, arrayOf(id.value.toString())).use { // .use requires API 16
             if (it.moveToFirst()) {
-                return Playlist(PlaylistID(it.getInt(0)), it.getString(1))
+                return Songsource(SongsourceID(it.getInt(0)), it.getString(1))
             }
         }
 
@@ -1161,10 +1161,10 @@ class DBHelper(
 
     private fun getCategoriesForEntry(
         db: SQLiteDatabase,
-        entryID: PlaylistEntryID,
+        entryID: SongsourceEntryID,
     ): List<CategoryID> {
         val query =
-            "SELECT $COLUMN_PLAYLIST_ENTRY_ID, $COLUMN_CATEGORY_ID from $TABLE_PLAYLIST_ENTRY_CATEGORIES WHERE $COLUMN_PLAYLIST_ENTRY_ID=?"
+            "SELECT $COLUMN_SONGSOURCE_ENTRY_ID, $COLUMN_CATEGORY_ID from $TABLE_SONGSOURCE_ENTRY_CATEGORIES WHERE $COLUMN_SONGSOURCE_ENTRY_ID=?"
 
         Log.d("LIZARD", "^^^^^^^^^^^^^^^^^^^^ Getting cats for entry $entryID")
 
@@ -1177,17 +1177,17 @@ class DBHelper(
         return mutList.toList()
     }
 
-    fun getEntriesForPlaylist(playlistID: PlaylistID): MutableList<PlaylistEntry> {
+    fun getEntriesForSongsource(songsourceID: SongsourceID): MutableList<SongsourceEntry> {
         val db = this.readableDatabase
         val query =
-            "SELECT $COLUMN_ID, $COLUMN_PLAYLIST_ENTRIES_TYPE from $TABLE_PLAYLIST_ENTRIES WHERE $COLUMN_PLAYLIST_ID=?"
+            "SELECT $COLUMN_ID, $COLUMN_SONGSOURCE_ENTRIES_TYPE from $TABLE_SONGSOURCE_ENTRIES WHERE $COLUMN_SONGSOURCE_ID=?"
 
-        val mutableList = mutableListOf<PlaylistEntry>()
-        val cursor = db.rawQuery(query, arrayOf(playlistID.value.toString()))
+        val mutableList = mutableListOf<SongsourceEntry>()
+        val cursor = db.rawQuery(query, arrayOf(songsourceID.value.toString()))
         while (cursor.moveToNext()) {
-            val entryID = PlaylistEntryID(cursor.getInt(0))
-            val entryType = PlaylistEntryType.fromInt(cursor.getInt(1))
-            mutableList.add(PlaylistEntry(entryType, getCategoriesForEntry(db, entryID)))
+            val entryID = SongsourceEntryID(cursor.getInt(0))
+            val entryType = SongsourceEntryType.fromInt(cursor.getInt(1))
+            mutableList.add(SongsourceEntry(entryType, getCategoriesForEntry(db, entryID)))
         }
 
         return mutableList
@@ -1202,101 +1202,63 @@ class DBHelper(
 //        db.close()
 //    }
 
-    fun makePlaylistWithCategories(playlistName: String, cats: Set<CategoryID>) {
+    fun deleteSongsource(songsourceID: SongsourceID) {
         val db = this.writableDatabase
 
-        // temp debug -- nuke all the things
-//        db.delete(TABLE_PLAYLISTS, "", arrayOf<String>())
-//        db.delete(TABLE_PLAYLIST_ENTRIES, "", arrayOf<String>())
-//        db.delete(TABLE_PLAYLIST_ENTRY_CATEGORIES, "", arrayOf<String>())
+        // Nuke everything in the songsource
+        deleteSongsourceContentsButNotSongsource(db, songsourceID)
 
-        // make a playlist, get the ID
-        var values = ContentValues()
-        values.put(COLUMN_PLAYLIST_NAME, playlistName)
-        val playlistID = db.insertWithOnConflict(
-            TABLE_PLAYLISTS, null, values, SQLiteDatabase.CONFLICT_IGNORE
-        )
-
-        Log.i("LIZARD", "GOt playlist id $playlistID")
-
-        // add an entry, link it with the playlist
-        values = ContentValues()
-        values.put(COLUMN_PLAYLIST_ENTRIES_TYPE, PlaylistEntryType.INCLUDED_CATEGORIES.ordinal)
-        values.put(COLUMN_PLAYLIST_ID, playlistID)
-        val entryID = db.insertWithOnConflict(
-            TABLE_PLAYLIST_ENTRIES, null, values, SQLiteDatabase.CONFLICT_IGNORE
-        )
-
-        Log.i("LIZARD", "GOt entryID id $entryID")
-
-        // add 1-N entries to the junction table, link it with the entry
-        for (cat in cats) {
-            values = ContentValues()
-            values.put(COLUMN_PLAYLIST_ENTRY_ID, entryID)
-            values.put(COLUMN_CATEGORY_ID, cat.value)
-            db.insertWithOnConflict(
-                TABLE_PLAYLIST_ENTRY_CATEGORIES, null, values, SQLiteDatabase.CONFLICT_IGNORE
-            )
-        }
-    }
-
-    fun deletePlaylist(playlistID: PlaylistID) {
-        val db = this.writableDatabase
-
-        // Nuke everything in the playlist
-        deletePlaylistContentsButNotPlaylist(db, playlistID)
-
-        // Now delete the playlist itself
+        // Now delete the songsource itself
         db.delete(
-            TABLE_PLAYLISTS, "$COLUMN_ID=?", arrayOf<String>(playlistID.value.toString())
+            TABLE_SONGSOURCES, "$COLUMN_ID=?", arrayOf<String>(songsourceID.value.toString())
         )
     }
 
-    private fun deletePlaylistCategoryEntries(db: SQLiteDatabase, entryID: PlaylistEntryID) {
-        // Delete all the categories for this playlist
+    private fun deleteSongsourceCategoryEntries(db: SQLiteDatabase, entryID: SongsourceEntryID) {
+        // Delete all the categories for this songsource
         db.delete(
-            TABLE_PLAYLIST_ENTRY_CATEGORIES,
-            "$COLUMN_PLAYLIST_ENTRY_ID=?",
+            TABLE_SONGSOURCE_ENTRY_CATEGORIES,
+            "$COLUMN_SONGSOURCE_ENTRY_ID=?",
             arrayOf<String>(entryID.value.toString())
         )
     }
 
-    fun nukeAllPlaylists() {
+    fun nukeAllSongsources() {
         val db = this.writableDatabase
 
-        // Kill the playlists table
-        db.execSQL("DELETE FROM $TABLE_PLAYLISTS")
+        // Kill the songsources table
+        db.execSQL("DELETE FROM $TABLE_SONGSOURCES")
 
-        // Kill the playlist entries table
-        db.execSQL("DELETE FROM $TABLE_PLAYLIST_ENTRIES")
+        // Kill the songsource entries table
+        db.execSQL("DELETE FROM $TABLE_SONGSOURCE_ENTRIES")
 
-        // Kill the playlist entry/category junction table
-        db.execSQL("DELETE FROM $TABLE_PLAYLIST_ENTRY_CATEGORIES")
+        // Kill the songsource entry/category junction table
+        db.execSQL("DELETE FROM $TABLE_SONGSOURCE_ENTRY_CATEGORIES")
 
         db.execSQL("DELETE FROM $TABLE_SESSIONS")
     }
 
-    private fun deletePlaylistContentsButNotPlaylist(db: SQLiteDatabase, playlistID: PlaylistID) {
-        Log.d("LIZARD", "deletePlaylistContentsButNotPlaylist!!!")
+    private fun deleteSongsourceContentsButNotSongsource(db: SQLiteDatabase, songsourceID: SongsourceID) {
+        Log.d("LIZARD", "deleteSongsourceContentsButNotSongsource!!!")
 
-        // Find all the entries for this playlist
+        // Find all the entries for this songsource
         val query =
-            "SELECT $COLUMN_ID, $COLUMN_PLAYLIST_ENTRIES_TYPE from $TABLE_PLAYLIST_ENTRIES WHERE $COLUMN_ID = ${playlistID.value}"
+            "SELECT $COLUMN_ID, $COLUMN_SONGSOURCE_ENTRIES_TYPE from $TABLE_SONGSOURCE_ENTRIES WHERE $COLUMN_ID = ${songsourceID.value}"
         val cursor = db.rawQuery(query, null)
         while (cursor.moveToNext()) {
 
             val entryID = cursor.getInt(0)
-            val type = PlaylistEntryType.fromInt(cursor.getInt(1))
+            val type = SongsourceEntryType.fromInt(cursor.getInt(1))
             Log.d("LIZARD", "  entry $entryID")
 
             when (type) {
 
-                PlaylistEntryType.INCLUDED_CATEGORIES -> deletePlaylistCategoryEntries(
-                    db, PlaylistEntryID(entryID)
+                SongsourceEntryType.INCLUDED_CATEGORIES -> deleteSongsourceCategoryEntries(
+                    db, SongsourceEntryID(entryID)
                 )
 
-                PlaylistEntryType.EXCLUDED_CATEGORIES -> deletePlaylistCategoryEntries(
-                    db, PlaylistEntryID(entryID)
+                SongsourceEntryType.EXCLUDED_CATEGORIES -> deleteSongsourceCategoryEntries(
+                    db, SongsourceEntryID(entryID)
                 )
 
                 else -> {}
@@ -1304,36 +1266,36 @@ class DBHelper(
         }
         cursor.close()
 
-        // Then delete the entries for the playlist
+        // Then delete the entries for the songsource
         db.delete(
-            TABLE_PLAYLIST_ENTRIES,
-            "$COLUMN_PLAYLIST_ID=?",
-            arrayOf<String>(playlistID.value.toString())
+            TABLE_SONGSOURCE_ENTRIES,
+            "$COLUMN_SONGSOURCE_ID=?",
+            arrayOf<String>(songsourceID.value.toString())
         )
     }
 
-    private fun updatePlaylistWithEntries(
+    private fun updateSongsourceWithEntries(
         db: SQLiteDatabase,
-        playlistID: PlaylistID,
-        entries: List<PlaylistEntry>,
+        songsourceID: SongsourceID,
+        entries: List<SongsourceEntry>,
     ) {
 
-        // First nuke everything in the playlist (but not the playlist itself)
-        deletePlaylistContentsButNotPlaylist(db, playlistID)
+        // First nuke everything in the songsource (but not the songsource itself)
+        deleteSongsourceContentsButNotSongsource(db, songsourceID)
 
         // Loop through and insert the entries
         for (entry in entries) {
 
-            // add an entry, link it with the playlist
+            // add an entry, link it with the songsource
             var values = ContentValues()
-            values.put(COLUMN_PLAYLIST_ENTRIES_TYPE, entry.type.ordinal)
-            values.put(COLUMN_PLAYLIST_ID, playlistID.value)
+            values.put(COLUMN_SONGSOURCE_ENTRIES_TYPE, entry.type.ordinal)
+            values.put(COLUMN_SONGSOURCE_ID, songsourceID.value)
             val entryID = db.insertWithOnConflict(
-                TABLE_PLAYLIST_ENTRIES, null, values, SQLiteDatabase.CONFLICT_IGNORE
+                TABLE_SONGSOURCE_ENTRIES, null, values, SQLiteDatabase.CONFLICT_IGNORE
             )
 
             // For categories, insert all of those
-            if (entry.type == PlaylistEntryType.INCLUDED_CATEGORIES || entry.type == PlaylistEntryType.EXCLUDED_CATEGORIES) {
+            if (entry.type == SongsourceEntryType.INCLUDED_CATEGORIES || entry.type == SongsourceEntryType.EXCLUDED_CATEGORIES) {
 
                 Log.d("LIZARD", "   entry type ${entry.type} with ${entry.catList.size} cats")
 
@@ -1342,80 +1304,58 @@ class DBHelper(
 
                     Log.d("LIZARD", "      adding cat $entryID ${cat.value}")
 
-                    values.put(COLUMN_PLAYLIST_ENTRY_ID, entryID)
+                    values.put(COLUMN_SONGSOURCE_ENTRY_ID, entryID)
                     values.put(COLUMN_CATEGORY_ID, cat.value)
                     db.insertWithOnConflict(
-                        TABLE_PLAYLIST_ENTRY_CATEGORIES,
+                        TABLE_SONGSOURCE_ENTRY_CATEGORIES,
                         null,
                         values,
                         SQLiteDatabase.CONFLICT_IGNORE
                     )
                 }
-
-
             }
         }
-
-//        // add an entry, link it with the playlist
-//        values = ContentValues()
-//        values.put(COLUMN_PLAYLIST_ENTRIES_TYPE, PlaylistEntryType.INCLUDED_CATEGORIES.ordinal)
-//        values.put(COLUMN_PLAYLIST_ID, playlistID)
-//        val entryID = db.insertWithOnConflict(
-//            TABLE_PLAYLIST_ENTRIES, null, values, SQLiteDatabase.CONFLICT_IGNORE
-//        )
-
-//        Log.i("LIZARD", "GOt entryID id $entryID")
-//
-//        // add 1-N entries to the junction table, link it with the entry
-//        for (cat in cats) {
-//            values = ContentValues()
-//            values.put(COLUMN_PLAYLIST_ENTRY_ID, entryID)
-//            values.put(COLUMN_CATEGORY_ID, cat.value)
-//            db.insertWithOnConflict(
-//                TABLE_PLAYLIST_ENTRY_CATEGORIES, null, values, SQLiteDatabase.CONFLICT_IGNORE
-//            )
-//        }
     }
 
-    fun updatePlaylistWithEntries(
-        playlistID: PlaylistID,
+    fun updateSongsourceWithEntries(
+        songsourceID: SongsourceID,
         name: String,
-        entries: List<PlaylistEntry>,
+        entries: List<SongsourceEntry>,
     ) {
         val db = writableDatabase
 
-        // Update the playlist name
+        // Update the songsource name
         val values = ContentValues()
-        values.put(COLUMN_PLAYLIST_NAME, name)
-        db.update(TABLE_PLAYLISTS, values, "$COLUMN_ID = ?", arrayOf(playlistID.value.toString()));
+        values.put(COLUMN_SONGSOURCE_NAME, name)
+        db.update(TABLE_SONGSOURCES, values, "$COLUMN_ID = ?", arrayOf(songsourceID.value.toString()));
 
         // Call the other function to do the rest of the work
-        updatePlaylistWithEntries(db, playlistID, entries)
+        updateSongsourceWithEntries(db, songsourceID, entries)
 
         db.close()
     }
 
-    fun makePlaylistWithEntries(playlistName: String, entries: List<PlaylistEntry>) {
+    fun makeSongsourceWithEntries(songsourceName: String, entries: List<SongsourceEntry>) {
         val db = writableDatabase
 
-        Log.d("LIZARD", "make playlist with name $playlistName and ${entries.size} entries")
+        Log.d("LIZARD", "make songsource with name $songsourceName and ${entries.size} entries")
 
-        // make a playlist, get the ID
+        // make a songsource, get the ID
         val values = ContentValues()
-        values.put(COLUMN_PLAYLIST_NAME, playlistName)
-        val playlistID = db.insertWithOnConflict(
-            TABLE_PLAYLISTS, null, values, SQLiteDatabase.CONFLICT_IGNORE
+        values.put(COLUMN_SONGSOURCE_NAME, songsourceName)
+        val songsourceID = db.insertWithOnConflict(
+            TABLE_SONGSOURCES, null, values, SQLiteDatabase.CONFLICT_IGNORE
         )
 
-        Log.d("LIZARD", "Made playlist!! new ID = $playlistID")
+        Log.d("LIZARD", "Made songsource!! new ID = $songsourceID")
 
         // Call the other function to do the rest of the work
-        updatePlaylistWithEntries(db, PlaylistID(playlistID.toInt()), entries)
+        updateSongsourceWithEntries(db, SongsourceID(songsourceID.toInt()), entries)
     }
 
     private fun makeContentValuesForRunSessionData(runSessionData: RunSessionData): ContentValues {
         val values = ContentValues()
-        values.put(COLUMN_PLAYLIST_ID, runSessionData.playlistID.value)
+        values.put(COLUMN_SONGSOURCE_ID, runSessionData.songsourceID.value)
         values.put(COLUMN_SESSION_NAME, runSessionData.sessionName)
         values.put(COLUMN_VOLUME, runSessionData.startingVolume)
         values.put(COLUMN_ENABLE_MEDIA_CONTROLS, runSessionData.enableSysControls)
@@ -1479,7 +1419,7 @@ class DBHelper(
         val query = """
             SELECT 
                 $COLUMN_SESSION_NAME,
-                $COLUMN_PLAYLIST_ID,
+                $COLUMN_SONGSOURCE_ID,
                 $COLUMN_VOLUME,
                 $COLUMN_SESSION_BPM,
                 $COLUMN_ENABLE_MEDIA_CONTROLS,
@@ -1503,7 +1443,7 @@ class DBHelper(
 
         val runSessionData = RunSessionData(
             cursor.getString(0),
-            PlaylistID(cursor.getInt(1)),
+            SongsourceID(cursor.getInt(1)),
             cursor.getInt(2),
             cursor.getFloatOrNull(3),
             if (cursor.getInt(4) == 0) false else true,

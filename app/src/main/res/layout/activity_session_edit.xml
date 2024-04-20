@@ -6,7 +6,7 @@
     android:orientation="vertical">
 
     <Spinner
-        android:id="@+id/playlist_spinner"
+        android:id="@+id/songsource_spinner"
         android:layout_width="fill_parent"
         android:layout_height="wrap_content" />
 

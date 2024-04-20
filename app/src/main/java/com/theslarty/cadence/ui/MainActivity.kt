@@ -44,7 +44,7 @@ class MainActivity : AppCompatActivity() {
         val appBarConfiguration = AppBarConfiguration(
             setOf(
                 R.id.navigation_songs,
-                R.id.navigation_playlists,
+                R.id.navigation_songsources,
                 R.id.navigation_session_player,
                 R.id.navigation_debug
             )

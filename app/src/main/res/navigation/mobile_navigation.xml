@@ -12,10 +12,10 @@
         tools:layout="@layout/fragment_session_ui" />
 
     <fragment
-        android:id="@+id/navigation_playlists"
-        android:name="com.theslarty.cadence.ui.runsession_player.PlaylistsFragment"
-        android:label="@string/title_playlists"
-        tools:layout="@layout/fragment_playlists" />
+        android:id="@+id/navigation_songsources"
+        android:name="com.theslarty.cadence.ui.runsession_player.SongsourcesEditorFragment"
+        android:label="@string/title_sources"
+        tools:layout="@layout/fragment_songsources_editor" />
 
     <fragment
         android:id="@+id/navigation_songs"

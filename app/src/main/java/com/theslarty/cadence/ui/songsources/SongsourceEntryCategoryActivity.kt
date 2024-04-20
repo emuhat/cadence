@@ -13,7 +13,7 @@ import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.types.id.CategoryID
 
 
-class PlaylistEntryCategoryActivity : AppCompatActivity() {
+class SongsourceEntryCategoryActivity : AppCompatActivity() {
 
     companion object {
         var EXCLUDE_MODE = "excludeMode"
@@ -27,7 +27,7 @@ class PlaylistEntryCategoryActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_playlist_entry_category_edit)
+        setContentView(R.layout.activity_songsource_entry_category_edit)
 
         _excludeMode = intent.getBooleanExtra(EXCLUDE_MODE, false)
 
@@ -53,7 +53,7 @@ class PlaylistEntryCategoryActivity : AppCompatActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(
-            R.menu.playlist_entry_category_edit_menu, menu
+            R.menu.songsource_entry_category_edit_menu, menu
         )
         return super.onCreateOptionsMenu(menu)
     }

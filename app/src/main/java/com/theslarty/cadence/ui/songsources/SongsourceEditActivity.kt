@@ -25,42 +25,42 @@ import com.h6ah4i.android.widget.advrecyclerview.draggable.RecyclerViewDragDropM
 import com.h6ah4i.android.widget.advrecyclerview.utils.AbstractDraggableItemViewHolder
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
-import com.theslarty.cadence.types.category.Playlist
+import com.theslarty.cadence.types.category.Songsource
 import com.theslarty.cadence.types.id.CategoryID
-import com.theslarty.cadence.types.id.PlaylistID
-import com.theslarty.cadence.types.playlist.PlaylistEntry
-import com.theslarty.cadence.types.playlist.PlaylistEntryType
+import com.theslarty.cadence.types.id.SongsourceID
+import com.theslarty.cadence.types.songsource.SongsourceEntry
+import com.theslarty.cadence.types.songsource.SongsourceEntryType
 
 
-class PlaylistEditActivity : AppCompatActivity() {
+class SongsourceEditActivity : AppCompatActivity() {
 
-    inner class DisplayedEntry(var index: Int, var displayText: String, var entry: PlaylistEntry) {}
+    inner class DisplayedEntry(var index: Int, var displayText: String, var entry: SongsourceEntry) {}
 
     companion object {
-        var PLAYLIST_ID = "playlistID"
+        var SONGSOURCE_ID = "songsourceID"
     }
 
-    private lateinit var _playlistNameEdit: TextView
-    private var _playlistID: PlaylistID? = null
-    private var _playlist: Playlist? = null
-    private lateinit var _adapter: PlaylistEntryListAdapter
+    private lateinit var _songsourceNameEdit: TextView
+    private var _songsourceID: SongsourceID? = null
+    private var _songsource: Songsource? = null
+    private lateinit var _adapter: SongsourceEntryListAdapter
     private lateinit var _displayEntries: MutableList<DisplayedEntry>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_playlist_edit)
+        setContentView(R.layout.activity_songsource_edit)
 
-        if (intent.hasExtra(PLAYLIST_ID)) {
-            _playlistID = PlaylistID(intent.getIntExtra(PLAYLIST_ID, -1))
-            _playlist = DataManager.shared.db.getPlaylistByID(_playlistID!!)
+        if (intent.hasExtra(SONGSOURCE_ID)) {
+            _songsourceID = SongsourceID(intent.getIntExtra(SONGSOURCE_ID, -1))
+            _songsource = DataManager.shared.db.getSongsourceByID(_songsourceID!!)
         }
 
-        supportActionBar!!.title = if (_playlistID == null) "Create Playlist" else "Edit Playlist"
+        supportActionBar!!.title = if (_songsourceID == null) "Create Songsource" else "Edit Songsource"
 
-        _playlistNameEdit = findViewById(R.id.playlist_name)
+        _songsourceNameEdit = findViewById(R.id.songsource_name)
 
-        if (_playlist != null) {
-            _playlistNameEdit.text = _playlist!!.name
+        if (_songsource != null) {
+            _songsourceNameEdit.text = _songsource!!.name
 
 
         }
@@ -77,11 +77,11 @@ class PlaylistEditActivity : AppCompatActivity() {
 
         recyclerView.layoutManager = LinearLayoutManager(this)
 
-        _adapter = PlaylistEntryListAdapter()
+        _adapter = SongsourceEntryListAdapter()
         _adapter.setOnClickListener {
-            if (it.entry.type == PlaylistEntryType.INCLUDED_CATEGORIES || it.entry.type == PlaylistEntryType.EXCLUDED_CATEGORIES) {
+            if (it.entry.type == SongsourceEntryType.INCLUDED_CATEGORIES || it.entry.type == SongsourceEntryType.EXCLUDED_CATEGORIES) {
                 launchCategoryIncludeExclude(
-                    it.entry.type == PlaylistEntryType.EXCLUDED_CATEGORIES, it
+                    it.entry.type == SongsourceEntryType.EXCLUDED_CATEGORIES, it
                 )
             }
         }
@@ -90,7 +90,7 @@ class PlaylistEditActivity : AppCompatActivity() {
         fab.setOnClickListener(View.OnClickListener {
             val popup = PopupMenu(this, fab)
             val inflater: MenuInflater = popup.getMenuInflater()
-            inflater.inflate(com.theslarty.cadence.R.menu.playlist_add_entry_menu, popup.getMenu())
+            inflater.inflate(com.theslarty.cadence.R.menu.songsource_add_entry_menu, popup.getMenu())
 
             popup.setOnMenuItemClickListener { menuItem ->
                 when (menuItem.itemId) {
@@ -123,8 +123,8 @@ class PlaylistEditActivity : AppCompatActivity() {
     private fun loadItUp() {
         _displayEntries = mutableListOf()
 
-        if (_playlistID != null) {
-            val entries = DataManager.shared.db.getEntriesForPlaylist(_playlistID!!)
+        if (_songsourceID != null) {
+            val entries = DataManager.shared.db.getEntriesForSongsource(_songsourceID!!)
             for (entry in entries) {
                 addDisplayEntryToEnd(entry)
             }
@@ -137,7 +137,7 @@ class PlaylistEditActivity : AppCompatActivity() {
             if (data != null) {
 
                 val returnedCatList =
-                    data.getIntegerArrayListExtra(PlaylistEntryCategoryActivity.SELECTED_CATEGORIES)
+                    data.getIntegerArrayListExtra(SongsourceEntryCategoryActivity.SELECTED_CATEGORIES)
 
                 Log.d("LIZARD", "onActivityResult... cat list")
                 var catList = listOf<CategoryID>()
@@ -151,9 +151,9 @@ class PlaylistEditActivity : AppCompatActivity() {
                 }
 
                 // We're editing
-                if (data.hasExtra(PlaylistEntryCategoryActivity.ENTRY_INDEX)) {
+                if (data.hasExtra(SongsourceEntryCategoryActivity.ENTRY_INDEX)) {
 
-                    val entryIndex = data.getIntExtra(PlaylistEntryCategoryActivity.ENTRY_INDEX, -1)
+                    val entryIndex = data.getIntExtra(SongsourceEntryCategoryActivity.ENTRY_INDEX, -1)
                     Log.d("LIZARD", ">> editing $entryIndex")
 
                     val editIndex = findEntryWithIndex(entryIndex)
@@ -165,12 +165,12 @@ class PlaylistEditActivity : AppCompatActivity() {
                 // We're adding
                 else {
                     val excludeMode =
-                        data.getBooleanExtra(PlaylistEntryCategoryActivity.EXCLUDE_MODE, false)
+                        data.getBooleanExtra(SongsourceEntryCategoryActivity.EXCLUDE_MODE, false)
                     val type =
-                        if (excludeMode) PlaylistEntryType.EXCLUDED_CATEGORIES else PlaylistEntryType.INCLUDED_CATEGORIES
+                        if (excludeMode) SongsourceEntryType.EXCLUDED_CATEGORIES else SongsourceEntryType.INCLUDED_CATEGORIES
 
                     Log.d("LIZARD", ">> adding new!! excludeMode = $excludeMode, type = $type")
-                    addDisplayEntryToEnd(PlaylistEntry(type, catList))
+                    addDisplayEntryToEnd(SongsourceEntry(type, catList))
                 }
 
                 _adapter.notifyDataSetChanged()
@@ -184,27 +184,27 @@ class PlaylistEditActivity : AppCompatActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(
-            if (_playlistID == null) R.menu.playlist_add_menu else R.menu.playlist_edit_menu, menu
+            if (_songsourceID == null) R.menu.songsource_add_menu else R.menu.songsource_edit_menu, menu
         )
         return super.onCreateOptionsMenu(menu)
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
-            R.id.save -> savePlaylist()
-            R.id.delete -> maybeDeletePlaylist()
+            R.id.save -> saveSongsource()
+            R.id.delete -> maybeDeleteSongsource()
         }
         return super.onOptionsItemSelected(item)
     }
 
     private fun launchCategoryIncludeExclude(excludeMode: Boolean, entry: DisplayedEntry?) {
-        val myIntent = Intent(this, PlaylistEntryCategoryActivity::class.java)
+        val myIntent = Intent(this, SongsourceEntryCategoryActivity::class.java)
 
         val integerList = ArrayList<Int>()
-        myIntent.putExtra(PlaylistEntryCategoryActivity.EXCLUDE_MODE, excludeMode)
+        myIntent.putExtra(SongsourceEntryCategoryActivity.EXCLUDE_MODE, excludeMode)
 
         if (entry != null) {
-            myIntent.putExtra(PlaylistEntryCategoryActivity.ENTRY_INDEX, entry.index)
+            myIntent.putExtra(SongsourceEntryCategoryActivity.ENTRY_INDEX, entry.index)
 
             // Throw in all the categories we have
             for (cat in entry.entry.catList) {
@@ -213,22 +213,22 @@ class PlaylistEditActivity : AppCompatActivity() {
         }
 
         myIntent.putIntegerArrayListExtra(
-            PlaylistEntryCategoryActivity.SELECTED_CATEGORIES, integerList
+            SongsourceEntryCategoryActivity.SELECTED_CATEGORIES, integerList
         )
 
         this.startActivityForResult(myIntent, 0)
     }
 
     private fun addEverythingEntry() {
-        addDisplayEntryToEnd(PlaylistEntry(PlaylistEntryType.EVERYTHING, listOf()))
+        addDisplayEntryToEnd(SongsourceEntry(SongsourceEntryType.EVERYTHING, listOf()))
         _adapter.notifyDataSetChanged()
     }
 
-    private fun addDisplayEntryToEnd(entry: PlaylistEntry) {
+    private fun addDisplayEntryToEnd(entry: SongsourceEntry) {
         val text = when (entry.type) {
-            PlaylistEntryType.EVERYTHING -> "All Songs"
-            PlaylistEntryType.INCLUDED_CATEGORIES -> "${entry.catList.size} Included Categories"
-            PlaylistEntryType.EXCLUDED_CATEGORIES -> "${entry.catList.size} Excluded Categories"
+            SongsourceEntryType.EVERYTHING -> "All Songs"
+            SongsourceEntryType.INCLUDED_CATEGORIES -> "${entry.catList.size} Included Categories"
+            SongsourceEntryType.EXCLUDED_CATEGORIES -> "${entry.catList.size} Excluded Categories"
         }
 
         _displayEntries.add(DisplayedEntry(_displayEntries.size, text, entry))
@@ -243,20 +243,20 @@ class PlaylistEditActivity : AppCompatActivity() {
         return null // shouldn't happen
     }
 
-    private fun maybeDeletePlaylist() {
-        if (_playlistID != null) {
-            AlertDialog.Builder(this).setTitle("Delete").setMessage("Delete this playlist?")
+    private fun maybeDeleteSongsource() {
+        if (_songsourceID != null) {
+            AlertDialog.Builder(this).setTitle("Delete").setMessage("Delete this songsource?")
                 .setPositiveButton("Delete", { dialog, which ->
-                    DataManager.shared.db.deletePlaylist(_playlistID!!)
+                    DataManager.shared.db.deleteSongsource(_songsourceID!!)
                     finish()
                 }).setNegativeButton("Cancel", null).show()
         }
     }
 
-    private fun savePlaylist() {
+    private fun saveSongsource() {
 
         // First make sure we have a name
-        val name = _playlistNameEdit.text.trim()
+        val name = _songsourceNameEdit.text.trim()
         if (name.isEmpty()) {
             Toast.makeText(this, "Need a name!!", Toast.LENGTH_LONG).show()
             return
@@ -270,7 +270,7 @@ class PlaylistEditActivity : AppCompatActivity() {
 
         val db = DataManager.shared.db
 
-        val mutableEntryList = mutableListOf<PlaylistEntry>()
+        val mutableEntryList = mutableListOf<SongsourceEntry>()
         for (displayedEntry in _displayEntries) {
             mutableEntryList.add(displayedEntry.entry)
         }
@@ -283,15 +283,15 @@ class PlaylistEditActivity : AppCompatActivity() {
         }
         Log.d("LIZARD", "****************")
 
-        // we're editing, so we already have a playlist
-        if (_playlistID != null) {
-            db.updatePlaylistWithEntries(
-                _playlistID!!, _playlistNameEdit.text.trim().toString(), mutableEntryList.toList()
+        // we're editing, so we already have a songsource
+        if (_songsourceID != null) {
+            db.updateSongsourceWithEntries(
+                _songsourceID!!, _songsourceNameEdit.text.trim().toString(), mutableEntryList.toList()
             )
         } else {
-            Log.d("LIZARD", "Making new playlist!!!")
-            db.makePlaylistWithEntries(
-                _playlistNameEdit.text.trim().toString(), mutableEntryList.toList()
+            Log.d("LIZARD", "Making new songsource!!!")
+            db.makeSongsourceWithEntries(
+                _songsourceNameEdit.text.trim().toString(), mutableEntryList.toList()
             )
         }
 
@@ -299,7 +299,7 @@ class PlaylistEditActivity : AppCompatActivity() {
     }
 
 
-    inner class PlaylistEntryViewHolder(itemView: View) :
+    inner class SongsourceEntryViewHolder(itemView: View) :
         AbstractDraggableItemViewHolder(itemView) {
         var songName: TextView
         var container: LinearLayout
@@ -312,8 +312,8 @@ class PlaylistEditActivity : AppCompatActivity() {
         }
     }
 
-    inner class PlaylistEntryListAdapter() : RecyclerView.Adapter<PlaylistEntryViewHolder>(),
-        DraggableItemAdapter<PlaylistEntryViewHolder> {
+    inner class SongsourceEntryListAdapter() : RecyclerView.Adapter<SongsourceEntryViewHolder>(),
+        DraggableItemAdapter<SongsourceEntryViewHolder> {
         private var _onClickListener: ((DisplayedEntry) -> Unit)? = null
 
         fun setOnClickListener(onClickListener: (DisplayedEntry) -> Unit) {
@@ -328,13 +328,13 @@ class PlaylistEditActivity : AppCompatActivity() {
             return _displayEntries[position].index.toLong() // need to return stable (= not change even after reordered) value
         }
 
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PlaylistEntryViewHolder {
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SongsourceEntryViewHolder {
             val v: View = LayoutInflater.from(parent.context)
-                .inflate(R.layout.playlist_entry_list_item, parent, false)
-            return PlaylistEntryViewHolder(v)
+                .inflate(R.layout.songsource_entry_list_item, parent, false)
+            return SongsourceEntryViewHolder(v)
         }
 
-        override fun onBindViewHolder(holder: PlaylistEntryViewHolder, position: Int) {
+        override fun onBindViewHolder(holder: SongsourceEntryViewHolder, position: Int) {
             val dpl = _displayEntries[position]
             holder.songName.text = dpl.displayText
 
@@ -367,7 +367,7 @@ class PlaylistEditActivity : AppCompatActivity() {
         }
 
         override fun onCheckCanStartDrag(
-            holder: PlaylistEntryViewHolder,
+            holder: SongsourceEntryViewHolder,
             position: Int,
             x: Int,
             y: Int,
@@ -376,7 +376,7 @@ class PlaylistEditActivity : AppCompatActivity() {
         }
 
         override fun onGetItemDraggableRange(
-            holder: PlaylistEntryViewHolder,
+            holder: SongsourceEntryViewHolder,
             position: Int,
         ): ItemDraggableRange? {
             return null

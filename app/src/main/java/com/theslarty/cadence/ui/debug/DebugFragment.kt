@@ -1,6 +1,5 @@
 package com.theslarty.cadence.ui.debug
 
-import android.app.ActivityManager
 import android.app.AlertDialog
 import android.content.Context
 import android.content.DialogInterface
@@ -16,7 +15,6 @@ import android.widget.Button
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
-import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import com.theslarty.cadence.R
@@ -24,7 +22,6 @@ import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.core.TestCases
 import com.theslarty.cadence.databinding.FragmentDebugBinding
 import com.theslarty.cadence.media.SessionPlayer
-import com.theslarty.cadence.session.LizardForegroundService
 import com.theslarty.cadence.ui.MainActivity
 import com.theslarty.cadence.ui.song_editor.SongEditActivity
 import com.theslarty.cadence.ui.song_editor.TapBPMActivity
@@ -62,7 +59,7 @@ class HomeFragment : Fragment() {
 
         val textView2: TextView = binding.textHome2
         val nukeButton: Button = binding.nukeButton
-        val nukePlaylistsButton: Button = binding.nukePlaylistsButton
+        val nukeSongsourcesButton: Button = binding.nukeSongsourcesButton
         val exportButton: Button = binding.exportButton
         val importButton: Button = binding.importButton
         val tapButton: Button = binding.tapButton
@@ -106,17 +103,17 @@ class HomeFragment : Fragment() {
         })
 
 
-        nukePlaylistsButton.setOnClickListener(View.OnClickListener {
+        nukeSongsourcesButton.setOnClickListener(View.OnClickListener {
 
-            AlertDialog.Builder(getContext()).setTitle("About to Nuke Playlists")
-                .setMessage("Nuke Playlists?")
+            AlertDialog.Builder(getContext()).setTitle("About to Nuke Songsources")
+                .setMessage("Nuke Songsources?")
                 .setPositiveButton("Nuke", DialogInterface.OnClickListener { dialog, which ->
 
                     val toast = Toast.makeText(
-                        context, "NUKE PLAYLISTS.", Toast.LENGTH_SHORT
+                        context, "NUKE SONGSOURCES.", Toast.LENGTH_SHORT
                     ) // in Activity
                     toast.show()
-                    DataManager.shared.db.nukeAllPlaylists()
+                    DataManager.shared.db.nukeAllSongsources()
 
                 }).setNegativeButton("Cancel", null).show()
 //            DataManager.shared.db.awesome()
