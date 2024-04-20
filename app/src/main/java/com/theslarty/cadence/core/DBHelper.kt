@@ -13,17 +13,17 @@ import androidx.core.database.getIntOrNull
 import androidx.core.database.getStringOrNull
 import com.theslarty.cadence.types.category.Category
 import com.theslarty.cadence.types.category.CategoryForSong
-import com.theslarty.cadence.types.category.Songsource
+import com.theslarty.cadence.types.category.Superlist
 import com.theslarty.cadence.types.id.CategoryID
-import com.theslarty.cadence.types.id.SongsourceEntryID
-import com.theslarty.cadence.types.id.SongsourceID
+import com.theslarty.cadence.types.id.SuperlistEntryID
+import com.theslarty.cadence.types.id.SuperlistID
 import com.theslarty.cadence.types.id.RunSessionID
 import com.theslarty.cadence.types.id.SongID
 import com.theslarty.cadence.types.imex.ImportExport
 import com.theslarty.cadence.types.imex.SongCategoryJunction
 import com.theslarty.cadence.types.imex.SongData
-import com.theslarty.cadence.types.songsource.SongsourceEntry
-import com.theslarty.cadence.types.songsource.SongsourceEntryType
+import com.theslarty.cadence.types.superlist.SuperlistEntry
+import com.theslarty.cadence.types.superlist.SuperlistEntryType
 import com.theslarty.cadence.types.session.RunSessionData
 import com.theslarty.cadence.types.session.RunSessionNameAndID
 import com.theslarty.cadence.types.song.SongBPM
@@ -81,19 +81,19 @@ class DBHelper(
         // ID columns
         val COLUMN_SONG_ID = "song_id"
         val COLUMN_CATEGORY_ID = "category_id"
-        val COLUMN_SONGSOURCE_ENTRY_ID = "songsource_entry_id"
-        val COLUMN_SONGSOURCE_ID = "songsource_id"
+        val COLUMN_SUPERLIST_ENTRY_ID = "superlist_entry_id"
+        val COLUMN_SUPERLIST_ID = "superlist_id"
 
-        // Songsources
-        val TABLE_SONGSOURCES = "songsources"
-        val COLUMN_SONGSOURCE_NAME = "name"
+        // Superlists
+        val TABLE_SUPERLISTS = "superlists"
+        val COLUMN_SUPERLIST_NAME = "name"
 
-        // Songsource entry
-        val TABLE_SONGSOURCE_ENTRIES = "songsource_entries"
-        val COLUMN_SONGSOURCE_ENTRIES_TYPE = "type"
+        // Superlist entry
+        val TABLE_SUPERLIST_ENTRIES = "superlist_entries"
+        val COLUMN_SUPERLIST_ENTRIES_TYPE = "type"
 
-        // Songsource ID groups
-        val TABLE_SONGSOURCE_ENTRY_CATEGORIES = "songsource_entry_categories"
+        // Superlist ID groups
+        val TABLE_SUPERLIST_ENTRY_CATEGORIES = "superlist_entry_categories"
 
         // Sessions
         val TABLE_SESSIONS = "sessions"
@@ -135,45 +135,45 @@ class DBHelper(
             """.trimIndent()
         db.execSQL(createSongCategoryJunctionTable)
 
-        val createSongsourcesTable = """
-            CREATE TABLE $TABLE_SONGSOURCES (
+        val createSuperlistsTable = """
+            CREATE TABLE $TABLE_SUPERLISTS (
                 $COLUMN_ID INTEGER PRIMARY KEY,
-                $COLUMN_SONGSOURCE_NAME TEXT
+                $COLUMN_SUPERLIST_NAME TEXT
             )
             """.trimIndent()
-        db.execSQL(createSongsourcesTable)
+        db.execSQL(createSuperlistsTable)
 
-        val createSongsourceEntriesTable = """
-            CREATE TABLE $TABLE_SONGSOURCE_ENTRIES (
+        val createSuperlistEntriesTable = """
+            CREATE TABLE $TABLE_SUPERLIST_ENTRIES (
                 $COLUMN_ID INTEGER PRIMARY KEY,
-                $COLUMN_SONGSOURCE_ENTRIES_TYPE INTEGER,
-                $COLUMN_SONGSOURCE_ID INTEGER,
-                FOREIGN KEY ($COLUMN_SONGSOURCE_ID) REFERENCES $TABLE_SONGSOURCES($COLUMN_ID)
+                $COLUMN_SUPERLIST_ENTRIES_TYPE INTEGER,
+                $COLUMN_SUPERLIST_ID INTEGER,
+                FOREIGN KEY ($COLUMN_SUPERLIST_ID) REFERENCES $TABLE_SUPERLISTS($COLUMN_ID)
             )
             """.trimIndent()
-        db.execSQL(createSongsourceEntriesTable)
+        db.execSQL(createSuperlistEntriesTable)
 
-        val createSongsourceEntryCategoryJunctionTable = """
-            CREATE TABLE $TABLE_SONGSOURCE_ENTRY_CATEGORIES (
-                $COLUMN_SONGSOURCE_ENTRY_ID INTEGER,
+        val createSuperlistEntryCategoryJunctionTable = """
+            CREATE TABLE $TABLE_SUPERLIST_ENTRY_CATEGORIES (
+                $COLUMN_SUPERLIST_ENTRY_ID INTEGER,
                 $COLUMN_CATEGORY_ID INTEGER,
-                FOREIGN KEY ($COLUMN_SONGSOURCE_ENTRY_ID) REFERENCES $TABLE_SONGSOURCE_ENTRIES($COLUMN_ID),
+                FOREIGN KEY ($COLUMN_SUPERLIST_ENTRY_ID) REFERENCES $TABLE_SUPERLIST_ENTRIES($COLUMN_ID),
                 FOREIGN KEY ($COLUMN_CATEGORY_ID) REFERENCES $TABLE_CATEGORIES($COLUMN_ID),
-                PRIMARY KEY ($COLUMN_SONGSOURCE_ENTRY_ID, $COLUMN_CATEGORY_ID)
+                PRIMARY KEY ($COLUMN_SUPERLIST_ENTRY_ID, $COLUMN_CATEGORY_ID)
             )
             """.trimIndent()
-        db.execSQL(createSongsourceEntryCategoryJunctionTable)
+        db.execSQL(createSuperlistEntryCategoryJunctionTable)
 
         val createSessionsTable = """
             CREATE TABLE $TABLE_SESSIONS (
                 $COLUMN_ID INTEGER PRIMARY KEY,
                 $COLUMN_SESSION_NAME TEXT,
-                $COLUMN_SONGSOURCE_ID INTEGER,
+                $COLUMN_SUPERLIST_ID INTEGER,
                 $COLUMN_VOLUME INTEGER,
                 $COLUMN_ENABLE_MEDIA_CONTROLS INTEGER,
                 $COLUMN_PLAY_LOGGING INTEGER,
                 $COLUMN_SESSION_BPM REAL,
-                FOREIGN KEY ($COLUMN_SONGSOURCE_ID) REFERENCES $TABLE_SONGSOURCES($COLUMN_ID)                
+                FOREIGN KEY ($COLUMN_SUPERLIST_ID) REFERENCES $TABLE_SUPERLISTS($COLUMN_ID)                
             )
             """.trimIndent()
         db.execSQL(createSessionsTable)
@@ -697,18 +697,18 @@ class DBHelper(
     }
 
     fun numActiveSongs(
-        songsourceEntryType: SongsourceEntryType,
+        superlistEntryType: SuperlistEntryType,
         catList: List<CategoryID>?
     ): Int {
         val query =
-            if (songsourceEntryType == SongsourceEntryType.EXCLUDED_CATEGORIES && catList != null) {
+            if (superlistEntryType == SuperlistEntryType.EXCLUDED_CATEGORIES && catList != null) {
                 val catty = catListString(catList)
                 """
                 select count(*) from $TABLE_SONGS s
                 LEFT JOIN $TABLE_SONG_CATEGORIES sc ON s._id = sc.song_id
                 WHERE (sc.category_id IS NULL OR sc.category_id NOT IN $catty) AND s.$COLUMN_SONG_STATUS = ${Status.ACTIVE.value}      
             """.trimIndent()
-            } else if (songsourceEntryType == SongsourceEntryType.INCLUDED_CATEGORIES && catList != null) {
+            } else if (superlistEntryType == SuperlistEntryType.INCLUDED_CATEGORIES && catList != null) {
                 val catty = catListString(catList)
                 """
                 select count(*) from $TABLE_SONGS s
@@ -737,7 +737,7 @@ class DBHelper(
     }
 
     fun randomActiveSongList(
-        songsourceEntryType: SongsourceEntryType,
+        superlistEntryType: SuperlistEntryType,
         catList: List<CategoryID>?,
         startOffset: Int,
         numSongs: Int,
@@ -745,7 +745,7 @@ class DBHelper(
         val mutList = mutableListOf<SongID>()
 
         val query =
-            if (songsourceEntryType == SongsourceEntryType.EXCLUDED_CATEGORIES && catList != null) {
+            if (superlistEntryType == SuperlistEntryType.EXCLUDED_CATEGORIES && catList != null) {
                 Log.d("LIZARD", "YEAAAAAAAAHHHHHH!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
                 val catty = catListString(catList)
                 val ending = """ s 
@@ -755,7 +755,7 @@ class DBHelper(
                 LIMIT $numSongs OFFSET $startOffset
             """.trimIndent()
                 getBasicSongSelectQuery(ending)
-            } else if (songsourceEntryType == SongsourceEntryType.INCLUDED_CATEGORIES && catList != null) {
+            } else if (superlistEntryType == SuperlistEntryType.INCLUDED_CATEGORIES && catList != null) {
                 val catty = catListString(catList)
                 val ending = """ s 
                 JOIN $TABLE_SONG_CATEGORIES sc ON s.$COLUMN_ID = sc.$COLUMN_SONG_ID
@@ -814,14 +814,14 @@ class DBHelper(
         // Kill the song/category junction table
         db.execSQL("DROP TABLE IF EXISTS $TABLE_SONG_CATEGORIES")
 
-        // Kill the songsources table
-        db.execSQL("DROP TABLE IF EXISTS $TABLE_SONGSOURCES")
+        // Kill the superlists table
+        db.execSQL("DROP TABLE IF EXISTS $TABLE_SUPERLISTS")
 
-        // Kill the songsource entries table
-        db.execSQL("DROP TABLE IF EXISTS $TABLE_SONGSOURCE_ENTRIES")
+        // Kill the superlist entries table
+        db.execSQL("DROP TABLE IF EXISTS $TABLE_SUPERLIST_ENTRIES")
 
-        // Kill the songsource entry/category junction table
-        db.execSQL("DROP TABLE IF EXISTS $TABLE_SONGSOURCE_ENTRY_CATEGORIES")
+        // Kill the superlist entry/category junction table
+        db.execSQL("DROP TABLE IF EXISTS $TABLE_SUPERLIST_ENTRY_CATEGORIES")
 
         // Kill the sessions table
         db.execSQL("DROP TABLE IF EXISTS $TABLE_SESSIONS")
@@ -1129,30 +1129,30 @@ class DBHelper(
         return nFailed
     }
 
-    fun getAllSongsources(): List<Songsource> {
-        val list = mutableListOf<Songsource>()
+    fun getAllSuperlists(): List<Superlist> {
+        val list = mutableListOf<Superlist>()
 
         val query =
-            "SELECT $COLUMN_ID, $COLUMN_SONGSOURCE_NAME from $TABLE_SONGSOURCES ORDER BY $COLUMN_SONGSOURCE_NAME ASC"
+            "SELECT $COLUMN_ID, $COLUMN_SUPERLIST_NAME from $TABLE_SUPERLISTS ORDER BY $COLUMN_SUPERLIST_NAME ASC"
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)
 
         while (cursor.moveToNext()) {
-            list.add(Songsource(SongsourceID(cursor.getInt(0)), cursor.getString(1)))
+            list.add(Superlist(SuperlistID(cursor.getInt(0)), cursor.getString(1)))
         }
 
         cursor.close()
         return list.toList()
     }
 
-    fun getSongsourceByID(id: SongsourceID): Songsource? {
+    fun getSuperlistByID(id: SuperlistID): Superlist? {
         val db = this.readableDatabase
         val query =
-            "SELECT $COLUMN_ID, $COLUMN_SONGSOURCE_NAME from $TABLE_SONGSOURCES WHERE $COLUMN_ID=?"
+            "SELECT $COLUMN_ID, $COLUMN_SUPERLIST_NAME from $TABLE_SUPERLISTS WHERE $COLUMN_ID=?"
 
         db.rawQuery(query, arrayOf(id.value.toString())).use { // .use requires API 16
             if (it.moveToFirst()) {
-                return Songsource(SongsourceID(it.getInt(0)), it.getString(1))
+                return Superlist(SuperlistID(it.getInt(0)), it.getString(1))
             }
         }
 
@@ -1161,10 +1161,10 @@ class DBHelper(
 
     private fun getCategoriesForEntry(
         db: SQLiteDatabase,
-        entryID: SongsourceEntryID,
+        entryID: SuperlistEntryID,
     ): List<CategoryID> {
         val query =
-            "SELECT $COLUMN_SONGSOURCE_ENTRY_ID, $COLUMN_CATEGORY_ID from $TABLE_SONGSOURCE_ENTRY_CATEGORIES WHERE $COLUMN_SONGSOURCE_ENTRY_ID=?"
+            "SELECT $COLUMN_SUPERLIST_ENTRY_ID, $COLUMN_CATEGORY_ID from $TABLE_SUPERLIST_ENTRY_CATEGORIES WHERE $COLUMN_SUPERLIST_ENTRY_ID=?"
 
         Log.d("LIZARD", "^^^^^^^^^^^^^^^^^^^^ Getting cats for entry $entryID")
 
@@ -1177,17 +1177,17 @@ class DBHelper(
         return mutList.toList()
     }
 
-    fun getEntriesForSongsource(songsourceID: SongsourceID): MutableList<SongsourceEntry> {
+    fun getEntriesForSuperlist(superlistID: SuperlistID): MutableList<SuperlistEntry> {
         val db = this.readableDatabase
         val query =
-            "SELECT $COLUMN_ID, $COLUMN_SONGSOURCE_ENTRIES_TYPE from $TABLE_SONGSOURCE_ENTRIES WHERE $COLUMN_SONGSOURCE_ID=?"
+            "SELECT $COLUMN_ID, $COLUMN_SUPERLIST_ENTRIES_TYPE from $TABLE_SUPERLIST_ENTRIES WHERE $COLUMN_SUPERLIST_ID=?"
 
-        val mutableList = mutableListOf<SongsourceEntry>()
-        val cursor = db.rawQuery(query, arrayOf(songsourceID.value.toString()))
+        val mutableList = mutableListOf<SuperlistEntry>()
+        val cursor = db.rawQuery(query, arrayOf(superlistID.value.toString()))
         while (cursor.moveToNext()) {
-            val entryID = SongsourceEntryID(cursor.getInt(0))
-            val entryType = SongsourceEntryType.fromInt(cursor.getInt(1))
-            mutableList.add(SongsourceEntry(entryType, getCategoriesForEntry(db, entryID)))
+            val entryID = SuperlistEntryID(cursor.getInt(0))
+            val entryType = SuperlistEntryType.fromInt(cursor.getInt(1))
+            mutableList.add(SuperlistEntry(entryType, getCategoriesForEntry(db, entryID)))
         }
 
         return mutableList
@@ -1202,63 +1202,63 @@ class DBHelper(
 //        db.close()
 //    }
 
-    fun deleteSongsource(songsourceID: SongsourceID) {
+    fun deleteSuperlist(superlistID: SuperlistID) {
         val db = this.writableDatabase
 
-        // Nuke everything in the songsource
-        deleteSongsourceContentsButNotSongsource(db, songsourceID)
+        // Nuke everything in the superlist
+        deleteSuperlistContentsButNotSuperlist(db, superlistID)
 
-        // Now delete the songsource itself
+        // Now delete the superlist itself
         db.delete(
-            TABLE_SONGSOURCES, "$COLUMN_ID=?", arrayOf<String>(songsourceID.value.toString())
+            TABLE_SUPERLISTS, "$COLUMN_ID=?", arrayOf<String>(superlistID.value.toString())
         )
     }
 
-    private fun deleteSongsourceCategoryEntries(db: SQLiteDatabase, entryID: SongsourceEntryID) {
-        // Delete all the categories for this songsource
+    private fun deleteSuperlistCategoryEntries(db: SQLiteDatabase, entryID: SuperlistEntryID) {
+        // Delete all the categories for this superlist
         db.delete(
-            TABLE_SONGSOURCE_ENTRY_CATEGORIES,
-            "$COLUMN_SONGSOURCE_ENTRY_ID=?",
+            TABLE_SUPERLIST_ENTRY_CATEGORIES,
+            "$COLUMN_SUPERLIST_ENTRY_ID=?",
             arrayOf<String>(entryID.value.toString())
         )
     }
 
-    fun nukeAllSongsources() {
+    fun nukeAllSuperlists() {
         val db = this.writableDatabase
 
-        // Kill the songsources table
-        db.execSQL("DELETE FROM $TABLE_SONGSOURCES")
+        // Kill the superlists table
+        db.execSQL("DELETE FROM $TABLE_SUPERLISTS")
 
-        // Kill the songsource entries table
-        db.execSQL("DELETE FROM $TABLE_SONGSOURCE_ENTRIES")
+        // Kill the superlist entries table
+        db.execSQL("DELETE FROM $TABLE_SUPERLIST_ENTRIES")
 
-        // Kill the songsource entry/category junction table
-        db.execSQL("DELETE FROM $TABLE_SONGSOURCE_ENTRY_CATEGORIES")
+        // Kill the superlist entry/category junction table
+        db.execSQL("DELETE FROM $TABLE_SUPERLIST_ENTRY_CATEGORIES")
 
         db.execSQL("DELETE FROM $TABLE_SESSIONS")
     }
 
-    private fun deleteSongsourceContentsButNotSongsource(db: SQLiteDatabase, songsourceID: SongsourceID) {
-        Log.d("LIZARD", "deleteSongsourceContentsButNotSongsource!!!")
+    private fun deleteSuperlistContentsButNotSuperlist(db: SQLiteDatabase, superlistID: SuperlistID) {
+        Log.d("LIZARD", "deleteSuperlistContentsButNotSuperlist!!!")
 
-        // Find all the entries for this songsource
+        // Find all the entries for this superlist
         val query =
-            "SELECT $COLUMN_ID, $COLUMN_SONGSOURCE_ENTRIES_TYPE from $TABLE_SONGSOURCE_ENTRIES WHERE $COLUMN_ID = ${songsourceID.value}"
+            "SELECT $COLUMN_ID, $COLUMN_SUPERLIST_ENTRIES_TYPE from $TABLE_SUPERLIST_ENTRIES WHERE $COLUMN_ID = ${superlistID.value}"
         val cursor = db.rawQuery(query, null)
         while (cursor.moveToNext()) {
 
             val entryID = cursor.getInt(0)
-            val type = SongsourceEntryType.fromInt(cursor.getInt(1))
+            val type = SuperlistEntryType.fromInt(cursor.getInt(1))
             Log.d("LIZARD", "  entry $entryID")
 
             when (type) {
 
-                SongsourceEntryType.INCLUDED_CATEGORIES -> deleteSongsourceCategoryEntries(
-                    db, SongsourceEntryID(entryID)
+                SuperlistEntryType.INCLUDED_CATEGORIES -> deleteSuperlistCategoryEntries(
+                    db, SuperlistEntryID(entryID)
                 )
 
-                SongsourceEntryType.EXCLUDED_CATEGORIES -> deleteSongsourceCategoryEntries(
-                    db, SongsourceEntryID(entryID)
+                SuperlistEntryType.EXCLUDED_CATEGORIES -> deleteSuperlistCategoryEntries(
+                    db, SuperlistEntryID(entryID)
                 )
 
                 else -> {}
@@ -1266,36 +1266,36 @@ class DBHelper(
         }
         cursor.close()
 
-        // Then delete the entries for the songsource
+        // Then delete the entries for the superlist
         db.delete(
-            TABLE_SONGSOURCE_ENTRIES,
-            "$COLUMN_SONGSOURCE_ID=?",
-            arrayOf<String>(songsourceID.value.toString())
+            TABLE_SUPERLIST_ENTRIES,
+            "$COLUMN_SUPERLIST_ID=?",
+            arrayOf<String>(superlistID.value.toString())
         )
     }
 
-    private fun updateSongsourceWithEntries(
+    private fun updateSuperlistWithEntries(
         db: SQLiteDatabase,
-        songsourceID: SongsourceID,
-        entries: List<SongsourceEntry>,
+        superlistID: SuperlistID,
+        entries: List<SuperlistEntry>,
     ) {
 
-        // First nuke everything in the songsource (but not the songsource itself)
-        deleteSongsourceContentsButNotSongsource(db, songsourceID)
+        // First nuke everything in the superlist (but not the superlist itself)
+        deleteSuperlistContentsButNotSuperlist(db, superlistID)
 
         // Loop through and insert the entries
         for (entry in entries) {
 
-            // add an entry, link it with the songsource
+            // add an entry, link it with the superlist
             var values = ContentValues()
-            values.put(COLUMN_SONGSOURCE_ENTRIES_TYPE, entry.type.ordinal)
-            values.put(COLUMN_SONGSOURCE_ID, songsourceID.value)
+            values.put(COLUMN_SUPERLIST_ENTRIES_TYPE, entry.type.ordinal)
+            values.put(COLUMN_SUPERLIST_ID, superlistID.value)
             val entryID = db.insertWithOnConflict(
-                TABLE_SONGSOURCE_ENTRIES, null, values, SQLiteDatabase.CONFLICT_IGNORE
+                TABLE_SUPERLIST_ENTRIES, null, values, SQLiteDatabase.CONFLICT_IGNORE
             )
 
             // For categories, insert all of those
-            if (entry.type == SongsourceEntryType.INCLUDED_CATEGORIES || entry.type == SongsourceEntryType.EXCLUDED_CATEGORIES) {
+            if (entry.type == SuperlistEntryType.INCLUDED_CATEGORIES || entry.type == SuperlistEntryType.EXCLUDED_CATEGORIES) {
 
                 Log.d("LIZARD", "   entry type ${entry.type} with ${entry.catList.size} cats")
 
@@ -1304,10 +1304,10 @@ class DBHelper(
 
                     Log.d("LIZARD", "      adding cat $entryID ${cat.value}")
 
-                    values.put(COLUMN_SONGSOURCE_ENTRY_ID, entryID)
+                    values.put(COLUMN_SUPERLIST_ENTRY_ID, entryID)
                     values.put(COLUMN_CATEGORY_ID, cat.value)
                     db.insertWithOnConflict(
-                        TABLE_SONGSOURCE_ENTRY_CATEGORIES,
+                        TABLE_SUPERLIST_ENTRY_CATEGORIES,
                         null,
                         values,
                         SQLiteDatabase.CONFLICT_IGNORE
@@ -1317,45 +1317,45 @@ class DBHelper(
         }
     }
 
-    fun updateSongsourceWithEntries(
-        songsourceID: SongsourceID,
+    fun updateSuperlistWithEntries(
+        superlistID: SuperlistID,
         name: String,
-        entries: List<SongsourceEntry>,
+        entries: List<SuperlistEntry>,
     ) {
         val db = writableDatabase
 
-        // Update the songsource name
+        // Update the superlist name
         val values = ContentValues()
-        values.put(COLUMN_SONGSOURCE_NAME, name)
-        db.update(TABLE_SONGSOURCES, values, "$COLUMN_ID = ?", arrayOf(songsourceID.value.toString()));
+        values.put(COLUMN_SUPERLIST_NAME, name)
+        db.update(TABLE_SUPERLISTS, values, "$COLUMN_ID = ?", arrayOf(superlistID.value.toString()));
 
         // Call the other function to do the rest of the work
-        updateSongsourceWithEntries(db, songsourceID, entries)
+        updateSuperlistWithEntries(db, superlistID, entries)
 
         db.close()
     }
 
-    fun makeSongsourceWithEntries(songsourceName: String, entries: List<SongsourceEntry>) {
+    fun makeSuperlistWithEntries(superlistName: String, entries: List<SuperlistEntry>) {
         val db = writableDatabase
 
-        Log.d("LIZARD", "make songsource with name $songsourceName and ${entries.size} entries")
+        Log.d("LIZARD", "make superlist with name $superlistName and ${entries.size} entries")
 
-        // make a songsource, get the ID
+        // make a superlist, get the ID
         val values = ContentValues()
-        values.put(COLUMN_SONGSOURCE_NAME, songsourceName)
-        val songsourceID = db.insertWithOnConflict(
-            TABLE_SONGSOURCES, null, values, SQLiteDatabase.CONFLICT_IGNORE
+        values.put(COLUMN_SUPERLIST_NAME, superlistName)
+        val superlistID = db.insertWithOnConflict(
+            TABLE_SUPERLISTS, null, values, SQLiteDatabase.CONFLICT_IGNORE
         )
 
-        Log.d("LIZARD", "Made songsource!! new ID = $songsourceID")
+        Log.d("LIZARD", "Made superlist!! new ID = $superlistID")
 
         // Call the other function to do the rest of the work
-        updateSongsourceWithEntries(db, SongsourceID(songsourceID.toInt()), entries)
+        updateSuperlistWithEntries(db, SuperlistID(superlistID.toInt()), entries)
     }
 
     private fun makeContentValuesForRunSessionData(runSessionData: RunSessionData): ContentValues {
         val values = ContentValues()
-        values.put(COLUMN_SONGSOURCE_ID, runSessionData.songsourceID.value)
+        values.put(COLUMN_SUPERLIST_ID, runSessionData.superlistID.value)
         values.put(COLUMN_SESSION_NAME, runSessionData.sessionName)
         values.put(COLUMN_VOLUME, runSessionData.startingVolume)
         values.put(COLUMN_ENABLE_MEDIA_CONTROLS, runSessionData.enableSysControls)
@@ -1419,7 +1419,7 @@ class DBHelper(
         val query = """
             SELECT 
                 $COLUMN_SESSION_NAME,
-                $COLUMN_SONGSOURCE_ID,
+                $COLUMN_SUPERLIST_ID,
                 $COLUMN_VOLUME,
                 $COLUMN_SESSION_BPM,
                 $COLUMN_ENABLE_MEDIA_CONTROLS,
@@ -1443,7 +1443,7 @@ class DBHelper(
 
         val runSessionData = RunSessionData(
             cursor.getString(0),
-            SongsourceID(cursor.getInt(1)),
+            SuperlistID(cursor.getInt(1)),
             cursor.getInt(2),
             cursor.getFloatOrNull(3),
             if (cursor.getInt(4) == 0) false else true,

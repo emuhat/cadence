@@ -5,7 +5,7 @@ import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.types.Settings
 import com.theslarty.cadence.types.id.CategoryID
 import com.theslarty.cadence.types.id.RunSessionID
-import com.theslarty.cadence.types.songsource.SongsourceEntryType
+import com.theslarty.cadence.types.superlist.SuperlistEntryType
 import com.theslarty.cadence.types.song.SongAndClickerSpec
 import java.util.Random
 
@@ -19,7 +19,7 @@ class CadencedRunSession(runSessionID: RunSessionID) : SessionInterface {
     private var _rand = Random()
     private var _runSessionID = runSessionID
     private var _catList: List<CategoryID>? = null
-    private var _songsourceEntryType = SongsourceEntryType.EVERYTHING
+    private var _superlistEntryType = SuperlistEntryType.EVERYTHING
 
     init {
         val db = DataManager.shared.db
@@ -28,26 +28,26 @@ class CadencedRunSession(runSessionID: RunSessionID) : SessionInterface {
         val sessionData = db.getRunSessionDataForID(_runSessionID)
         assert(sessionData != null)
 
-        // Grab the songsource
-        val songsource = db.getSongsourceByID(sessionData!!.songsourceID)
-        assert(songsource != null)
+        // Grab the superlist
+        val superlist = db.getSuperlistByID(sessionData!!.superlistID)
+        assert(superlist != null)
 
         // Grab all the entries
-        val songsourceEntries = db.getEntriesForSongsource(songsource!!.id)
-        if (!songsourceEntries.isEmpty()) {
+        val superlistEntries = db.getEntriesForSuperlist(superlist!!.id)
+        if (!superlistEntries.isEmpty()) {
 
             // Grab the first entry (for now)
-            val firstEntry = songsourceEntries[0]
-            _songsourceEntryType = firstEntry.type
-            if (firstEntry.type == SongsourceEntryType.INCLUDED_CATEGORIES) {
+            val firstEntry = superlistEntries[0]
+            _superlistEntryType = firstEntry.type
+            if (firstEntry.type == SuperlistEntryType.INCLUDED_CATEGORIES) {
                 _catList = firstEntry.catList
             }
-            if (firstEntry.type == SongsourceEntryType.EXCLUDED_CATEGORIES) {
+            if (firstEntry.type == SuperlistEntryType.EXCLUDED_CATEGORIES) {
                 _catList = firstEntry.catList
             }
         }
 
-        _numActiveSongs = db.numActiveSongs(_songsourceEntryType, _catList)
+        _numActiveSongs = db.numActiveSongs(_superlistEntryType, _catList)
         Log.d("LIZARD", "_numActiveSongs = $_numActiveSongs")
     }
 
@@ -65,7 +65,7 @@ class CadencedRunSession(runSessionID: RunSessionID) : SessionInterface {
         val randOffset = _rand.nextInt(_numActiveSongs)
 
         Log.i("LIZARD", "randOffset = $randOffset (of $_numActiveSongs)")
-        val songList = db.randomActiveSongList(_songsourceEntryType, _catList, randOffset, 1)
+        val songList = db.randomActiveSongList(_superlistEntryType, _catList, randOffset, 1)
         if (songList.isEmpty()) {
             return null
         }

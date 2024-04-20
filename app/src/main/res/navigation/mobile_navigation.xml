@@ -12,8 +12,8 @@
         tools:layout="@layout/fragment_session_ui" />
 
     <fragment
-        android:id="@+id/navigation_songsources"
-        android:name="com.theslarty.cadence.ui.songsources.SourcesContainerFragment"
+        android:id="@+id/navigation_sources"
+        android:name="com.theslarty.cadence.ui.sources_editor.SourcesFragment"
         android:label="@string/title_sources"
         tools:layout="@layout/fragment_sources_container" />
 

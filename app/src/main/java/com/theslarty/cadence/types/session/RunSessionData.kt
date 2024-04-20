@@ -1,10 +1,10 @@
 package com.theslarty.cadence.types.session
 
-import com.theslarty.cadence.types.id.SongsourceID
+import com.theslarty.cadence.types.id.SuperlistID
 
 class RunSessionData(
     val sessionName: String,
-    val songsourceID: SongsourceID,
+    val superlistID: SuperlistID,
     val startingVolume: Int,
     val initialBPM: Float?,
     val enableSysControls: Boolean,

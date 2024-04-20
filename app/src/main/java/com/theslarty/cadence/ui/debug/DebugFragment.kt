@@ -59,7 +59,7 @@ class HomeFragment : Fragment() {
 
         val textView2: TextView = binding.textHome2
         val nukeButton: Button = binding.nukeButton
-        val nukeSongsourcesButton: Button = binding.nukeSongsourcesButton
+        val nukeSuperlistsButton: Button = binding.nukeSuperlistsButton
         val exportButton: Button = binding.exportButton
         val importButton: Button = binding.importButton
         val tapButton: Button = binding.tapButton
@@ -103,17 +103,17 @@ class HomeFragment : Fragment() {
         })
 
 
-        nukeSongsourcesButton.setOnClickListener(View.OnClickListener {
+        nukeSuperlistsButton.setOnClickListener(View.OnClickListener {
 
-            AlertDialog.Builder(getContext()).setTitle("About to Nuke Songsources")
-                .setMessage("Nuke Songsources?")
+            AlertDialog.Builder(getContext()).setTitle("About to Nuke Superlists")
+                .setMessage("Nuke Superlists?")
                 .setPositiveButton("Nuke", DialogInterface.OnClickListener { dialog, which ->
 
                     val toast = Toast.makeText(
-                        context, "NUKE SONGSOURCES.", Toast.LENGTH_SHORT
+                        context, "NUKE SUPERLISTS.", Toast.LENGTH_SHORT
                     ) // in Activity
                     toast.show()
-                    DataManager.shared.db.nukeAllSongsources()
+                    DataManager.shared.db.nukeAllSuperlists()
 
                 }).setNegativeButton("Cancel", null).show()
 //            DataManager.shared.db.awesome()

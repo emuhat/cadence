@@ -40,10 +40,10 @@
             android:name=".ui.runsession_editor.RunSessionEditActivity"
             android:exported="false" />
         <activity
-            android:name=".ui.runsession_editor.SongsourceEditActivity"
+            android:name=".ui.superlist_editor.SuperlistEditActivity"
             android:exported="false" />
         <activity
-            android:name=".ui.runsession_editor.SongsourceEntryCategoryActivity"
+            android:name=".ui.superlist_editor.SuperlistEntryCategoryActivity"
             android:exported="false" />
         <activity
             android:name=".ui.MainActivity"

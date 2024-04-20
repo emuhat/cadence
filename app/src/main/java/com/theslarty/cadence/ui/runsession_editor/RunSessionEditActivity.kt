@@ -16,8 +16,8 @@ import com.google.android.material.slider.Slider
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.types.Settings
-import com.theslarty.cadence.types.category.Songsource
-import com.theslarty.cadence.types.id.SongsourceID
+import com.theslarty.cadence.types.category.Superlist
+import com.theslarty.cadence.types.id.SuperlistID
 import com.theslarty.cadence.types.id.RunSessionID
 import com.theslarty.cadence.types.session.RunSessionData
 import java.text.DecimalFormat
@@ -32,8 +32,8 @@ class RunSessionEditActivity : AppCompatActivity() {
     private lateinit var _sessionName: TextView
     private lateinit var _volSlider: Slider
     private lateinit var _volumeLabel: TextView
-    private lateinit var _songsourceSpinner: Spinner
-    private lateinit var _songsources: List<Songsource>
+    private lateinit var _superlistSpinner: Spinner
+    private lateinit var _superlists: List<Superlist>
     private var _df = DecimalFormat("0.00")
     private var _runSessionID: RunSessionID? = null
 
@@ -46,15 +46,15 @@ class RunSessionEditActivity : AppCompatActivity() {
         setContentView(R.layout.activity_session_edit)
         val db = DataManager.shared.db
 
-        // Fill the songsource spinner
-        _songsourceSpinner = findViewById<Spinner>(R.id.songsource_spinner)
-        _songsources = db.getAllSongsources()
-        val songsourceNames = mutableListOf<String>()
-        for (songsourceName in _songsources) {
-            songsourceNames.add(songsourceName.name)
+        // Fill the superlist spinner
+        _superlistSpinner = findViewById<Spinner>(R.id.superlist_spinner)
+        _superlists = db.getAllSuperlists()
+        val superlistNames = mutableListOf<String>()
+        for (superlistName in _superlists) {
+            superlistNames.add(superlistName.name)
         }
-        _songsourceSpinner.adapter = ArrayAdapter<String>(
-            this, R.layout.simple_list_item, R.id.textView, songsourceNames.toList()
+        _superlistSpinner.adapter = ArrayAdapter<String>(
+            this, R.layout.simple_list_item, R.id.textView, superlistNames.toList()
         )
 
         // Handle the cadencing stuff
@@ -103,9 +103,9 @@ class RunSessionEditActivity : AppCompatActivity() {
                         runSessionData.initialBPM!!.coerceIn(Settings.minBPM, Settings.maxBPM)
                 }
 
-                val spinnerIndex = getIndexOfSongsource(runSessionData.songsourceID)
+                val spinnerIndex = getIndexOfSuperlist(runSessionData.superlistID)
                 if (spinnerIndex != null) {
-                    _songsourceSpinner.setSelection(spinnerIndex)
+                    _superlistSpinner.setSelection(spinnerIndex)
                 }
             }
         }
@@ -140,14 +140,14 @@ class RunSessionEditActivity : AppCompatActivity() {
 
     private fun getSessionDataFromUI(): RunSessionData {
         val sessionName = _sessionName.text.trim().toString()
-        val songsourceID = _songsources[_songsourceSpinner.selectedItemPosition].id
+        val superlistID = _superlists[_superlistSpinner.selectedItemPosition].id
         val startingVolume = _volSlider.value.roundToInt().coerceIn(0, 100)
         val initialBPM: Float? = if (_bpmEnableCheckbox.isChecked) _bpmSlider.value else null
         val enableSysControls = _enableSysControls.isChecked
         val enablePlayLogging = _enablePlayLogging.isChecked
         return RunSessionData(
             sessionName,
-            songsourceID,
+            superlistID,
             startingVolume,
             initialBPM,
             enableSysControls,
@@ -182,9 +182,9 @@ class RunSessionEditActivity : AppCompatActivity() {
         return super.onOptionsItemSelected(item)
     }
 
-    private fun getIndexOfSongsource(songsourceID: SongsourceID): Int? {
-        for ((index, value) in _songsources.withIndex()) {
-            if (value.id == songsourceID) return index
+    private fun getIndexOfSuperlist(superlistID: SuperlistID): Int? {
+        for ((index, value) in _superlists.withIndex()) {
+            if (value.id == superlistID) return index
         }
         return null
     }

@@ -1,4 +1,4 @@
-package com.theslarty.cadence.ui.runsession_player
+package com.theslarty.cadence.ui.superlist_editor
 
 import android.content.Context
 import android.content.Intent
@@ -18,13 +18,12 @@ import com.h6ah4i.android.widget.advrecyclerview.draggable.RecyclerViewDragDropM
 import com.h6ah4i.android.widget.advrecyclerview.utils.AbstractDraggableItemViewHolder
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
-import com.theslarty.cadence.types.category.Songsource
-import com.theslarty.cadence.types.id.SongsourceID
-import com.theslarty.cadence.ui.runsession_editor.SongsourceEditActivity
+import com.theslarty.cadence.types.category.Superlist
+import com.theslarty.cadence.types.id.SuperlistID
 
-class SongsourcesEditorFragment() : Fragment() {
+class SuperlistsFragment() : Fragment() {
 
-    private lateinit var _adapter: SessionListAdapter
+    private lateinit var _adapter: SuperlistListAdapter
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,13 +33,14 @@ class SongsourcesEditorFragment() : Fragment() {
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?,
     ): View? {
+
         super.onCreateView(inflater, container, savedInstanceState)
-        val view = inflater.inflate(R.layout.fragment_songsources_editor, container, false)
+        val view = inflater.inflate(R.layout.fragment_superlists_editor, container, false)
 
         val context = this
         val fab = view.findViewById<FloatingActionButton>(R.id.add_fab)
         fab.setOnClickListener(View.OnClickListener {
-            val myIntent = Intent(activity, SongsourceEditActivity::class.java)
+            val myIntent = Intent(activity, SuperlistEditActivity::class.java)
             context.startActivityForResult(myIntent, 0)
         })
 
@@ -54,10 +54,10 @@ class SongsourcesEditorFragment() : Fragment() {
 
         recyclerView.layoutManager = LinearLayoutManager(activity)
 
-        _adapter = SessionListAdapter(requireContext())
+        _adapter = SuperlistListAdapter(requireContext())
         _adapter.setOnClickListener {
-            val myIntent = Intent(activity, SongsourceEditActivity::class.java)
-            myIntent.putExtra(SongsourceEditActivity.SONGSOURCE_ID, it.value)
+            val myIntent = Intent(activity, SuperlistEditActivity::class.java)
+            myIntent.putExtra(SuperlistEditActivity.SUPERLIST_ID, it.value)
             context.startActivityForResult(myIntent, 0)
         }
 
@@ -77,7 +77,7 @@ class SongsourcesEditorFragment() : Fragment() {
         _adapter.notifyDataSetChanged()
     }
 
-    internal class SongsourceViewHolder(itemView: View) : AbstractDraggableItemViewHolder(itemView) {
+    internal class SuperlistViewHolder(itemView: View) : AbstractDraggableItemViewHolder(itemView) {
         var songName: TextView
         var container: LinearLayout
 
@@ -87,37 +87,37 @@ class SongsourcesEditorFragment() : Fragment() {
         }
     }
 
-    internal class SessionListAdapter(private var _context: Context) :
-        RecyclerView.Adapter<SongsourceViewHolder>(), DraggableItemAdapter<SongsourceViewHolder> {
-        var _songsources: List<Songsource>
-        private var _onClickListener: ((SongsourceID) -> Unit)? = null
+    internal class SuperlistListAdapter(private var _context: Context) :
+        RecyclerView.Adapter<SuperlistViewHolder>(), DraggableItemAdapter<SuperlistViewHolder> {
+        var _superlists: List<Superlist>
+        private var _onClickListener: ((SuperlistID) -> Unit)? = null
 
-        fun setOnClickListener(onClickListener: (SongsourceID) -> Unit) {
+        fun setOnClickListener(onClickListener: (SuperlistID) -> Unit) {
             _onClickListener = onClickListener
         }
 
         init {
             setHasStableIds(true) // this is required for D&D feature.
-            _songsources = DataManager.shared.db.getAllSongsources()
+            _superlists = DataManager.shared.db.getAllSuperlists()
         }
 
         fun getSome() {
-            _songsources = DataManager.shared.db.getAllSongsources()
+            _superlists = DataManager.shared.db.getAllSuperlists()
         }
 
         override fun getItemId(position: Int): Long {
-            return _songsources[position].id.value.toLong() // need to return stable (= not change even after reordered) value
+            return _superlists[position].id.value.toLong() // need to return stable (= not change even after reordered) value
         }
 
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SongsourceViewHolder {
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SuperlistViewHolder {
             val v: View = LayoutInflater.from(parent.context)
-                .inflate(R.layout.songsource_item, parent, false)
-            return SongsourceViewHolder(v)
+                .inflate(R.layout.superlist_item, parent, false)
+            return SuperlistViewHolder(v)
         }
 
-        override fun onBindViewHolder(holder: SongsourceViewHolder, position: Int) {
-            val id = _songsources[position].id
-            holder.songName.text = _songsources[position].name
+        override fun onBindViewHolder(holder: SuperlistViewHolder, position: Int) {
+            val id = _superlists[position].id
+            holder.songName.text = _superlists[position].name
 
             holder.container.setOnClickListener({
                 if (_onClickListener != null) {
@@ -127,16 +127,16 @@ class SongsourcesEditorFragment() : Fragment() {
         }
 
         override fun getItemCount(): Int {
-            return _songsources.size
+            return _superlists.size
         }
 
         override fun onMoveItem(fromPosition: Int, toPosition: Int) {
-//            val movedItem = _songsources.removeAt(fromPosition)
-//            _songsources.add(toPosition, movedItem)
+//            val movedItem = _superlists.removeAt(fromPosition)
+//            _superlists.add(toPosition, movedItem)
         }
 
         override fun onCheckCanStartDrag(
-            holder: SongsourceViewHolder,
+            holder: SuperlistViewHolder,
             position: Int,
             x: Int,
             y: Int,
@@ -145,7 +145,7 @@ class SongsourcesEditorFragment() : Fragment() {
         }
 
         override fun onGetItemDraggableRange(
-            holder: SongsourceViewHolder,
+            holder: SuperlistViewHolder,
             position: Int,
         ): ItemDraggableRange? {
             return null

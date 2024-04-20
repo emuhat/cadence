@@ -1,4 +1,4 @@
-package com.theslarty.cadence.ui.runsession_editor
+package com.theslarty.cadence.ui.superlist_editor
 
 import android.content.Intent
 import android.os.Bundle
@@ -13,7 +13,7 @@ import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.types.id.CategoryID
 
 
-class SongsourceEntryCategoryActivity : AppCompatActivity() {
+class SuperlistEntryCategoryActivity : AppCompatActivity() {
 
     companion object {
         var EXCLUDE_MODE = "excludeMode"
@@ -27,7 +27,7 @@ class SongsourceEntryCategoryActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_songsource_entry_category_edit)
+        setContentView(R.layout.activity_superlist_entry_category_edit)
 
         _excludeMode = intent.getBooleanExtra(EXCLUDE_MODE, false)
 
@@ -53,7 +53,7 @@ class SongsourceEntryCategoryActivity : AppCompatActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(
-            R.menu.songsource_entry_category_edit_menu, menu
+            R.menu.superlist_entry_category_edit_menu, menu
         )
         return super.onCreateOptionsMenu(menu)
     }

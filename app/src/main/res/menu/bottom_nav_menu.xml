@@ -7,7 +7,7 @@
         android:title="Sessions" />
 
     <item
-        android:id="@+id/navigation_songsources"
+        android:id="@+id/navigation_sources"
         android:icon="@drawable/ic_home_black_24dp"
         android:title="Sources" />
 

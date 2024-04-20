@@ -64,14 +64,14 @@ class RunSessionChooserFragment() : Fragment() {
     }
 
     private fun createOrEditSession(editID: RunSessionID?) {
-        if (!DataManager.shared.db.getAllSongsources().isEmpty()) {
+        if (!DataManager.shared.db.getAllSuperlists().isEmpty()) {
             val myIntent = Intent(activity, RunSessionEditActivity::class.java)
             if (editID != null) {
                 myIntent.putExtra(RunSessionEditActivity.RUN_SESSION_ID, editID.value)
             }
             startActivityForResult(myIntent, 0)
         } else {
-            Toast.makeText(activity, "Need some songsources!!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, "Need some superlists!!", Toast.LENGTH_SHORT).show()
         }
     }
 
