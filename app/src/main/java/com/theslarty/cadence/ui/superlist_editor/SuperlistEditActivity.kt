@@ -34,7 +34,11 @@ import com.theslarty.cadence.types.superlist.SuperlistEntryType
 
 class SuperlistEditActivity : AppCompatActivity() {
 
-    inner class DisplayedEntry(var index: Int, var displayText: String, var entry: SuperlistEntry) {}
+    inner class DisplayedEntry(
+        var index: Int,
+        var displayText: String,
+        var entry: SuperlistEntry,
+    ) {}
 
     companion object {
         var SUPERLIST_ID = "superlistID"
@@ -55,7 +59,8 @@ class SuperlistEditActivity : AppCompatActivity() {
             _superlist = DataManager.shared.db.getSuperlistByID(_superlistID!!)
         }
 
-        supportActionBar!!.title = if (_superlistID == null) "Create Superlist" else "Edit Superlist"
+        supportActionBar!!.title =
+            if (_superlistID == null) "Create Superlist" else "Edit Superlist"
 
         _superlistNameEdit = findViewById(R.id.superlist_name)
 
@@ -94,6 +99,11 @@ class SuperlistEditActivity : AppCompatActivity() {
                 when (menuItem.itemId) {
                     R.id.add_everything -> {
                         addEverythingEntry()
+                        true // Return true to indicate the event has been consumed
+                    }
+
+                    R.id.add_playlist -> {
+                        launchPlaylistChooser(null)
                         true // Return true to indicate the event has been consumed
                     }
 
@@ -151,7 +161,8 @@ class SuperlistEditActivity : AppCompatActivity() {
                 // We're editing
                 if (data.hasExtra(SuperlistEntryCategoryActivity.ENTRY_INDEX)) {
 
-                    val entryIndex = data.getIntExtra(SuperlistEntryCategoryActivity.ENTRY_INDEX, -1)
+                    val entryIndex =
+                        data.getIntExtra(SuperlistEntryCategoryActivity.ENTRY_INDEX, -1)
                     Log.d("LIZARD", ">> editing $entryIndex")
 
                     val editIndex = findEntryWithIndex(entryIndex)
@@ -168,7 +179,7 @@ class SuperlistEditActivity : AppCompatActivity() {
                         if (excludeMode) SuperlistEntryType.EXCLUDED_CATEGORIES else SuperlistEntryType.INCLUDED_CATEGORIES
 
                     Log.d("LIZARD", ">> adding new!! excludeMode = $excludeMode, type = $type")
-                    addDisplayEntryToEnd(SuperlistEntry(type, catList))
+                    addDisplayEntryToEnd(SuperlistEntry(type, catList, null))
                 }
 
                 _adapter.notifyDataSetChanged()
@@ -182,7 +193,8 @@ class SuperlistEditActivity : AppCompatActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(
-            if (_superlistID == null) R.menu.superlist_add_menu else R.menu.superlist_edit_menu, menu
+            if (_superlistID == null) R.menu.superlist_add_menu else R.menu.superlist_edit_menu,
+            menu
         )
         return super.onCreateOptionsMenu(menu)
     }
@@ -217,8 +229,37 @@ class SuperlistEditActivity : AppCompatActivity() {
         this.startActivityForResult(myIntent, 0)
     }
 
+    private fun launchPlaylistChooser(entry: DisplayedEntry?) {
+        val playlists = DataManager.shared.db.getAllPlaylists()
+        val dynamicArray = mutableListOf<String>()
+
+        // Add elements dynamically
+        for (p in playlists) {
+            dynamicArray.add(p.name)
+        }
+
+        // Convert the mutable list to an array
+        val items = dynamicArray.toTypedArray()
+        val builder = AlertDialog.Builder(this)
+        builder.setItems(items) { dialog, which ->
+            builder.setTitle("Select a Playlist")
+            dialog.dismiss()
+
+            addDisplayEntryToEnd(
+                SuperlistEntry(
+                    SuperlistEntryType.INCLUDED_PLAYLIST, listOf(), playlists[which].id
+                )
+            )
+            _adapter.notifyDataSetChanged()
+        }
+
+        val dialog = builder.create()
+        dialog.show()
+    }
+
+
     private fun addEverythingEntry() {
-        addDisplayEntryToEnd(SuperlistEntry(SuperlistEntryType.EVERYTHING, listOf()))
+        addDisplayEntryToEnd(SuperlistEntry(SuperlistEntryType.EVERYTHING, listOf(), null))
         _adapter.notifyDataSetChanged()
     }
 
@@ -227,6 +268,13 @@ class SuperlistEditActivity : AppCompatActivity() {
             SuperlistEntryType.EVERYTHING -> "All Songs"
             SuperlistEntryType.INCLUDED_CATEGORIES -> "${entry.catList.size} Included Categories"
             SuperlistEntryType.EXCLUDED_CATEGORIES -> "${entry.catList.size} Excluded Categories"
+            SuperlistEntryType.INCLUDED_PLAYLIST -> {
+                var playlistName : String? = null
+                if (entry.playlistID != null) {
+                    playlistName = DataManager.shared.db.getPlaylistNameByID(entry.playlistID)
+                }
+                "Included Playlist -- ${playlistName}"
+            }
         }
 
         _displayEntries.add(DisplayedEntry(_displayEntries.size, text, entry))
@@ -325,7 +373,10 @@ class SuperlistEditActivity : AppCompatActivity() {
             return _displayEntries[position].index.toLong() // need to return stable (= not change even after reordered) value
         }
 
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SuperlistEntryViewHolder {
+        override fun onCreateViewHolder(
+            parent: ViewGroup,
+            viewType: Int,
+        ): SuperlistEntryViewHolder {
             val v: View = LayoutInflater.from(parent.context)
                 .inflate(R.layout.superlist_entry_list_item, parent, false)
             return SuperlistEntryViewHolder(v)

@@ -5,8 +5,9 @@ import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.types.Settings
 import com.theslarty.cadence.types.id.CategoryID
 import com.theslarty.cadence.types.id.RunSessionID
-import com.theslarty.cadence.types.superlist.SuperlistEntryType
+import com.theslarty.cadence.types.id.SongID
 import com.theslarty.cadence.types.song.SongAndClickerSpec
+import com.theslarty.cadence.types.superlist.SuperlistEntryType
 import java.util.Random
 
 class CadencedRunSession(runSessionID: RunSessionID) : SessionInterface {
@@ -20,6 +21,9 @@ class CadencedRunSession(runSessionID: RunSessionID) : SessionInterface {
     private var _runSessionID = runSessionID
     private var _catList: List<CategoryID>? = null
     private var _superlistEntryType = SuperlistEntryType.EVERYTHING
+
+    private var _playlistEntries = listOf<SongID>()
+    private var _playlistPos = 0
 
     init {
         val db = DataManager.shared.db
@@ -39,11 +43,10 @@ class CadencedRunSession(runSessionID: RunSessionID) : SessionInterface {
             // Grab the first entry (for now)
             val firstEntry = superlistEntries[0]
             _superlistEntryType = firstEntry.type
-            if (firstEntry.type == SuperlistEntryType.INCLUDED_CATEGORIES) {
+            if (_superlistEntryType == SuperlistEntryType.INCLUDED_CATEGORIES || _superlistEntryType == SuperlistEntryType.EXCLUDED_CATEGORIES) {
                 _catList = firstEntry.catList
-            }
-            if (firstEntry.type == SuperlistEntryType.EXCLUDED_CATEGORIES) {
-                _catList = firstEntry.catList
+            } else if (_superlistEntryType == SuperlistEntryType.INCLUDED_PLAYLIST && firstEntry.playlistID != null) {
+                _playlistEntries = db.getSongsForPlaylist(firstEntry.playlistID!!)
             }
         }
 
@@ -52,14 +55,28 @@ class CadencedRunSession(runSessionID: RunSessionID) : SessionInterface {
     }
 
     override fun getFirstSpec(): SongAndClickerSpec? {
+        if (_superlistEntryType == SuperlistEntryType.INCLUDED_PLAYLIST) {
+            return if (_playlistEntries.isEmpty()) null else songSpecWithSongID(_playlistEntries[0])
+        }
+
+        // for all cases other than the playlist
         return randomSongSpec()
     }
 
     override fun getNextSpec(): SongAndClickerSpec? {
+
+        if (_superlistEntryType == SuperlistEntryType.INCLUDED_PLAYLIST) {
+            _playlistPos += 1
+            return if (_playlistPos >= _playlistEntries.size) null else songSpecWithSongID(
+                _playlistEntries[_playlistPos]
+            )
+        }
+
+        // for all cases other than the playlist
         return randomSongSpec()
     }
 
-    fun randomSongSpec(): SongAndClickerSpec? {
+    private fun randomSongSpec(): SongAndClickerSpec? {
         val db = DataManager.shared.db
 
         val randOffset = _rand.nextInt(_numActiveSongs)
@@ -72,6 +89,10 @@ class CadencedRunSession(runSessionID: RunSessionID) : SessionInterface {
 
         // TODO this is where the cool PDF functions would go
         val randSong = songList[0]
-        return SessionHelpers.specWithOptions(randSong, true, true, null, null, null)
+        return songSpecWithSongID(randSong)
+    }
+
+    private fun songSpecWithSongID(songID: SongID): SongAndClickerSpec? {
+        return SessionHelpers.specWithOptions(songID, true, true, null, null, null)
     }
 }

@@ -2,7 +2,6 @@ package com.theslarty.cadence.ui.playlist_editor
 
 import android.content.Intent
 import android.os.Bundle
-import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -13,9 +12,7 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.types.id.PlaylistID
-import com.theslarty.cadence.types.id.SongID
 import com.theslarty.cadence.ui.songlist.SongListFragment
-import com.theslarty.cadence.ui.songs.SongsFragment
 
 
 class PlaylistEditActivity : AppCompatActivity() {
@@ -98,23 +95,13 @@ class PlaylistEditActivity : AppCompatActivity() {
             return
         }
 
-        // Then make sure we have some entries
-//        if (_displayEntries.isEmpty()) {
-//            Toast.makeText(this, "Need some entries!!", Toast.LENGTH_LONG).show()
-//            return
-//        }
-
         val db = DataManager.shared.db
+
         // we're editing, so we already have a playlist
         if (_playlistID != null) {
-//            db.updatePlaylistWithEntries(
-//                _playlistID!!, _playlistNameEdit.text.trim().toString(), mutableEntryList.toList()
-//            )
+            db.updatePlaylistName(_playlistNameEdit.text.trim().toString(), _playlistID!!)
         } else {
-            Log.d("LIZARD", "Making new playlist!!!")
-            db.createPlaylist(
-                _playlistNameEdit.text.trim().toString()
-            )
+            db.createPlaylist(_playlistNameEdit.text.trim().toString())
         }
 
         finish()

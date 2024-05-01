@@ -160,6 +160,7 @@ class DBHelper(
             CREATE TABLE $TABLE_SUPERLIST_ENTRIES (
                 $COLUMN_ID INTEGER PRIMARY KEY,
                 $COLUMN_SUPERLIST_ENTRIES_TYPE INTEGER,
+                $COLUMN_PLAYLIST_ID INTEGER,
                 $COLUMN_SUPERLIST_ID INTEGER,
                 FOREIGN KEY ($COLUMN_SUPERLIST_ID) REFERENCES $TABLE_SUPERLISTS($COLUMN_ID)
             )
@@ -1273,14 +1274,20 @@ class DBHelper(
     fun getEntriesForSuperlist(superlistID: SuperlistID): MutableList<SuperlistEntry> {
         val db = this.readableDatabase
         val query =
-            "SELECT $COLUMN_ID, $COLUMN_SUPERLIST_ENTRIES_TYPE from $TABLE_SUPERLIST_ENTRIES WHERE $COLUMN_SUPERLIST_ID=?"
+            "SELECT $COLUMN_ID, $COLUMN_SUPERLIST_ENTRIES_TYPE, $COLUMN_PLAYLIST_ID from $TABLE_SUPERLIST_ENTRIES WHERE $COLUMN_SUPERLIST_ID=?"
 
         val mutableList = mutableListOf<SuperlistEntry>()
         val cursor = db.rawQuery(query, arrayOf(superlistID.value.toString()))
         while (cursor.moveToNext()) {
             val entryID = SuperlistEntryID(cursor.getInt(0))
             val entryType = SuperlistEntryType.fromInt(cursor.getInt(1))
-            mutableList.add(SuperlistEntry(entryType, getCategoriesForEntry(db, entryID)))
+
+            var playlistID: PlaylistID? = null
+            if (!cursor.isNull(2)) {
+                playlistID = PlaylistID(cursor.getInt(2))
+            }
+
+            mutableList.add(SuperlistEntry(entryType, getCategoriesForEntry(db, entryID), playlistID))
         }
 
         return mutableList
@@ -1386,6 +1393,9 @@ class DBHelper(
             var values = ContentValues()
             values.put(COLUMN_SUPERLIST_ENTRIES_TYPE, entry.type.ordinal)
             values.put(COLUMN_SUPERLIST_ID, superlistID.value)
+            if (entry.playlistID != null) {
+                values.put(COLUMN_PLAYLIST_ID, entry.playlistID.value)
+            }
             val entryID = db.insertWithOnConflict(
                 TABLE_SUPERLIST_ENTRIES, null, values, SQLiteDatabase.CONFLICT_IGNORE
             )
@@ -1560,6 +1570,15 @@ class DBHelper(
         for (entry in playlistContent.entries) {
             addSongToPlaylistAtIndex(db, entry.id, playlistContent.id, entry.orderIndex)
         }
+    }
+
+    fun updatePlaylistName(playlistName: String, playlistID: PlaylistID) {
+        val values = ContentValues()
+        values.put(COLUMN_PLAYLIST_NAME, playlistName)
+
+        val db = this.writableDatabase
+        db.update(TABLE_PLAYLISTS, values, "_id = ?", arrayOf(playlistID.value.toString()));
+        db.close()
     }
 
     fun createPlaylist(playlistName: String, playlistID: PlaylistID? = null) {

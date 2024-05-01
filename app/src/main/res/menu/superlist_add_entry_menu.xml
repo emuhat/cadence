@@ -4,7 +4,13 @@
 
     <item android:title="Add Everything"
         android:id="@+id/add_everything"
-        android:orderInCategory="10"
+        android:orderInCategory="100"
+        app:showAsAction="never"
+        android:icon="@drawable/ic_songs_black_24dp"/>
+
+    <item android:title="Add Playlist..."
+        android:id="@+id/add_playlist"
+        android:orderInCategory="101"
         app:showAsAction="never"
         android:icon="@drawable/ic_songs_black_24dp"/>
 
