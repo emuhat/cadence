@@ -19,6 +19,8 @@ import com.h6ah4i.android.widget.advrecyclerview.draggable.RecyclerViewDragDropM
 import com.h6ah4i.android.widget.advrecyclerview.utils.AbstractDraggableItemViewHolder
 import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
+import com.theslarty.cadence.media.SessionPlayer
+import com.theslarty.cadence.media.session.SessionHelpers
 import com.theslarty.cadence.types.id.PlaylistID
 import com.theslarty.cadence.types.id.SongID
 import com.theslarty.cadence.types.id.SongIDAndDuration
@@ -140,6 +142,7 @@ class SongListFragment() : Fragment() {
         var songArtist: TextView
         var addToPlaylistButton: Button
         var deleteButton: Button
+        var playButton: Button
         var container: LinearLayout
         var tag: TextView
 
@@ -149,6 +152,7 @@ class SongListFragment() : Fragment() {
             container = itemView.findViewById(R.id.the_container)
             addToPlaylistButton = itemView.findViewById(R.id.add_to_playlist)
             deleteButton = itemView.findViewById(R.id.delete)
+            playButton = itemView.findViewById(R.id.play_button)
             tag = itemView.findViewById(R.id.tag)
         }
     }
@@ -259,6 +263,18 @@ class SongListFragment() : Fragment() {
 
             if (editPlaylistMode && playlistID != null) {
                 holder.tag.visibility = android.view.View.GONE
+
+                holder.playButton.setOnClickListener {
+                    var player = DataManager.shared.sessionPlayer
+
+                    if (player.curState == SessionPlayer.State.PLAYING) {
+                        player.stopPlaying()
+                        return@setOnClickListener
+                    }
+
+                    player.playSession(SessionHelpers.singleSongSessionWithOptions(songID))
+                }
+                holder.playButton.visibility = android.view.View.VISIBLE
 
                 holder.deleteButton.setOnClickListener {
                     db.removeItemFromPlaylistAtIndex(playlistID, position)
