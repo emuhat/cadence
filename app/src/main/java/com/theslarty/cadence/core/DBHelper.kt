@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.core.database.getFloatOrNull
 import androidx.core.database.getIntOrNull
 import androidx.core.database.getStringOrNull
+import com.theslarty.cadence.types.Settings
 import com.theslarty.cadence.types.category.Category
 import com.theslarty.cadence.types.category.CategoryForSong
 import com.theslarty.cadence.types.category.Superlist
@@ -18,6 +19,7 @@ import com.theslarty.cadence.types.id.CategoryID
 import com.theslarty.cadence.types.id.PlaylistID
 import com.theslarty.cadence.types.id.RunSessionID
 import com.theslarty.cadence.types.id.SongID
+import com.theslarty.cadence.types.id.SongIDAndDuration
 import com.theslarty.cadence.types.id.SuperlistEntryID
 import com.theslarty.cadence.types.id.SuperlistID
 import com.theslarty.cadence.types.imex.ImportExport
@@ -70,9 +72,13 @@ class DBHelper(
         val COLUMN_SONG_END_OFFSET = "offset_end"
         val COLUMN_SONG_POSTROLL_LENGTH = "postroll_length"
         val COLUMN_SONG_TRACK_LOUDNESS = "track_loudness"
-        val ALL_SONG_COLUMNS =
-            "$COLUMN_ID, $COLUMN_SONG_FILENAME, $COLUMN_SONG_TITLE, $COLUMN_SONG_ARTIST, $COLUMN_SONG_ALBUM, $COLUMN_SONG_DURATION, $COLUMN_SONG_BPM, $COLUMN_SONG_STATUS, $COLUMN_SONG_TRACK_LOUDNESS, $COLUMN_SONG_FLAGS, $COLUMN_SONG_START_OFFSET, $COLUMN_SONG_END_OFFSET, $COLUMN_SONG_PREROLL_LENGTH, $COLUMN_SONG_POSTROLL_LENGTH"
 
+        // we INCLUDE the preroll but EXCLUDE the postroll
+        val DURATION_SUBEXPR =
+            "CASE WHEN $COLUMN_SONG_BPM IS NULL THEN $COLUMN_SONG_DURATION ELSE ($COLUMN_SONG_PREROLL_LENGTH + $COLUMN_SONG_END_OFFSET - $COLUMN_SONG_START_OFFSET) * ($COLUMN_SONG_BPM / ${Settings.defaultBPM}) END"
+
+        val ALL_SONG_COLUMNS =
+            "$COLUMN_ID, $COLUMN_SONG_FILENAME, $COLUMN_SONG_TITLE, $COLUMN_SONG_ARTIST, $COLUMN_SONG_ALBUM, $COLUMN_SONG_DURATION, $COLUMN_SONG_BPM, $COLUMN_SONG_STATUS, $COLUMN_SONG_TRACK_LOUDNESS, $COLUMN_SONG_FLAGS, $COLUMN_SONG_START_OFFSET, $COLUMN_SONG_END_OFFSET, $COLUMN_SONG_PREROLL_LENGTH, $COLUMN_SONG_POSTROLL_LENGTH, $DURATION_SUBEXPR"
 
         // Song filename index
         val INDEX_SONGS_FILENAME = "idx_songs_filename"
@@ -364,8 +370,8 @@ class DBHelper(
         db.close()
     }
 
-    fun getSongs(songFilter: SongFilter): MutableList<SongID> {
-        val ret = arrayListOf<SongID>()
+    fun getSongs(songFilter: SongFilter): MutableList<SongIDAndDuration> {
+        val ret = arrayListOf<SongIDAndDuration>()
 
         val query = when (songFilter) {
             SongFilter.ALL -> getBasicSongSelectQuery("order by title COLLATE NOCASE asc")
@@ -379,7 +385,7 @@ class DBHelper(
         val cursor = db.rawQuery(query, null)
 
         while (cursor.moveToNext()) {
-            ret.add(getSongIDFromCursor(cursor))
+            ret.add(getSongIDAndDurationFromCursor(cursor))
         }
         cursor.close()
         db.close()
@@ -545,6 +551,7 @@ class DBHelper(
     fun getSongDisplayInfoForSongID(songID: SongID, playlistID: PlaylistID?): SongDisplayInfo {
         val query =
             "SELECT $COLUMN_SONG_STATUS, $COLUMN_SONG_TITLE, $COLUMN_SONG_ARTIST from $TABLE_SONGS WHERE $COLUMN_ID =" + songID.value
+
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)
 
@@ -741,6 +748,10 @@ class DBHelper(
         return SongID(cursor.getInt(0))
     }
 
+    private fun getSongIDAndDurationFromCursor(cursor: Cursor): SongIDAndDuration {
+        return SongIDAndDuration(SongID(cursor.getInt(0)), 42.1234f)
+    }
+
     private fun catListString(list: List<CategoryID>): String {
         val catListStr = list.map { it.value }.joinToString(",")
         return "($catListStr)"
@@ -921,21 +932,25 @@ class DBHelper(
             val playlistID = PlaylistID(cursor.getInt(0))
             val playlistName = cursor.getString(1)
             val mutList = getPlaylistEntriesForExport(db, playlistID)
-            totesList.add( PlaylistContent(playlistID, playlistName, mutList.toList()) )
+            totesList.add(PlaylistContent(playlistID, playlistName, mutList.toList()))
         }
         cursor.close()
         return totesList.toList()
     }
 
-    private fun getPlaylistEntriesForExport(db: SQLiteDatabase, playlistID: PlaylistID): List<PlaylistEntry> {
-        val query = "SELECT $COLUMN_SONG_ID, $COLUMN_PLAYLIST_ORDER FROM $TABLE_PLAYLIST_ENTRIES WHERE $COLUMN_PLAYLIST_ID == ${playlistID.value}"
+    private fun getPlaylistEntriesForExport(
+        db: SQLiteDatabase,
+        playlistID: PlaylistID,
+    ): List<PlaylistEntry> {
+        val query =
+            "SELECT $COLUMN_SONG_ID, $COLUMN_PLAYLIST_ORDER FROM $TABLE_PLAYLIST_ENTRIES WHERE $COLUMN_PLAYLIST_ID == ${playlistID.value}"
         val cursor = db.rawQuery(query, null)
 
         val totesList = mutableListOf<PlaylistEntry>()
         while (cursor.moveToNext()) {
             val songID = SongID(cursor.getInt(0))
             val songOrder = cursor.getInt(1)
-            totesList.add( PlaylistEntry(songID, songOrder) )
+            totesList.add(PlaylistEntry(songID, songOrder))
         }
         cursor.close()
         return totesList.toList()
@@ -1160,11 +1175,11 @@ class DBHelper(
         val deleteList = arrayListOf<SongID>()
 
         fun isDupe(i: Int, j: Int): Boolean {
-            val iTitle = getTitleForSongID(dupesList[i])
-            val jTitle = getTitleForSongID(dupesList[j])
+            val iTitle = getTitleForSongID(dupesList[i].songID)
+            val jTitle = getTitleForSongID(dupesList[j].songID)
             if (iTitle != jTitle) return false
-            val iArtist = getArtistForSongID(dupesList[i])
-            val jArtist = getArtistForSongID(dupesList[j])
+            val iArtist = getArtistForSongID(dupesList[i].songID)
+            val jArtist = getArtistForSongID(dupesList[j].songID)
             if (iArtist != jArtist) return false
             return true
         }
@@ -1175,7 +1190,7 @@ class DBHelper(
             // See if any of these are active
             var activeIndex: Int? = null
             for (c in 0 until count) {
-                val status = getStatusForSongID(dupesList[i + c])
+                val status = getStatusForSongID(dupesList[i + c].songID)
 
                 if (status == Status.ACTIVE) {
                     activeIndex = c
@@ -1188,7 +1203,7 @@ class DBHelper(
             Log.d("LIZARD", "      keep $activeIndex")
             for (c in 0 until count) {
                 if (c == activeIndex) continue;
-                val deleteSongID = dupesList[i + c]
+                val deleteSongID = dupesList[i + c].songID
                 val deleteSongTitle = getTitleForSongID(deleteSongID)
                 val deleteSongStatus = getStatusForSongID(deleteSongID)
                 Log.d("LIZARD", "   delete! $deleteSongID $deleteSongStatus $deleteSongTitle")
@@ -1287,7 +1302,11 @@ class DBHelper(
                 playlistID = PlaylistID(cursor.getInt(2))
             }
 
-            mutableList.add(SuperlistEntry(entryType, getCategoriesForEntry(db, entryID), playlistID))
+            mutableList.add(
+                SuperlistEntry(
+                    entryType, getCategoriesForEntry(db, entryID), playlistID
+                )
+            )
         }
 
         return mutableList
@@ -1673,7 +1692,12 @@ class DBHelper(
         addSongToPlaylistAtIndex(db, songID, playlistID, orderNum)
     }
 
-    private fun addSongToPlaylistAtIndex(db:SQLiteDatabase, songID: SongID, playlistID: PlaylistID, orderIndex: Int) {
+    private fun addSongToPlaylistAtIndex(
+        db: SQLiteDatabase,
+        songID: SongID,
+        playlistID: PlaylistID,
+        orderIndex: Int,
+    ) {
         Log.d(
             "LIZARD",
             "addSongToPlaylist!!!! playlist ${playlistID.value}  songid ${songID.value}, maxOrderValue $orderIndex"
@@ -1699,22 +1723,23 @@ class DBHelper(
         return res
     }
 
-    fun getSongsForPlaylist(id: PlaylistID): MutableList<SongID> {
-        Log.d("LIZARD", "getSongsForPlaylist!!!! playlist ${id.value}")
+    fun getSongsForPlaylist(playlistID: PlaylistID): MutableList<SongIDAndDuration> {
+        Log.d("LIZARD", "getSongsForPlaylist!!!! playlist ${playlistID.value}")
 
-        val list = mutableListOf<SongID>()      // SongID(5), SongID(13)
+        val list = mutableListOf<SongIDAndDuration>()      // SongID(5), SongID(13)
         val query =
-            "select $COLUMN_SONG_ID, $COLUMN_PLAYLIST_ORDER from $TABLE_PLAYLIST_ENTRIES where $COLUMN_PLAYLIST_ID = ${id.value} ORDER by $COLUMN_PLAYLIST_ORDER"
+//            "select $COLUMN_SONG_ID, $COLUMN_PLAYLIST_ORDER from $TABLE_PLAYLIST_ENTRIES where $COLUMN_PLAYLIST_ID = ${playlistID.value} ORDER by $COLUMN_PLAYLIST_ORDER"
+            "select $COLUMN_SONG_ID, $COLUMN_PLAYLIST_ORDER, $DURATION_SUBEXPR from $TABLE_PLAYLIST_ENTRIES, $TABLE_SONGS where $COLUMN_PLAYLIST_ID = ${playlistID.value} and $TABLE_SONGS.$COLUMN_ID = $COLUMN_SONG_ID ORDER by $COLUMN_PLAYLIST_ORDER"
 
         val db = this.readableDatabase
         val cursor = db.rawQuery(query, null)
 
-        Log.d("LIZARD", "START")
+//        Log.d("LIZARD", "START")
         while (cursor.moveToNext()) {
-            Log.d("LIZARD", "  >>> [${cursor.getInt(1)}] -- ${cursor.getInt(0)}")
-            list.add(SongID(cursor.getInt(0)))
+//            Log.d("LIZARD", "  >>> [${cursor.getInt(1)}] -- ${cursor.getInt(0)}")
+            list.add(SongIDAndDuration(SongID(cursor.getInt(0)), cursor.getFloat(2)))
         }
-        Log.d("LIZARD", "   total ${list.size}")
+//        Log.d("LIZARD", "   total ${list.size}")
 
         cursor.close()
         db.close()
@@ -1726,11 +1751,13 @@ class DBHelper(
         val db = writableDatabase
         Log.d("LIZARD", "**** remove $playlistID $orderIndex")
 
-        val query0 = "delete from $TABLE_PLAYLIST_ENTRIES where $COLUMN_PLAYLIST_ID = ${playlistID.value} and $COLUMN_PLAYLIST_ORDER = $orderIndex"
+        val query0 =
+            "delete from $TABLE_PLAYLIST_ENTRIES where $COLUMN_PLAYLIST_ID = ${playlistID.value} and $COLUMN_PLAYLIST_ORDER = $orderIndex"
         Log.d("LIZARD", query0)
         db.execSQL(query0)
 
-        val query1 = "update $TABLE_PLAYLIST_ENTRIES set $COLUMN_PLAYLIST_ORDER = $COLUMN_PLAYLIST_ORDER - 1 where $COLUMN_PLAYLIST_ID = ${playlistID.value} and $COLUMN_PLAYLIST_ORDER > $orderIndex"
+        val query1 =
+            "update $TABLE_PLAYLIST_ENTRIES set $COLUMN_PLAYLIST_ORDER = $COLUMN_PLAYLIST_ORDER - 1 where $COLUMN_PLAYLIST_ID = ${playlistID.value} and $COLUMN_PLAYLIST_ORDER > $orderIndex"
         Log.d("LIZARD", query1)
         db.execSQL(query1)
     }
@@ -1740,7 +1767,8 @@ class DBHelper(
         Log.d("LIZARD", "**** insert ${songID.value}  into $playlistID  at $orderIndex")
 
         // First shift everything down to make room
-        val query0 = "update $TABLE_PLAYLIST_ENTRIES set $COLUMN_PLAYLIST_ORDER = $COLUMN_PLAYLIST_ORDER + 1 where $COLUMN_PLAYLIST_ID = ${playlistID.value} and $COLUMN_PLAYLIST_ORDER >= $orderIndex"
+        val query0 =
+            "update $TABLE_PLAYLIST_ENTRIES set $COLUMN_PLAYLIST_ORDER = $COLUMN_PLAYLIST_ORDER + 1 where $COLUMN_PLAYLIST_ID = ${playlistID.value} and $COLUMN_PLAYLIST_ORDER >= $orderIndex"
         Log.d("LIZARD", query0)
         db.execSQL(query0)
 

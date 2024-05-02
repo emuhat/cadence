@@ -6,6 +6,7 @@ import com.theslarty.cadence.types.Settings
 import com.theslarty.cadence.types.id.CategoryID
 import com.theslarty.cadence.types.id.RunSessionID
 import com.theslarty.cadence.types.id.SongID
+import com.theslarty.cadence.types.id.SongIDAndDuration
 import com.theslarty.cadence.types.song.SongAndClickerSpec
 import com.theslarty.cadence.types.superlist.SuperlistEntryType
 import java.util.Random
@@ -22,7 +23,7 @@ class CadencedRunSession(runSessionID: RunSessionID) : SessionInterface {
     private var _catList: List<CategoryID>? = null
     private var _superlistEntryType = SuperlistEntryType.EVERYTHING
 
-    private var _playlistEntries = listOf<SongID>()
+    private var _playlistEntries = listOf<SongIDAndDuration>()
     private var _playlistPos = 0
 
     init {
@@ -56,7 +57,7 @@ class CadencedRunSession(runSessionID: RunSessionID) : SessionInterface {
 
     override fun getFirstSpec(): SongAndClickerSpec? {
         if (_superlistEntryType == SuperlistEntryType.INCLUDED_PLAYLIST) {
-            return if (_playlistEntries.isEmpty()) null else songSpecWithSongID(_playlistEntries[0])
+            return if (_playlistEntries.isEmpty()) null else songSpecWithSongID(_playlistEntries[0].songID)
         }
 
         // for all cases other than the playlist
@@ -68,7 +69,7 @@ class CadencedRunSession(runSessionID: RunSessionID) : SessionInterface {
         if (_superlistEntryType == SuperlistEntryType.INCLUDED_PLAYLIST) {
             _playlistPos += 1
             return if (_playlistPos >= _playlistEntries.size) null else songSpecWithSongID(
-                _playlistEntries[_playlistPos]
+                _playlistEntries[_playlistPos].songID
             )
         }
 

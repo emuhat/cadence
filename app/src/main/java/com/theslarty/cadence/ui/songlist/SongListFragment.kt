@@ -3,7 +3,6 @@ package com.theslarty.cadence.ui.songlist
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
-import android.util.Log
 import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
@@ -22,6 +21,8 @@ import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.types.id.PlaylistID
 import com.theslarty.cadence.types.id.SongID
+import com.theslarty.cadence.types.id.SongIDAndDuration
+import com.theslarty.cadence.types.song.SongDisplayInfo
 import com.theslarty.cadence.types.song.SongFilter
 import com.theslarty.cadence.types.song.Status
 import com.theslarty.cadence.ui.song_editor.SongEditActivity
@@ -36,6 +37,9 @@ class SongListFragment() : Fragment() {
         val PLAYLIST_ID = "playlist_id"
         val ADD_MORE_SONGS_MODE = "add_more_songs_mode"
         val EDIT_PLAYLIST_MODE = "edit_playlist_mode"
+
+        val MINUTES_PER_MILE = 10.0f + (18.0f / 60.0f)      // minutes per mile
+        val TRANSITION_FUDGE_FACTOR_SECS = 0.5f
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -146,9 +150,6 @@ class SongListFragment() : Fragment() {
             addToPlaylistButton = itemView.findViewById(R.id.add_to_playlist)
             deleteButton = itemView.findViewById(R.id.delete)
             tag = itemView.findViewById(R.id.tag)
-
-
-
         }
     }
 
@@ -159,7 +160,13 @@ class SongListFragment() : Fragment() {
         val addMoreSongsMode: Boolean,
         val editPlaylistMode: Boolean,
     ) : RecyclerView.Adapter<SongViewHolder>(), DraggableItemAdapter<SongViewHolder> {
-        var _items: MutableList<SongID> = mutableListOf()
+
+        internal class IDContainer(val songID: SongID, val summedDuration: Float) {
+        }
+
+        var _items: MutableList<IDContainer> = mutableListOf()
+        var _durationSum = 0.0f
+
         private var _onClickListener: ((SongID) -> Unit)? = null
         private var _refreshThinger: (() -> Unit)? = null
 
@@ -178,9 +185,18 @@ class SongListFragment() : Fragment() {
 
         fun getSome() {
             if (songFilter != null) {
-                _items = DataManager.shared.db.getSongs(songFilter!!)
+                calcItems(DataManager.shared.db.getSongs(songFilter))
             } else if (playlistID != null) {
-                _items = DataManager.shared.db.getSongsForPlaylist(playlistID!!)
+                calcItems(DataManager.shared.db.getSongsForPlaylist(playlistID))
+            }
+        }
+
+        private fun calcItems(items: MutableList<SongIDAndDuration>) {
+            _items = mutableListOf<IDContainer>()
+            _durationSum = 0.0f
+            for (item in items) {
+                _items.add(IDContainer(item.songID, _durationSum))
+                _durationSum += (item.scaledDuration + TRANSITION_FUDGE_FACTOR_SECS)
             }
         }
 
@@ -190,7 +206,7 @@ class SongListFragment() : Fragment() {
         }
 
         override fun getItemId(position: Int): Long {
-            return _items[position].value.toLong() // need to return stable (= not change even after reordered) value
+            return _items[position].songID.value.toLong() // need to return stable (= not change even after reordered) value
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SongViewHolder {
@@ -199,14 +215,31 @@ class SongListFragment() : Fragment() {
             return SongViewHolder(v)
         }
 
+        private fun makePlaylistString(id: IDContainer, info: SongDisplayInfo): String {
+            val milesPerMinute = 1.0f / MINUTES_PER_MILE
+            val milesPerSecond = milesPerMinute / 60.0f
+
+
+            var secs = id.summedDuration
+            val hours = (secs / 3600.0f).toInt()
+            secs -= (hours * 3600).toFloat()
+            val minutes = (secs / 60.0f).toInt()
+            secs -= (minutes * 60).toFloat()
+
+            val cumeMiles = id.summedDuration * milesPerSecond
+
+            return String.format("%d:%02d:%02d - %.2f miles -- %s", hours, minutes, secs.toInt(), cumeMiles, info.artist)
+        }
+
         override fun onBindViewHolder(holder: SongViewHolder, position: Int) {
             val db = DataManager.shared.db
             val id = _items[position]
+            val songID = id.songID
             val info =
-                db.getSongDisplayInfoForSongID(id, if (addMoreSongsMode) playlistID else null)
+                db.getSongDisplayInfoForSongID(songID, if (addMoreSongsMode) playlistID else null)
             val status = info.status
             holder.songName.text = info.title
-            holder.songArtist.text = info.artist
+            holder.songArtist.text = if (editPlaylistMode) makePlaylistString(id, info) else info.artist
 
             if (info.songInPlaylist) {
                 holder.songName.setTextColor(_greenColor)
@@ -218,7 +251,7 @@ class SongListFragment() : Fragment() {
                 holder.tag.visibility = android.view.View.GONE
 
                 holder.addToPlaylistButton.setOnClickListener {
-                    db.addSongToEndOfPlaylist(id, playlistID)
+                    db.addSongToEndOfPlaylist(songID, playlistID)
                     holder.songName.setTextColor(_greenColor)
                 }
                 holder.addToPlaylistButton.visibility = android.view.View.VISIBLE
@@ -255,7 +288,7 @@ class SongListFragment() : Fragment() {
 
             holder.container.setOnClickListener(View.OnClickListener {
                 if (_onClickListener != null) {
-                    _onClickListener?.let { it(id) }
+                    _onClickListener?.let { it(songID) }
                 }
             })
         }
@@ -274,8 +307,8 @@ class SongListFragment() : Fragment() {
             if (playlistID == null) {
                 return
             }
-            val songID = _items[fromPosition]
-            Log.d("LIZARD", "MOVe?? $fromPosition $toPosition")
+            val songID = _items[fromPosition].songID
+//            Log.d("LIZARD", "MOVe?? $fromPosition $toPosition")
             DataManager.shared.db.moveSongInPlaylist(playlistID, songID, fromPosition, toPosition)
             refreshAll()
         }
