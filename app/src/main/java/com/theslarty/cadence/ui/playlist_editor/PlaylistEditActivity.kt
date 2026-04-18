@@ -1,10 +1,12 @@
 package com.theslarty.cadence.ui.playlist_editor
 
+import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -81,9 +83,52 @@ class PlaylistEditActivity : AppCompatActivity() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.save -> savePlaylist()
-//            R.id.delete -> maybeDeletePlaylist()
+            R.id.delete -> maybeDeletePlaylist()
+            R.id.duplicate -> promptDuplicatePlaylist()
         }
         return super.onOptionsItemSelected(item)
+    }
+
+    private fun maybeDeletePlaylist() {
+        val playlistID = _playlistID ?: return
+        AlertDialog.Builder(this)
+            .setTitle("Delete")
+            .setMessage("Delete this playlist?")
+            .setPositiveButton("Delete") { _, _ ->
+                DataManager.shared.db.deletePlaylist(playlistID)
+                finish()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun promptDuplicatePlaylist() {
+        val playlistID = _playlistID ?: return
+
+        val input = EditText(this)
+        input.setText(
+            _playlistNameEdit.text.trim().toString().let {
+                if (it.isEmpty()) "Copy" else "$it (copy)"
+            }
+        )
+        input.setSelection(input.text.length)
+
+        AlertDialog.Builder(this)
+            .setTitle("Duplicate Playlist")
+            .setMessage("Name for the new playlist:")
+            .setView(input)
+            .setPositiveButton("Duplicate") { _, _ ->
+                val newName = input.text.toString().trim()
+                if (newName.isEmpty()) {
+                    Toast.makeText(this, "Need a name!", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                DataManager.shared.db.duplicatePlaylist(playlistID, newName)
+                Toast.makeText(this, "Duplicated as \"$newName\".", Toast.LENGTH_SHORT).show()
+                finish()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun savePlaylist() {

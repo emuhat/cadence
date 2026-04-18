@@ -1801,4 +1801,39 @@ class DBHelper(
         removeItemFromPlaylistAtIndex(playlistID, fromPos)
         insertItemIntoPlaylistAtIndex(playlistID, songID, toPos)
     }
+
+    fun deletePlaylist(playlistID: PlaylistID) {
+        val db = writableDatabase
+        val idArg = arrayOf(playlistID.value.toString())
+
+        db.delete(
+            TABLE_PLAYLIST_ENTRIES, "$COLUMN_PLAYLIST_ID=?", idArg
+        )
+        db.delete(
+            TABLE_SUPERLIST_ENTRIES, "$COLUMN_PLAYLIST_ID=?", idArg
+        )
+        db.delete(
+            TABLE_PLAYLISTS, "$COLUMN_ID=?", idArg
+        )
+    }
+
+    fun duplicatePlaylist(sourceID: PlaylistID, newName: String): PlaylistID {
+        // Read source entries first — getSongsForPlaylist closes the db handle when done.
+        val sourceEntries = getSongsForPlaylist(sourceID)
+
+        val db = writableDatabase
+
+        val values = ContentValues()
+        values.put(COLUMN_PLAYLIST_NAME, newName)
+        val newRowID = db.insertWithOnConflict(
+            TABLE_PLAYLISTS, null, values, SQLiteDatabase.CONFLICT_IGNORE
+        )
+        val newPlaylistID = PlaylistID(newRowID.toInt())
+
+        for ((index, entry) in sourceEntries.withIndex()) {
+            addSongToPlaylistAtIndex(db, entry.songID, newPlaylistID, index)
+        }
+
+        return newPlaylistID
+    }
 }
