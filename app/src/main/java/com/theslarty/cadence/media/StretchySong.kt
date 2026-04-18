@@ -91,7 +91,7 @@ class StretchySong(playSpec: SongSpec, targetBPM: Float?) {
 
 //        _outputIndexAnchor = _stretcher!!.preferredStartPad() * _nChannels
 
-        val endTimePosSec = playSpec.endOffset + playSpec.postrollLength
+        val endTimePosSec = playSpec.endOffset + playSpec.postrollLength / _stretchFactor
         _finalFrameIndex = (endTimePosSec * _decoder.sampleRate.toDouble()).toLong()
 
         val transitionTimePosSec = playSpec.endOffset
@@ -106,7 +106,7 @@ class StretchySong(playSpec: SongSpec, targetBPM: Float?) {
         val startPos = if (playSpec.playStartOffset != null) {
             playSpec.playStartOffset
         } else {
-            playSpec.startOffset - playSpec.prerollLength
+            (playSpec.startOffset - playSpec.prerollLength / _stretchFactor).toFloat()
         }
 
         _nFramesLeftToIgnore = _rubber.startDelay
@@ -116,9 +116,9 @@ class StretchySong(playSpec: SongSpec, targetBPM: Float?) {
             seekTo(startPos)
         }
 
-        _startPos = _playSpec.startOffset - _playSpec.prerollLength
-        _fadeInPosSec = playSpec.prerollLength.toDouble()
-        val nFadeInFrames = _decoder.sampleRate.toDouble() * playSpec.prerollLength.toDouble()
+        _startPos = (_playSpec.startOffset - _playSpec.prerollLength / _stretchFactor).toFloat()
+        _fadeInPosSec = playSpec.prerollLength.toDouble() / _stretchFactor
+        val nFadeInFrames = _decoder.sampleRate.toDouble() * _fadeInPosSec
         _fadeInIncPerFrame = 1.0 / nFadeInFrames
 
         Log.i("LIZARD", "prerollLength ${_playSpec.prerollLength}")
@@ -127,8 +127,8 @@ class StretchySong(playSpec: SongSpec, targetBPM: Float?) {
         Log.i("LIZARD", "nFadeInFrames $nFadeInFrames")
         Log.i("LIZARD", "_fadeOutIncPerFrame $_fadeInIncPerFrame")
 
-        _fadeOutEndPosSec = _playSpec.endOffset + _playSpec.postrollLength.toDouble()
-        val nFadeOutFrames = _decoder.sampleRate.toDouble() * _playSpec.postrollLength.toDouble()
+        _fadeOutEndPosSec = _playSpec.postrollLength.toDouble() / _stretchFactor
+        val nFadeOutFrames = _decoder.sampleRate.toDouble() * _fadeOutEndPosSec
         _fadeOutIncPerFrame = 1.0 / nFadeOutFrames
 
         Log.i("LIZARD", "_fadeOutEndPosSec $_fadeOutEndPosSec")
@@ -276,7 +276,7 @@ class StretchySong(playSpec: SongSpec, targetBPM: Float?) {
 
                 // This is the number of frames until the transition
                 nFramesUntilTransition =
-                    (curDecoderFrame + nSamplesToFeedToStretcher - curDecoderFrame) + _rubber.startDelay
+                    (_transitionFrameIndex - curDecoderFrame) + _rubber.startDelay
 
                 Log.d("LIZARD", " transition logic triggered!!!! $nFramesUntilTransition")
             }
