@@ -23,8 +23,10 @@ class CadencedRunSession(runSessionID: RunSessionID) : SessionInterface {
     private var _catList: List<CategoryID>? = null
     private var _superlistEntryType = SuperlistEntryType.EVERYTHING
 
-    private var _playlistEntries = listOf<SongIDAndDuration>()
+    private var _playlistEntries: MutableList<SongIDAndDuration> = mutableListOf()
     private var _playlistPos = 0
+    private var _shuffle = false
+    private var _loop = false
 
     init {
         val db = DataManager.shared.db
@@ -47,7 +49,11 @@ class CadencedRunSession(runSessionID: RunSessionID) : SessionInterface {
             if (_superlistEntryType == SuperlistEntryType.INCLUDED_CATEGORIES || _superlistEntryType == SuperlistEntryType.EXCLUDED_CATEGORIES) {
                 _catList = firstEntry.catList
             } else if (_superlistEntryType == SuperlistEntryType.INCLUDED_PLAYLIST && firstEntry.playlistID != null) {
-                _playlistEntries = db.getSongsForPlaylist(firstEntry.playlistID!!)
+                _shuffle = firstEntry.shuffle
+                _loop = firstEntry.loop
+                val loaded = db.getSongsForPlaylist(firstEntry.playlistID!!).toMutableList()
+                if (_shuffle) loaded.shuffle()
+                _playlistEntries = loaded
             }
         }
 
@@ -68,9 +74,12 @@ class CadencedRunSession(runSessionID: RunSessionID) : SessionInterface {
 
         if (_superlistEntryType == SuperlistEntryType.INCLUDED_PLAYLIST) {
             _playlistPos += 1
-            return if (_playlistPos >= _playlistEntries.size) null else songSpecWithSongID(
-                _playlistEntries[_playlistPos].songID
-            )
+            if (_playlistPos >= _playlistEntries.size) {
+                if (!_loop || _playlistEntries.isEmpty()) return null
+                _playlistPos = 0
+                if (_shuffle) _playlistEntries.shuffle()
+            }
+            return songSpecWithSongID(_playlistEntries[_playlistPos].songID)
         }
 
         // for all cases other than the playlist

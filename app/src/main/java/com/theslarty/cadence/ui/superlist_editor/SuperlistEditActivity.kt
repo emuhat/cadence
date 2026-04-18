@@ -11,6 +11,7 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.TextView
@@ -81,11 +82,16 @@ class SuperlistEditActivity : AppCompatActivity() {
         recyclerView.layoutManager = LinearLayoutManager(this)
 
         _adapter = SuperlistEntryListAdapter()
-        _adapter.setOnClickListener {
-            if (it.entry.type == SuperlistEntryType.INCLUDED_CATEGORIES || it.entry.type == SuperlistEntryType.EXCLUDED_CATEGORIES) {
+        _adapter.setOnClickListener { displayed ->
+            if (displayed.entry.type == SuperlistEntryType.INCLUDED_CATEGORIES || displayed.entry.type == SuperlistEntryType.EXCLUDED_CATEGORIES) {
                 launchCategoryIncludeExclude(
-                    it.entry.type == SuperlistEntryType.EXCLUDED_CATEGORIES, it
+                    displayed.entry.type == SuperlistEntryType.EXCLUDED_CATEGORIES, displayed
                 )
+            } else if (displayed.entry.type == SuperlistEntryType.INCLUDED_PLAYLIST) {
+                showPlaylistOptionsDialog(displayed.entry) {
+                    displayed.displayText = entryLabel(displayed.entry)
+                    _adapter.notifyDataSetChanged()
+                }
             }
         }
 
@@ -231,30 +237,42 @@ class SuperlistEditActivity : AppCompatActivity() {
 
     private fun launchPlaylistChooser(entry: DisplayedEntry?) {
         val playlists = DataManager.shared.db.getAllPlaylists()
-        val dynamicArray = mutableListOf<String>()
+        val items = playlists.map { it.name }.toTypedArray()
 
-        // Add elements dynamically
-        for (p in playlists) {
-            dynamicArray.add(p.name)
-        }
+        AlertDialog.Builder(this)
+            .setTitle("Select a Playlist")
+            .setItems(items) { dialog, which ->
+                dialog.dismiss()
 
-        // Convert the mutable list to an array
-        val items = dynamicArray.toTypedArray()
-        val builder = AlertDialog.Builder(this)
-        builder.setItems(items) { dialog, which ->
-            builder.setTitle("Select a Playlist")
-            dialog.dismiss()
-
-            addDisplayEntryToEnd(
-                SuperlistEntry(
+                val newEntry = SuperlistEntry(
                     SuperlistEntryType.INCLUDED_PLAYLIST, listOf(), playlists[which].id
                 )
-            )
-            _adapter.notifyDataSetChanged()
-        }
+                showPlaylistOptionsDialog(newEntry) {
+                    addDisplayEntryToEnd(newEntry)
+                    _adapter.notifyDataSetChanged()
+                }
+            }
+            .show()
+    }
 
-        val dialog = builder.create()
-        dialog.show()
+    private fun showPlaylistOptionsDialog(entry: SuperlistEntry, onConfirm: () -> Unit) {
+        val view = LayoutInflater.from(this)
+            .inflate(R.layout.dialog_playlist_entry_options, null)
+        val shuffleBox = view.findViewById<CheckBox>(R.id.shuffle_checkbox)
+        val loopBox = view.findViewById<CheckBox>(R.id.loop_checkbox)
+        shuffleBox.isChecked = entry.shuffle
+        loopBox.isChecked = entry.loop
+
+        AlertDialog.Builder(this)
+            .setTitle("Playlist options")
+            .setView(view)
+            .setPositiveButton("OK") { _, _ ->
+                entry.shuffle = shuffleBox.isChecked
+                entry.loop = loopBox.isChecked
+                onConfirm()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
 
@@ -264,20 +282,25 @@ class SuperlistEditActivity : AppCompatActivity() {
     }
 
     private fun addDisplayEntryToEnd(entry: SuperlistEntry) {
-        val text = when (entry.type) {
+        _displayEntries.add(DisplayedEntry(_displayEntries.size, entryLabel(entry), entry))
+    }
+
+    private fun entryLabel(entry: SuperlistEntry): String {
+        return when (entry.type) {
             SuperlistEntryType.EVERYTHING -> "All Songs"
             SuperlistEntryType.INCLUDED_CATEGORIES -> "${entry.catList.size} Included Categories"
             SuperlistEntryType.EXCLUDED_CATEGORIES -> "${entry.catList.size} Excluded Categories"
             SuperlistEntryType.INCLUDED_PLAYLIST -> {
-                var playlistName : String? = null
-                if (entry.playlistID != null) {
-                    playlistName = DataManager.shared.db.getPlaylistNameByID(entry.playlistID)
+                val playlistName = entry.playlistID?.let {
+                    DataManager.shared.db.getPlaylistNameByID(it)
                 }
-                "Included Playlist -- ${playlistName}"
+                val flags = mutableListOf<String>()
+                if (entry.shuffle) flags.add("shuffle")
+                if (entry.loop) flags.add("loop")
+                val suffix = if (flags.isEmpty()) "" else " (${flags.joinToString(", ")})"
+                "Included Playlist -- $playlistName$suffix"
             }
         }
-
-        _displayEntries.add(DisplayedEntry(_displayEntries.size, text, entry))
     }
 
     private fun findEntryWithIndex(index: Int): Int? {

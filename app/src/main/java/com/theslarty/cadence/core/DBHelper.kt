@@ -52,7 +52,7 @@ class DBHelper(
     private var _context = context
 
     companion object {
-        private val DATABASE_VERSION = 1
+        private val DATABASE_VERSION = 2
         private val DATABASE_NAME = "cadenceDB.db"
 
         val COLUMN_ID = "_id"
@@ -101,6 +101,8 @@ class DBHelper(
         // Superlist entry
         val TABLE_SUPERLIST_ENTRIES = "superlist_entries"
         val COLUMN_SUPERLIST_ENTRIES_TYPE = "type"
+        val COLUMN_SUPERLIST_ENTRY_SHUFFLE = "shuffle"
+        val COLUMN_SUPERLIST_ENTRY_LOOP = "loop"
 
         // Superlist ID groups
         val TABLE_SUPERLIST_ENTRY_CATEGORIES = "superlist_entry_categories"
@@ -168,6 +170,8 @@ class DBHelper(
                 $COLUMN_SUPERLIST_ENTRIES_TYPE INTEGER,
                 $COLUMN_PLAYLIST_ID INTEGER,
                 $COLUMN_SUPERLIST_ID INTEGER,
+                $COLUMN_SUPERLIST_ENTRY_SHUFFLE INTEGER NOT NULL DEFAULT 0,
+                $COLUMN_SUPERLIST_ENTRY_LOOP INTEGER NOT NULL DEFAULT 0,
                 FOREIGN KEY ($COLUMN_SUPERLIST_ID) REFERENCES $TABLE_SUPERLISTS($COLUMN_ID)
             )
             """.trimIndent()
@@ -234,7 +238,10 @@ class DBHelper(
         db: SQLiteDatabase, oldVersion: Int,
         newVersion: Int,
     ) {
-        nuke()      // TODO long term this is a very bad idea
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE $TABLE_SUPERLIST_ENTRIES ADD COLUMN $COLUMN_SUPERLIST_ENTRY_SHUFFLE INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE $TABLE_SUPERLIST_ENTRIES ADD COLUMN $COLUMN_SUPERLIST_ENTRY_LOOP INTEGER NOT NULL DEFAULT 0")
+        }
     }
 
     fun addSong(sdat: SongData) {
@@ -1289,7 +1296,7 @@ class DBHelper(
     fun getEntriesForSuperlist(superlistID: SuperlistID): MutableList<SuperlistEntry> {
         val db = this.readableDatabase
         val query =
-            "SELECT $COLUMN_ID, $COLUMN_SUPERLIST_ENTRIES_TYPE, $COLUMN_PLAYLIST_ID from $TABLE_SUPERLIST_ENTRIES WHERE $COLUMN_SUPERLIST_ID=?"
+            "SELECT $COLUMN_ID, $COLUMN_SUPERLIST_ENTRIES_TYPE, $COLUMN_PLAYLIST_ID, $COLUMN_SUPERLIST_ENTRY_SHUFFLE, $COLUMN_SUPERLIST_ENTRY_LOOP from $TABLE_SUPERLIST_ENTRIES WHERE $COLUMN_SUPERLIST_ID=?"
 
         val mutableList = mutableListOf<SuperlistEntry>()
         val cursor = db.rawQuery(query, arrayOf(superlistID.value.toString()))
@@ -1304,7 +1311,11 @@ class DBHelper(
 
             mutableList.add(
                 SuperlistEntry(
-                    entryType, getCategoriesForEntry(db, entryID), playlistID
+                    entryType,
+                    getCategoriesForEntry(db, entryID),
+                    playlistID,
+                    shuffle = cursor.getInt(3) != 0,
+                    loop = cursor.getInt(4) != 0,
                 )
             )
         }
@@ -1412,6 +1423,8 @@ class DBHelper(
             var values = ContentValues()
             values.put(COLUMN_SUPERLIST_ENTRIES_TYPE, entry.type.ordinal)
             values.put(COLUMN_SUPERLIST_ID, superlistID.value)
+            values.put(COLUMN_SUPERLIST_ENTRY_SHUFFLE, if (entry.shuffle) 1 else 0)
+            values.put(COLUMN_SUPERLIST_ENTRY_LOOP, if (entry.loop) 1 else 0)
             if (entry.playlistID != null) {
                 values.put(COLUMN_PLAYLIST_ID, entry.playlistID.value)
             }
