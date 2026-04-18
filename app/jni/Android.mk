@@ -124,6 +124,8 @@ LOCAL_MODULE    := rubberband-jni
 LOCAL_SRC_FILES := \
     $(RUBBERBAND_SRC_PATH)/jni/RubberBandStretcherJNI.cpp \
     $(RUBBERBAND_SRC_PATH)/RubberBandStretcher.cpp \
+    $(RUBBERBAND_SRC_PATH)/RubberBandLiveShifter.cpp \
+    $(RUBBERBAND_SRC_PATH)/finer/R3LiveShifter.cpp \
     $(RUBBERBAND_SRC_PATH)/common/Allocators.cpp \
     $(RUBBERBAND_SRC_PATH)/common/BQResampler.cpp \
     $(RUBBERBAND_SRC_PATH)/common/FFT.cpp \
@@ -134,7 +136,6 @@ LOCAL_SRC_FILES := \
     $(RUBBERBAND_SRC_PATH)/common/StretchCalculator.cpp \
     $(RUBBERBAND_SRC_PATH)/common/sysutils.cpp \
     $(RUBBERBAND_SRC_PATH)/common/Thread.cpp \
-    $(RUBBERBAND_SRC_PATH)/common/VectorOpsComplex.cpp \
 	$(RUBBERBAND_SRC_PATH)/faster/AudioCurveCalculator.cpp \
 	$(RUBBERBAND_SRC_PATH)/faster/CompoundAudioCurve.cpp \
 	$(RUBBERBAND_SRC_PATH)/faster/HighFrequencyAudioCurve.cpp \
@@ -167,7 +168,6 @@ LOCAL_CFLAGS_RELEASE := \
 
 LOCAL_CFLAGS := \
 	-Wall \
-	-I$(RUBBERBAND_PATH) \
 	-I$(RUBBERBAND_SRC_PATH) \
 	-I$(RUBBERBAND_SRC_PATH)/../ \
 	-I$(RUBBERBAND_SRC_PATH)/ext \
