@@ -158,14 +158,23 @@ class RunSessionEditActivity : AppCompatActivity() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.play -> {
+                val updatedSessionData = getSessionDataFromUI()
+                if (updatedSessionData.sessionName.isEmpty()) {
+                    Toast.makeText(this, "Need a session name!", Toast.LENGTH_SHORT).show()
+                    return true
+                }
+
+                if (_runSessionID == null) {
+                    _runSessionID = DataManager.shared.db.makeRunSession(updatedSessionData)
+                } else {
+                    DataManager.shared.db.updateRunSession(_runSessionID!!, updatedSessionData)
+                }
+
                 val resIntent = Intent()
                 setResult(RESULT_OK, resIntent)
-
-                // TODO we should ALWAYS have a session ID here, even if it's just the "last-played" one
                 if (_runSessionID != null) {
                     resIntent.putExtra(RUN_SESSION_ID, _runSessionID!!.value)
                 }
-
                 finish()
             }
 

@@ -73,11 +73,7 @@ class RunSessionPlayerFragment : Fragment() {
         sessionPlayer.addObserver(_mediaNotifications!!)
 
         val player = DataManager.shared.sessionPlayer
-        if (player.session != null && player.curCadence != null) {
-            binding.cadenceText.text = player.curCadence!!.roundToInt().toString()
-        } else {
-            binding.cadenceText.text = Settings.defaultBPM.roundToInt().toString()
-        }
+        refreshCadenceDisplay()
 
         playPauseButton.setOnClickListener(View.OnClickListener {
 //            val player = DataManager.shared.sessionPlayer
@@ -181,6 +177,12 @@ class RunSessionPlayerFragment : Fragment() {
         }
     }
 
+    private fun refreshCadenceDisplay() {
+        val player = DataManager.shared.sessionPlayer
+        val bpm = player.curCadence ?: Settings.defaultBPM
+        binding.cadenceText.text = bpm.roundToInt().toString()
+    }
+
     override fun onDestroyView() {
         DataManager.shared.sessionPlayer.removeObserver(_mediaNotifications!!)
         _mediaNotifications = null
@@ -204,6 +206,7 @@ class RunSessionPlayerFragment : Fragment() {
 
         notifications.onSongStarted = { song: SongID ->
             updateNowPlaying()
+            refreshCadenceDisplay()
         }
 
         notifications.onStateChanged = { state: SessionPlayer.State ->

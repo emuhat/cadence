@@ -14,7 +14,7 @@ import java.util.Random
 class CadencedRunSession(runSessionID: RunSessionID) : SessionInterface {
 
     override val initialVolumeLevel = 100
-    override val initialCadence = Settings.defaultBPM
+    override val initialCadence: Float?
     override val runSessionID = RunSessionID(42)
 
     private var _numActiveSongs: Int
@@ -35,8 +35,10 @@ class CadencedRunSession(runSessionID: RunSessionID) : SessionInterface {
         val sessionData = db.getRunSessionDataForID(_runSessionID)
         assert(sessionData != null)
 
+        initialCadence = sessionData!!.initialBPM
+
         // Grab the superlist
-        val superlist = db.getSuperlistByID(sessionData!!.superlistID)
+        val superlist = db.getSuperlistByID(sessionData.superlistID)
         assert(superlist != null)
 
         // Grab all the entries

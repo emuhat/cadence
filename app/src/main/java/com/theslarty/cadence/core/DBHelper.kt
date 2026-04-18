@@ -1509,13 +1509,14 @@ class DBHelper(
         return values
     }
 
-    fun makeRunSession(runSessionData: RunSessionData) {
+    fun makeRunSession(runSessionData: RunSessionData): RunSessionID {
         val db = writableDatabase
         val values = makeContentValuesForRunSessionData(runSessionData)
 
-        db.insertWithOnConflict(
+        val newID = db.insertWithOnConflict(
             TABLE_SESSIONS, null, values, SQLiteDatabase.CONFLICT_IGNORE
         )
+        return RunSessionID(newID.toInt())
     }
 
     fun updateRunSession(runSessionID: RunSessionID, runSessionData: RunSessionData) {
