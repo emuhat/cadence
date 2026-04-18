@@ -73,7 +73,6 @@ class RunSessionPlayerFragment : Fragment() {
         sessionPlayer.addObserver(_mediaNotifications!!)
 
         val player = DataManager.shared.sessionPlayer
-        refreshCadenceDisplay()
 
         playPauseButton.setOnClickListener(View.OnClickListener {
 //            val player = DataManager.shared.sessionPlayer
@@ -148,6 +147,9 @@ class RunSessionPlayerFragment : Fragment() {
 
         // Fix up the volume label
         updateVolume()
+
+        // Fix up the cadence label
+        refreshCadenceDisplay()
 
         return root
     }
