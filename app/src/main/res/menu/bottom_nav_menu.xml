@@ -17,8 +17,8 @@
         android:title="Songs" />
 
     <item
-        android:id="@+id/navigation_debug"
+        android:id="@+id/navigation_other"
         android:icon="@drawable/ic_home_black_24dp"
-        android:title="Debug" />
+        android:title="Other" />
 
 </menu>

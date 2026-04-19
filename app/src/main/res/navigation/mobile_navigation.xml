@@ -24,9 +24,9 @@
         tools:layout="@layout/fragment_songs" />
 
     <fragment
-        android:id="@+id/navigation_debug"
-        android:name="com.theslarty.cadence.ui.debug.HomeFragment"
-        android:label="@string/title_debug"
-        tools:layout="@layout/fragment_debug" />
+        android:id="@+id/navigation_other"
+        android:name="com.theslarty.cadence.ui.other.OtherFragment"
+        android:label="@string/title_other"
+        tools:layout="@layout/fragment_other" />
 
 </navigation>

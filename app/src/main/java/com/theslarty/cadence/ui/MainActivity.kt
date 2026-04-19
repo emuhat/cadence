@@ -46,7 +46,7 @@ class MainActivity : AppCompatActivity() {
                 R.id.navigation_songs,
                 R.id.navigation_sources,
                 R.id.navigation_session_player,
-                R.id.navigation_debug
+                R.id.navigation_other
             )
         )
         setupActionBarWithNavController(navController, appBarConfiguration)
