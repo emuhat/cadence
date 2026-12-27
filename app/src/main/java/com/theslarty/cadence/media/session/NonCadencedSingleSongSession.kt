@@ -6,6 +6,7 @@ class NonCadencedSingleSongSession(private val _curSpec: SongAndClickerSpec) : S
     override val initialVolumeLevel = 100
     override val initialCadence = null
     override val runSessionID = null
+    override val enablePlayLogging = false
 
     override fun getFirstSpec(): SongAndClickerSpec {
         return _curSpec

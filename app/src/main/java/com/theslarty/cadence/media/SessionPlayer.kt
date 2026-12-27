@@ -7,11 +7,15 @@ import android.os.Handler
 import android.util.Log
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.media.session.SessionInterface
 import com.theslarty.cadence.session.LizardForegroundService
 import com.theslarty.cadence.types.Settings
+import com.theslarty.cadence.types.id.PlayedSessionID
+import com.theslarty.cadence.types.id.PlayedSongID
 import com.theslarty.cadence.types.id.RunSessionID
 import com.theslarty.cadence.types.id.SongID
+import com.theslarty.cadence.types.playlog.PlayEventType
 import com.theslarty.cadence.types.song.SongAndClicker
 import com.theslarty.cadence.types.song.SongAndClickerSpec
 import java.util.concurrent.atomic.AtomicInteger
@@ -42,6 +46,8 @@ class SessionPlayer(ctx: Context) {
     private var _curSong: SongID? = null
     private var _curVolume = 100
     private var _curCadence: Float? = null
+    private var _curPlayedSessionID: PlayedSessionID? = null
+    private var _curPlayedSongID: PlayedSongID? = null
     private val _context = ctx
 
     val curState
@@ -151,6 +157,8 @@ class SessionPlayer(ctx: Context) {
         requestTransitionTo(State.STOPPED)
         _curSong = null      // should we let the player stop first??
         _session = null
+        _curPlayedSessionID = null
+        _curPlayedSongID = null
     }
 
     fun pauseOrResume() {
@@ -175,6 +183,11 @@ class SessionPlayer(ctx: Context) {
         _session = session
         _curVolume = _session!!.initialVolumeLevel
         _curCadence = _session!!.initialCadence
+        _curPlayedSessionID = if (_session!!.enablePlayLogging) {
+            DataManager.shared.db.logPlayedSession(_session!!.runSessionID)
+        } else {
+            null
+        }
 
         if (_session!!.runSessionID != null) {
             startService()
@@ -255,11 +268,22 @@ class SessionPlayer(ctx: Context) {
         _curSong = newSong
         Log.i("LIZARD", "MT_UpdateSong!!!!")
         if (_curSong != null) {
+            _curPlayedSongID = _curPlayedSessionID?.let {
+                DataManager.shared.db.logPlayedSong(it, _curSong!!)
+            }
             _observers.forEach {
                 if (it.onSongStarted != null) {
                     it.onSongStarted?.let { it(_curSong!!) }
                 }
             }
+        } else {
+            _curPlayedSongID = null
+        }
+    }
+
+    fun logEventOnCurrentSong(type: PlayEventType) {
+        _curPlayedSongID?.let {
+            DataManager.shared.db.logPlayEvent(it, type)
         }
     }
 

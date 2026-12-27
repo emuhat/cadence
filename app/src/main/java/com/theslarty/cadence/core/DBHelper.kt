@@ -16,6 +16,8 @@ import com.theslarty.cadence.types.category.Category
 import com.theslarty.cadence.types.category.CategoryForSong
 import com.theslarty.cadence.types.category.Superlist
 import com.theslarty.cadence.types.id.CategoryID
+import com.theslarty.cadence.types.id.PlayedSessionID
+import com.theslarty.cadence.types.id.PlayedSongID
 import com.theslarty.cadence.types.id.PlaylistID
 import com.theslarty.cadence.types.id.RunSessionID
 import com.theslarty.cadence.types.id.SongID
@@ -28,6 +30,9 @@ import com.theslarty.cadence.types.imex.PlaylistEntry
 import com.theslarty.cadence.types.imex.SongCategoryJunction
 import com.theslarty.cadence.types.imex.SongData
 import com.theslarty.cadence.types.playlist.PlaylistNameAndID
+import com.theslarty.cadence.types.playlog.PlayEventType
+import com.theslarty.cadence.types.playlog.PlayedSessionSummary
+import com.theslarty.cadence.types.playlog.PlayedSongDetail
 import com.theslarty.cadence.types.session.RunSessionData
 import com.theslarty.cadence.types.session.RunSessionNameAndID
 import com.theslarty.cadence.types.song.SongBPM
@@ -52,7 +57,7 @@ class DBHelper(
     private var _context = context
 
     companion object {
-        private val DATABASE_VERSION = 2
+        private val DATABASE_VERSION = 3
         private val DATABASE_NAME = "cadenceDB.db"
 
         val COLUMN_ID = "_id"
@@ -123,6 +128,16 @@ class DBHelper(
         val COLUMN_ENABLE_MEDIA_CONTROLS = "enable_media_controls"
         val COLUMN_PLAY_LOGGING = "enable_play_logging"
         val COLUMN_SESSION_BPM = "bpm"
+
+        // Play logging
+        val TABLE_PLAYED_SESSIONS = "played_sessions"
+        val TABLE_PLAYED_SONGS = "played_songs"
+        val TABLE_PLAY_EVENTS = "play_events"
+        val COLUMN_PLAYED_TIMESTAMP = "timestamp_ms"
+        val COLUMN_RUN_SESSION_ID = "run_session_id"
+        val COLUMN_PLAYED_SESSION_ID = "played_session_id"
+        val COLUMN_PLAYED_SONG_ID = "played_song_id"
+        val COLUMN_PLAY_EVENT_TYPE = "event_type"
 
         val BPM_LOCKED_SHIFT = 0
         val START_OFFSET_LOCKED_SHIFT = 1
@@ -225,6 +240,8 @@ class DBHelper(
 
         db.execSQL(createPlaylistEntriesTable)
 
+        createPlayLogTables(db)
+
 //        playlists:
         //  999  "test playlist"
 
@@ -242,6 +259,43 @@ class DBHelper(
             db.execSQL("ALTER TABLE $TABLE_SUPERLIST_ENTRIES ADD COLUMN $COLUMN_SUPERLIST_ENTRY_SHUFFLE INTEGER NOT NULL DEFAULT 0")
             db.execSQL("ALTER TABLE $TABLE_SUPERLIST_ENTRIES ADD COLUMN $COLUMN_SUPERLIST_ENTRY_LOOP INTEGER NOT NULL DEFAULT 0")
         }
+        if (oldVersion < 3) {
+            createPlayLogTables(db)
+        }
+    }
+
+    private fun createPlayLogTables(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE $TABLE_PLAYED_SESSIONS (
+                $COLUMN_ID INTEGER PRIMARY KEY,
+                $COLUMN_PLAYED_TIMESTAMP INTEGER NOT NULL,
+                $COLUMN_RUN_SESSION_ID INTEGER
+            )
+            """.trimIndent()
+        )
+        db.execSQL(
+            """
+            CREATE TABLE $TABLE_PLAYED_SONGS (
+                $COLUMN_ID INTEGER PRIMARY KEY,
+                $COLUMN_PLAYED_TIMESTAMP INTEGER NOT NULL,
+                $COLUMN_PLAYED_SESSION_ID INTEGER NOT NULL,
+                $COLUMN_SONG_ID INTEGER,
+                FOREIGN KEY ($COLUMN_PLAYED_SESSION_ID) REFERENCES $TABLE_PLAYED_SESSIONS($COLUMN_ID)
+            )
+            """.trimIndent()
+        )
+        db.execSQL(
+            """
+            CREATE TABLE $TABLE_PLAY_EVENTS (
+                $COLUMN_ID INTEGER PRIMARY KEY,
+                $COLUMN_PLAYED_TIMESTAMP INTEGER NOT NULL,
+                $COLUMN_PLAYED_SONG_ID INTEGER NOT NULL,
+                $COLUMN_PLAY_EVENT_TYPE INTEGER NOT NULL,
+                FOREIGN KEY ($COLUMN_PLAYED_SONG_ID) REFERENCES $TABLE_PLAYED_SONGS($COLUMN_ID)
+            )
+            """.trimIndent()
+        )
     }
 
     fun addSong(sdat: SongData) {
@@ -1815,6 +1869,135 @@ class DBHelper(
         db.delete(
             TABLE_PLAYLISTS, "$COLUMN_ID=?", idArg
         )
+    }
+
+    fun logPlayedSession(runSessionID: RunSessionID?): PlayedSessionID {
+        val db = writableDatabase
+        val values = ContentValues()
+        values.put(COLUMN_PLAYED_TIMESTAMP, System.currentTimeMillis())
+        if (runSessionID != null) {
+            values.put(COLUMN_RUN_SESSION_ID, runSessionID.value)
+        }
+        val rowID = db.insertWithOnConflict(
+            TABLE_PLAYED_SESSIONS, null, values, SQLiteDatabase.CONFLICT_IGNORE
+        )
+        return PlayedSessionID(rowID.toInt())
+    }
+
+    fun logPlayedSong(playedSessionID: PlayedSessionID, songID: SongID): PlayedSongID {
+        val db = writableDatabase
+        val values = ContentValues()
+        values.put(COLUMN_PLAYED_TIMESTAMP, System.currentTimeMillis())
+        values.put(COLUMN_PLAYED_SESSION_ID, playedSessionID.value)
+        values.put(COLUMN_SONG_ID, songID.value)
+        val rowID = db.insertWithOnConflict(
+            TABLE_PLAYED_SONGS, null, values, SQLiteDatabase.CONFLICT_IGNORE
+        )
+        return PlayedSongID(rowID.toInt())
+    }
+
+    fun logPlayEvent(playedSongID: PlayedSongID, type: PlayEventType) {
+        val db = writableDatabase
+        val values = ContentValues()
+        values.put(COLUMN_PLAYED_TIMESTAMP, System.currentTimeMillis())
+        values.put(COLUMN_PLAYED_SONG_ID, playedSongID.value)
+        values.put(COLUMN_PLAY_EVENT_TYPE, type.ordinal)
+        db.insertWithOnConflict(
+            TABLE_PLAY_EVENTS, null, values, SQLiteDatabase.CONFLICT_IGNORE
+        )
+    }
+
+    fun getRecentPlayedSessionSummaries(limit: Int = 100): List<PlayedSessionSummary> {
+        val query = """
+            SELECT
+                ps.$COLUMN_ID,
+                ps.$COLUMN_PLAYED_TIMESTAMP,
+                s.$COLUMN_SESSION_NAME,
+                (SELECT COUNT(*) FROM $TABLE_PLAYED_SONGS sg WHERE sg.$COLUMN_PLAYED_SESSION_ID = ps.$COLUMN_ID),
+                COALESCE(
+                    (SELECT MAX(sg.$COLUMN_PLAYED_TIMESTAMP) FROM $TABLE_PLAYED_SONGS sg WHERE sg.$COLUMN_PLAYED_SESSION_ID = ps.$COLUMN_ID) - ps.$COLUMN_PLAYED_TIMESTAMP,
+                    0
+                )
+            FROM $TABLE_PLAYED_SESSIONS ps
+            LEFT JOIN $TABLE_SESSIONS s ON s.$COLUMN_ID = ps.$COLUMN_RUN_SESSION_ID
+            ORDER BY ps.$COLUMN_PLAYED_TIMESTAMP DESC
+            LIMIT $limit
+        """.trimIndent()
+
+        val db = this.readableDatabase
+        val result = mutableListOf<PlayedSessionSummary>()
+        val cursor = db.rawQuery(query, null)
+        while (cursor.moveToNext()) {
+            result.add(
+                PlayedSessionSummary(
+                    id = PlayedSessionID(cursor.getInt(0)),
+                    timestampMs = cursor.getLong(1),
+                    sessionName = if (cursor.isNull(2)) null else cursor.getString(2),
+                    songCount = cursor.getInt(3),
+                    durationMs = cursor.getLong(4),
+                )
+            )
+        }
+        cursor.close()
+        return result
+    }
+
+    fun deletePlayedSession(playedSessionID: PlayedSessionID) {
+        val db = writableDatabase
+        val idStr = playedSessionID.value.toString()
+        db.execSQL(
+            """
+            DELETE FROM $TABLE_PLAY_EVENTS
+            WHERE $COLUMN_PLAYED_SONG_ID IN (
+                SELECT $COLUMN_ID FROM $TABLE_PLAYED_SONGS WHERE $COLUMN_PLAYED_SESSION_ID = ?
+            )
+            """.trimIndent(),
+            arrayOf(idStr),
+        )
+        db.delete(
+            TABLE_PLAYED_SONGS, "$COLUMN_PLAYED_SESSION_ID=?", arrayOf(idStr)
+        )
+        db.delete(
+            TABLE_PLAYED_SESSIONS, "$COLUMN_ID=?", arrayOf(idStr)
+        )
+    }
+
+    fun getSongsForPlayedSession(playedSessionID: PlayedSessionID): List<PlayedSongDetail> {
+        val query = """
+            SELECT
+                sg.$COLUMN_ID,
+                sg.$COLUMN_PLAYED_TIMESTAMP,
+                sg.$COLUMN_SONG_ID,
+                s.$COLUMN_SONG_TITLE,
+                s.$COLUMN_SONG_ARTIST,
+                EXISTS (
+                    SELECT 1 FROM $TABLE_PLAY_EVENTS ev
+                    WHERE ev.$COLUMN_PLAYED_SONG_ID = sg.$COLUMN_ID
+                      AND ev.$COLUMN_PLAY_EVENT_TYPE = ${PlayEventType.SKIP.ordinal}
+                )
+            FROM $TABLE_PLAYED_SONGS sg
+            LEFT JOIN $TABLE_SONGS s ON s.$COLUMN_ID = sg.$COLUMN_SONG_ID
+            WHERE sg.$COLUMN_PLAYED_SESSION_ID = ?
+            ORDER BY sg.$COLUMN_PLAYED_TIMESTAMP ASC
+        """.trimIndent()
+
+        val db = this.readableDatabase
+        val result = mutableListOf<PlayedSongDetail>()
+        val cursor = db.rawQuery(query, arrayOf(playedSessionID.value.toString()))
+        while (cursor.moveToNext()) {
+            result.add(
+                PlayedSongDetail(
+                    id = PlayedSongID(cursor.getInt(0)),
+                    timestampMs = cursor.getLong(1),
+                    songID = if (cursor.isNull(2)) null else SongID(cursor.getInt(2)),
+                    title = if (cursor.isNull(3)) null else cursor.getString(3),
+                    artist = if (cursor.isNull(4)) null else cursor.getString(4),
+                    skipped = cursor.getInt(5) != 0,
+                )
+            )
+        }
+        cursor.close()
+        return result
     }
 
     fun duplicatePlaylist(sourceID: PlaylistID, newName: String): PlaylistID {

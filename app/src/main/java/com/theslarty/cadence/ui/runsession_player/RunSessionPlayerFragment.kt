@@ -15,6 +15,7 @@ import com.theslarty.cadence.media.session.SessionHelpers
 import com.theslarty.cadence.types.Settings
 import com.theslarty.cadence.types.id.RunSessionID
 import com.theslarty.cadence.types.id.SongID
+import com.theslarty.cadence.types.playlog.PlayEventType
 import kotlin.math.roundToInt
 
 
@@ -108,6 +109,7 @@ class RunSessionPlayerFragment : Fragment() {
         nextButton.setOnLongClickListener(OnLongClickListener {
             val curSong = sessionPlayer.curSong
             if (curSong != null) {
+                sessionPlayer.logEventOnCurrentSong(PlayEventType.SKIP)
                 val endOffset = DataManager.shared.db.getEndOffsetForSongID(curSong)
                 sessionPlayer.seekTo(endOffset - 3.0f)
             }

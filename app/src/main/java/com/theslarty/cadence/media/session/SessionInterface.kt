@@ -7,6 +7,7 @@ interface SessionInterface {
     val initialVolumeLevel: Int
     val initialCadence: Float?
     val runSessionID: RunSessionID?
+    val enablePlayLogging: Boolean
 
     fun getFirstSpec(): SongAndClickerSpec?
 

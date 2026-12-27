@@ -16,6 +16,7 @@ class CadencedRunSession(runSessionID: RunSessionID) : SessionInterface {
     override val initialVolumeLevel: Int
     override val initialCadence: Float?
     override val runSessionID = RunSessionID(42)
+    override val enablePlayLogging: Boolean
 
     private var _numActiveSongs: Int
     private var _rand = Random()
@@ -37,6 +38,7 @@ class CadencedRunSession(runSessionID: RunSessionID) : SessionInterface {
 
         initialCadence = sessionData!!.initialBPM
         initialVolumeLevel = sessionData.startingVolume
+        enablePlayLogging = sessionData.enablePlayLogging
 
         // Grab the superlist
         val superlist = db.getSuperlistByID(sessionData.superlistID)

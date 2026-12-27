@@ -12,6 +12,7 @@ class CadencedTransitionTestSession(
     override val initialVolumeLevel = 100
     override val initialCadence = _cadence
     override val runSessionID = null
+    override val enablePlayLogging = false
 
     override fun getFirstSpec(): SongAndClickerSpec {
         return _curSpec

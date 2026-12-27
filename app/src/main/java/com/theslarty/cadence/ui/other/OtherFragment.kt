@@ -35,9 +35,15 @@ class OtherFragment : Fragment() {
 }
 
 class OtherPageAdapter(ctx: Context?, mgr: FragmentManager) : FragmentPagerAdapter(mgr) {
-    override fun getCount(): Int = 1
+    override fun getCount(): Int = 2
 
-    override fun getItem(position: Int): Fragment = HomeFragment()
+    override fun getItem(position: Int): Fragment = when (position) {
+        0 -> SessionLogFragment()
+        else -> HomeFragment()
+    }
 
-    override fun getPageTitle(position: Int): String = "Debug"
+    override fun getPageTitle(position: Int): String = when (position) {
+        0 -> "Session Log"
+        else -> "Debug"
+    }
 }
