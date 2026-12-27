@@ -6,6 +6,7 @@ import android.media.AudioTrack
 import android.os.Environment
 import android.util.Log
 import com.theslarty.cadence.core.VolumeUtils
+import com.theslarty.cadence.media.morse.MorseSender
 import com.theslarty.cadence.types.Settings
 import com.theslarty.cadence.types.id.SongID
 import com.theslarty.cadence.types.song.SongAndClicker
@@ -19,7 +20,12 @@ import java.nio.channels.FileChannel
 
 // ~/Android/Sdk/platform-tools/adb pull /storage/emulated/0/Documents/derp.wav
 
-class Mixer(initialVolumeLevel: Int, initialCadence: Float?, val onSongStarted: ((SongID) -> Unit)) {
+class Mixer(
+    initialVolumeLevel: Int,
+    initialCadence: Float?,
+    private val _morse: MorseSender,
+    val onSongStarted: ((SongID) -> Unit),
+) {
 
     /*
     The RETIRED song runs until it's done.
@@ -362,6 +368,9 @@ class Mixer(initialVolumeLevel: Int, initialCadence: Float?, val onSongStarted: 
 
         // Play the frames from the active and (possibly) next songs
         val primaryFinished = writeActiveFrames(floaties)
+
+        // Morse practice goes over the top of everything else, turning it down while it's sending
+        _morse.mixInto(floaties, _nFramesToWrite)
 
         // Write the frames to the AudioTrack
         writeAudioFrames(floaties, _nFramesToWrite)

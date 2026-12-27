@@ -168,6 +168,48 @@
     <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
         android:layout_width="match_parent"
         android:layout_height="0dp"
+        android:layout_weight="1.0"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/morse_slower_button"
+            android:layout_width="0dp"
+            android:layout_height="fill_parent"
+            android:layout_marginLeft="10dp"
+            android:layout_weight="1.0"
+            android:backgroundTint="@color/npc_blue"
+            android:contentDescription="Slower Morse"
+            android:fontFamily="@font/fa_solid_900"
+            android:text="@string/faicon_minus"
+            android:textSize="60sp" />
+
+        <Button
+            android:id="@+id/morse_toggle_button"
+            android:layout_width="0dp"
+            android:layout_height="fill_parent"
+            android:layout_marginLeft="10dp"
+            android:layout_marginRight="10dp"
+            android:layout_weight="1.0"
+            android:backgroundTint="@color/npc_blue"
+            android:textSize="20sp" />
+
+        <Button
+            android:id="@+id/morse_faster_button"
+            android:layout_width="0dp"
+            android:layout_height="fill_parent"
+            android:layout_marginRight="10dp"
+            android:layout_weight="1.0"
+            android:backgroundTint="@color/npc_blue"
+            android:contentDescription="Faster Morse"
+            android:fontFamily="@font/fa_solid_900"
+            android:text="+"
+            android:textSize="60sp" />
+
+    </LinearLayout>
+
+    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
         android:layout_marginBottom="8dp"
         android:layout_weight="1.0"
         android:orientation="horizontal">

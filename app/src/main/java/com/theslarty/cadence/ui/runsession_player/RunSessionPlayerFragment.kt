@@ -1,13 +1,16 @@
 package com.theslarty.cadence.ui.runsession_player
 
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.View.OnLongClickListener
 import android.view.ViewGroup
 import android.widget.Button
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentTransaction
+import com.theslarty.cadence.R
 import com.theslarty.cadence.core.DataManager
 import com.theslarty.cadence.databinding.FragmentSessionPlayerBinding
 import com.theslarty.cadence.media.SessionPlayer
@@ -141,6 +144,21 @@ class RunSessionPlayerFragment : Fragment() {
             updateVolume()
         })
 
+        binding.morseToggleButton.setOnClickListener {
+            player.morse.setEnabled(!player.morse.enabled)
+            updateMorse()
+        }
+
+        binding.morseSlowerButton.setOnClickListener {
+            player.morse.changeSpeed(-1)
+            updateMorse()
+        }
+
+        binding.morseFasterButton.setOnClickListener {
+            player.morse.changeSpeed(1)
+            updateMorse()
+        }
+
         // Update the label (in case there's already a session)
         updateNowPlaying()
 
@@ -152,6 +170,8 @@ class RunSessionPlayerFragment : Fragment() {
 
         // Fix up the cadence label
         refreshCadenceDisplay()
+
+        updateMorse()
 
         return root
     }
@@ -168,6 +188,16 @@ class RunSessionPlayerFragment : Fragment() {
     private fun updateVolume() {
         val volLevel = DataManager.shared.sessionPlayer.curVolume
         binding.volumeText.text = "$volLevel%"
+    }
+
+    private fun updateMorse() {
+        val morse = DataManager.shared.sessionPlayer.morse
+        val state = if (morse.enabled) "on" else "off"
+        binding.morseToggleButton.text = "Morse $state\n${morse.wpm} wpm"
+
+        val color = if (morse.enabled) R.color.npc_green else R.color.npc_blue
+        binding.morseToggleButton.backgroundTintList =
+            ColorStateList.valueOf(ContextCompat.getColor(requireContext(), color))
     }
 
     private fun updateNowPlaying() {

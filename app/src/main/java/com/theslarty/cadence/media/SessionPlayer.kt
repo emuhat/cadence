@@ -8,6 +8,7 @@ import android.util.Log
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import com.theslarty.cadence.core.DataManager
+import com.theslarty.cadence.media.morse.MorseTrainer
 import com.theslarty.cadence.media.session.SessionInterface
 import com.theslarty.cadence.session.LizardForegroundService
 import com.theslarty.cadence.types.Settings
@@ -49,6 +50,8 @@ class SessionPlayer(ctx: Context) {
     private var _curPlayedSessionID: PlayedSessionID? = null
     private var _curPlayedSongID: PlayedSongID? = null
     private val _context = ctx
+
+    val morse = MorseTrainer(ctx)
 
     val curState
         get() = _curState
@@ -181,6 +184,7 @@ class SessionPlayer(ctx: Context) {
 
         Log.d("LIZARD", "PlaySession!!!")
         _session = session
+        morse.setEnabled(false)     // every session starts with just the music
         _curVolume = _session!!.initialVolumeLevel
         _curCadence = _session!!.initialCadence
         _curPlayedSessionID = if (_session!!.enablePlayLogging) {
@@ -306,7 +310,7 @@ class SessionPlayer(ctx: Context) {
         assert(_session != null)
         if (_mixer == null) {
             _curVolume = _session!!.initialVolumeLevel
-            _mixer = Mixer(_curVolume, _curCadence, fun(newSong: SongID) {
+            _mixer = Mixer(_curVolume, _curCadence, morse.sender, fun(newSong: SongID) {
 
                 // Update anyone who cares that we have a new song
                 PT_updateSong(newSong)
