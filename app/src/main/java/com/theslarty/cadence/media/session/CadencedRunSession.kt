@@ -11,16 +11,14 @@ import com.theslarty.cadence.types.song.SongAndClickerSpec
 import com.theslarty.cadence.types.superlist.SuperlistEntryType
 import java.util.Random
 
-class CadencedRunSession(runSessionID: RunSessionID) : SessionInterface {
+class CadencedRunSession(override val runSessionID: RunSessionID) : SessionInterface {
 
     override val initialVolumeLevel: Int
     override val initialCadence: Float?
-    override val runSessionID = RunSessionID(42)
     override val enablePlayLogging: Boolean
 
     private var _numActiveSongs: Int
     private var _rand = Random()
-    private var _runSessionID = runSessionID
     private var _catList: List<CategoryID>? = null
     private var _superlistEntryType = SuperlistEntryType.EVERYTHING
 
@@ -33,7 +31,7 @@ class CadencedRunSession(runSessionID: RunSessionID) : SessionInterface {
         val db = DataManager.shared.db
 
         // Grab the session data
-        val sessionData = db.getRunSessionDataForID(_runSessionID)
+        val sessionData = db.getRunSessionDataForID(runSessionID)
         assert(sessionData != null)
 
         initialCadence = sessionData!!.initialBPM
