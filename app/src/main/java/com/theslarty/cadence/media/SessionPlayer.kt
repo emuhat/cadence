@@ -8,6 +8,7 @@ import android.util.Log
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import com.theslarty.cadence.core.DataManager
+import com.theslarty.cadence.core.VolumeUtils
 import com.theslarty.cadence.media.morse.MorseTrainer
 import com.theslarty.cadence.media.session.SessionInterface
 import com.theslarty.cadence.session.LizardForegroundService
@@ -140,7 +141,13 @@ class SessionPlayer(ctx: Context) {
 
     fun setVolumeLevel(value: Int) {
         _curVolume = value.coerceIn(0, 100)  // best effort
+        updateMorseVolume()
         MT_requestParamUpdate({ x: ParamUpdateRequest -> x.newVolume = value })
+    }
+
+    // The mixer looks after the Morse itself, but the spoken answers don't go through it
+    private fun updateMorseVolume() {
+        morse.setSessionVolume(VolumeUtils.toLogarithmicScale(_curVolume.toFloat() * 0.01f))
     }
 
     fun isCurrentlyPlayingSession(): Boolean {
@@ -156,6 +163,7 @@ class SessionPlayer(ctx: Context) {
             return
         }
 
+        morse.sessionStopped()
         stopService()   // might not be running, but just in case
         requestTransitionTo(State.STOPPED)
         _curSong = null      // should we let the player stop first??
@@ -184,8 +192,10 @@ class SessionPlayer(ctx: Context) {
 
         Log.d("LIZARD", "PlaySession!!!")
         _session = session
-        morse.setEnabled(false)     // every session starts with just the music
+        // Every session starts with just the music
+        morse.stop(keepService = _session!!.runSessionID != null)
         _curVolume = _session!!.initialVolumeLevel
+        updateMorseVolume()
         _curCadence = _session!!.initialCadence
         _curPlayedSessionID = if (_session!!.enablePlayLogging) {
             DataManager.shared.db.logPlayedSession(_session!!.runSessionID)
@@ -252,6 +262,9 @@ class SessionPlayer(ctx: Context) {
     private fun MT_updateState(newState: State) {
         Log.d("LIZARD", "UT_updateState to $newState")
         _curState = newState
+        if (newState == State.STOPPED) {
+            morse.sessionStopped()
+        }
         _observers.forEach {
             if (it.onStateChanged != null) {
                 it.onStateChanged?.let { it(_curState) }
@@ -310,6 +323,7 @@ class SessionPlayer(ctx: Context) {
         assert(_session != null)
         if (_mixer == null) {
             _curVolume = _session!!.initialVolumeLevel
+            morse.sender.reset()
             _mixer = Mixer(_curVolume, _curCadence, morse.sender, fun(newSong: SongID) {
 
                 // Update anyone who cares that we have a new song

@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="10dp">
+
+    <Spinner
+        android:id="@+id/material_spinner"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:contentDescription="What to practise" />
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/all_characters_switch"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:text="Characters and drill: include numbers, ? and /" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/overall_slower"
+            android:layout_width="72dp"
+            android:layout_height="match_parent"
+            android:contentDescription="Slower overall"
+            android:fontFamily="@font/fa_solid_900"
+            android:text="@string/faicon_minus"
+            app:backgroundTint="@color/npc_blue" />
+
+        <TextView
+            android:id="@+id/overall_text"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:textSize="18sp" />
+
+        <Button
+            android:id="@+id/overall_faster"
+            android:layout_width="72dp"
+            android:layout_height="match_parent"
+            android:contentDescription="Faster overall"
+            android:fontFamily="@font/fa_solid_900"
+            android:text="+"
+            app:backgroundTint="@color/npc_blue" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/character_slower"
+            android:layout_width="72dp"
+            android:layout_height="match_parent"
+            android:contentDescription="Slower characters"
+            android:fontFamily="@font/fa_solid_900"
+            android:text="@string/faicon_minus"
+            app:backgroundTint="@color/npc_blue" />
+
+        <TextView
+            android:id="@+id/character_text"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:textSize="18sp" />
+
+        <Button
+            android:id="@+id/character_faster"
+            android:layout_width="72dp"
+            android:layout_height="match_parent"
+            android:contentDescription="Faster characters"
+            android:fontFamily="@font/fa_solid_900"
+            android:text="+"
+            app:backgroundTint="@color/npc_blue" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/answer_text"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:textSize="34sp"
+        app:autoSizeMaxTextSize="44sp"
+        app:autoSizeMinTextSize="16sp"
+        app:autoSizeTextType="uniform" />
+
+    <Button
+        android:id="@+id/start_stop_button"
+        android:layout_width="match_parent"
+        android:layout_height="110dp"
+        android:textSize="32sp"
+        app:backgroundTint="@color/npc_green" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="90dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/repeat_button"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="5dp"
+            android:layout_weight="1"
+            android:text="Repeat"
+            android:textSize="22sp"
+            app:backgroundTint="@color/npc_blue" />
+
+        <Button
+            android:id="@+id/skip_button"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="5dp"
+            android:layout_weight="1"
+            android:text="Skip"
+            android:textSize="22sp"
+            app:backgroundTint="@color/npc_blue" />
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/drill_button"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:text="Couch drill"
+        android:textSize="18sp"
+        app:backgroundTint="@color/hookers_green" />
+
+</LinearLayout>

@@ -24,6 +24,12 @@
         tools:layout="@layout/fragment_songs" />
 
     <fragment
+        android:id="@+id/navigation_head_copy"
+        android:name="com.theslarty.cadence.ui.headcopy.HeadCopyFragment"
+        android:label="@string/title_head_copy"
+        tools:layout="@layout/fragment_head_copy" />
+
+    <fragment
         android:id="@+id/navigation_other"
         android:name="com.theslarty.cadence.ui.other.OtherFragment"
         android:label="@string/title_other"

@@ -1,26 +1,36 @@
 package com.theslarty.cadence.media.morse
 
 import com.theslarty.cadence.types.Settings
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 /**
- * Generates Morse audio and mixes it over whatever is already in the buffer.
+ * Plays practice items, mixing the Morse over whatever is already in the buffer.
  *
- * [enabled] and [wpm] may be set from any thread. [mixInto] and [nextPassage] run on the audio
- * thread.
+ * The settings and [request] may be used from any thread. [mixInto], [nextItem] and [onPhase] run
+ * on whichever audio thread is playing.
  */
-class MorseSender(private val nextPassage: () -> String) {
+class MorseSender(
+    private val nextItem: () -> PracticeItem,
+    private val speaker: Speaker,
+    // Called with each new phase, and the answer once it's being given away
+    private val onPhase: (Phase, String?) -> Unit = { _, _ -> },
+) {
+    enum class Request { REPEAT, SKIP }
 
     @Volatile
     var enabled = false
 
-    // Takes effect from the next dit or dah
+    // Speed changes take effect from the next dit or dah
     @Volatile
-    var wpm = DEFAULT_WPM
+    var overallWpm = DEFAULT_OVERALL_WPM
 
-    private var _text = ""
+    @Volatile
+    var characterWpm = DEFAULT_CHARACTER_WPM
+
+    @Volatile
+    private var _request: Request? = null
+
+    private lateinit var _item: PracticeItem
+    private var _stepIndex = 0
     private var _charIndex = 0
     private var _elementIndex = 0
 
@@ -30,8 +40,24 @@ class MorseSender(private val nextPassage: () -> String) {
     private var _framePos = 0
 
     private var _sending = false
+    private var _speaking = false
+    private var _blipping = false
+    private var _answered = false
     private var _musicGain = 1.0f
 
+    fun request(request: Request) {
+        _request = request
+    }
+
+    /** Forgets anything half-sent. Call before playing through a new audio output. */
+    @Synchronized
+    fun reset() {
+        _sending = false
+        _speaking = false
+        _musicGain = 1.0f
+    }
+
+    @Synchronized
     fun mixInto(buffer: FloatArray, nFrames: Int) {
         val nChannels = Settings.supportedChannelCount
         var sampleIndex = 0
@@ -39,7 +65,7 @@ class MorseSender(private val nextPassage: () -> String) {
         for (frame in 0 until nFrames) {
             updateState()
 
-            // Ease the music down while sending, and back up afterwards
+            // Ease the music down while practising, and back up afterwards
             _musicGain = if (_sending) {
                 maxOf(DUCKED_MUSIC_GAIN, _musicGain - DUCK_STEP)
             } else {
@@ -49,7 +75,11 @@ class MorseSender(private val nextPassage: () -> String) {
             var tone = 0.0f
             if (_sending) {
                 if (_framePos < _toneFrames) {
-                    tone = toneSample(_framePos)
+                    tone = if (_blipping) {
+                        MorseTone.blipSample(_framePos, _toneFrames)
+                    } else {
+                        MorseTone.sample(_framePos, _toneFrames)
+                    }
                 }
                 _framePos++
             }
@@ -62,35 +92,102 @@ class MorseSender(private val nextPassage: () -> String) {
     }
 
     private fun updateState() {
-        if (_sending) {
-            // When switched off, let a tone that's already sounding finish so it doesn't click
-            if (!enabled && _framePos >= _toneFrames) {
-                _sending = false
-            } else if (_framePos >= _elementFrames) {
-                startNextElement()
+        if (!_sending) {
+            if (enabled) {
+                _sending = true
+                _request = null
+                startItem(nextItem())
+                // Lead in with silence, so the first letter doesn't land on top of the button press
+                startElement(0.0, LEAD_IN_SECS)
             }
-        } else if (enabled) {
-            _sending = true
-            startNextPassage()
-            // Lead in with silence, so the first letter doesn't land on top of the button press
-            startElement(0.0, LEAD_IN_SECS)
+            return
+        }
+
+        // Always let a tone that's already sounding finish, so it doesn't click
+        if (_framePos < _toneFrames) {
+            return
+        }
+
+        if (!enabled) {
+            _sending = false
+            _speaking = false
+            speaker.stop()
+            return
+        }
+
+        val request = _request
+        if (request != null) {
+            _request = null
+            speaker.stop()
+            startItem(if (request == Request.SKIP) nextItem() else _item)
+            startElement(0.0, REQUEST_GAP_SECS)
+            return
+        }
+
+        if (_framePos >= _elementFrames || (_speaking && !speaker.busy)) {
+            _speaking = false
+            startNextElement()
         }
     }
 
-    private fun startNextPassage() {
-        _text = nextPassage()
+    private fun startItem(item: PracticeItem) {
+        _item = item
+        _stepIndex = 0
         _charIndex = 0
         _elementIndex = 0
+        _answered = false
+        onPhase(Phase.LISTEN, null)
     }
 
     private fun startNextElement() {
-        // Only at the end of a passage, once its trailing gap has played out
-        if (_charIndex >= _text.length) {
-            startNextPassage()
-        }
+        while (true) {
+            if (_stepIndex >= _item.steps.size) {
+                startItem(nextItem())
+            }
 
-        val timing = MorseTiming(wpm)
-        val code = MorseCode.codeFor(_text.getOrElse(_charIndex) { ' ' })
+            when (val step = _item.steps[_stepIndex]) {
+                is Step.Blip -> {
+                    _stepIndex++
+                    startElement(BLIP_SECS, BLIP_GAP_SECS)
+                    _blipping = true
+                    return
+                }
+
+                is Step.Pause -> {
+                    _stepIndex++
+                    if (!_answered) onPhase(Phase.GUESS, null)
+                    startElement(0.0, step.secs)
+                    return
+                }
+
+                is Step.Speak -> {
+                    _stepIndex++
+                    _answered = true
+                    onPhase(Phase.ANSWER, _item.shown)
+                    speaker.say(step.text)
+                    _speaking = true
+                    startElement(0.0, MAX_SPEECH_SECS)
+                    return
+                }
+
+                is Step.Send -> {
+                    if (_charIndex < step.text.length) {
+                        if (_answered && _charIndex == 0 && _elementIndex == 0) {
+                            onPhase(Phase.AGAIN, _item.shown)
+                        }
+                        sendElement(step.text)
+                        return
+                    }
+                    _stepIndex++
+                    _charIndex = 0
+                }
+            }
+        }
+    }
+
+    private fun sendElement(text: String) {
+        val timing = MorseTiming(overallWpm, characterWpm)
+        val code = MorseCode.codeFor(text[_charIndex])
         if (code == null) {
             // Spaces are covered by the gap after the previous letter
             _charIndex++
@@ -107,8 +204,8 @@ class MorseSender(private val nextPassage: () -> String) {
             _elementIndex = 0
             _charIndex++
             when {
-                _charIndex >= _text.length -> PASSAGE_GAP_SECS
-                _text[_charIndex] == ' ' -> timing.wordGap
+                _charIndex >= text.length -> 0.0     // the next step says how long to wait
+                text[_charIndex] == ' ' -> timing.wordGap
                 else -> timing.characterGap
             }
         }
@@ -117,34 +214,27 @@ class MorseSender(private val nextPassage: () -> String) {
 
     private fun startElement(toneSecs: Double, gapSecs: Double) {
         _framePos = 0
+        _blipping = false
         _toneFrames = (toneSecs * Settings.supportedSampleRate).toInt()
         _elementFrames = _toneFrames + (gapSecs * Settings.supportedSampleRate).toInt()
     }
 
-    private fun toneSample(framePos: Int): Float {
-        // Raised-cosine edges, to avoid key clicks
-        val framesFromEdge = minOf(framePos, _toneFrames - 1 - framePos)
-        val envelope = if (framesFromEdge < RAMP_FRAMES) {
-            0.5 - 0.5 * cos(PI * framesFromEdge / RAMP_FRAMES)
-        } else {
-            1.0
-        }
-        val phase = 2.0 * PI * TONE_HZ * framePos / Settings.supportedSampleRate
-        return (sin(phase) * envelope * TONE_LEVEL).toFloat()
-    }
-
     companion object {
-        const val DEFAULT_WPM = 18
+        const val DEFAULT_OVERALL_WPM = 8
+        const val DEFAULT_CHARACTER_WPM = 20
         const val MIN_WPM = 5
+        const val MIN_CHARACTER_WPM = 15
         const val MAX_WPM = 40
 
         const val LEAD_IN_SECS = 0.75
-        const val PASSAGE_GAP_SECS = 3.0
+        const val REQUEST_GAP_SECS = 0.4
+        const val BLIP_SECS = 0.14
+        const val BLIP_GAP_SECS = 0.6
 
-        private const val TONE_HZ = 650.0
-        private const val TONE_LEVEL = 0.3
+        // Only reached if the speech engine never says it has finished
+        const val MAX_SPEECH_SECS = 30.0
+
         private const val DUCKED_MUSIC_GAIN = 0.4f
-        private val RAMP_FRAMES = Settings.supportedSampleRate * 5 / 1000
         private val DUCK_STEP = 1.0f / (Settings.supportedSampleRate * 0.4f)
     }
 }

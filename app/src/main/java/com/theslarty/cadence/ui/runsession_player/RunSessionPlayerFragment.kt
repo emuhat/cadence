@@ -145,17 +145,17 @@ class RunSessionPlayerFragment : Fragment() {
         })
 
         binding.morseToggleButton.setOnClickListener {
-            player.morse.setEnabled(!player.morse.enabled)
+            if (player.morse.enabled) player.morse.stop() else player.morse.start(overSession = true)
             updateMorse()
         }
 
         binding.morseSlowerButton.setOnClickListener {
-            player.morse.changeSpeed(-1)
+            player.morse.changeOverallSpeed(-1)
             updateMorse()
         }
 
         binding.morseFasterButton.setOnClickListener {
-            player.morse.changeSpeed(1)
+            player.morse.changeOverallSpeed(1)
             updateMorse()
         }
 
@@ -193,7 +193,7 @@ class RunSessionPlayerFragment : Fragment() {
     private fun updateMorse() {
         val morse = DataManager.shared.sessionPlayer.morse
         val state = if (morse.enabled) "on" else "off"
-        binding.morseToggleButton.text = "Morse $state\n${morse.wpm} wpm"
+        binding.morseToggleButton.text = "Morse $state\n${morse.overallWpm} wpm"
 
         val color = if (morse.enabled) R.color.npc_green else R.color.npc_blue
         binding.morseToggleButton.backgroundTintList =

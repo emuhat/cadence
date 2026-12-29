@@ -17,6 +17,11 @@
         android:title="Songs" />
 
     <item
+        android:id="@+id/navigation_head_copy"
+        android:icon="@drawable/ic_head_copy_24dp"
+        android:title="Head Copy" />
+
+    <item
         android:id="@+id/navigation_other"
         android:icon="@drawable/ic_home_black_24dp"
         android:title="Other" />

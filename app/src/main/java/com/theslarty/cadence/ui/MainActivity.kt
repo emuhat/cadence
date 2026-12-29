@@ -46,6 +46,7 @@ class MainActivity : AppCompatActivity() {
                 R.id.navigation_songs,
                 R.id.navigation_sources,
                 R.id.navigation_session_player,
+                R.id.navigation_head_copy,
                 R.id.navigation_other
             )
         )

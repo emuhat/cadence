@@ -7,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import kotlin.math.abs
+import kotlin.random.Random
 
 class MorseTest {
 
@@ -46,9 +47,9 @@ class MorseTest {
         return result
     }
 
-    private fun decode(audio: FloatArray, wpm: Int): String {
-        val timing = MorseTiming(wpm)
-        val letters = ('a'..'z') + ('0'..'9') + listOf('.', ',', '?')
+    private fun decode(audio: FloatArray, overall: Int, character: Int): String {
+        val timing = MorseTiming(overall, character)
+        val letters = ('a'..'z') + ('0'..'9') + listOf('.', ',', '?', '/')
         val byCode = letters.associateBy { MorseCode.codeFor(it)!! }
         val text = StringBuilder()
         var code = ""
@@ -64,50 +65,147 @@ class MorseTest {
         return text.toString()
     }
 
+    /** Speaks for as many polls of [busy] as asked: one per audio frame while it's waiting. */
+    private class FakeSpeaker(private val frames: Int = 0) : Speaker {
+        val said = mutableListOf<String>()
+        var stops = 0
+        private var _left = 0
+        override val busy: Boolean
+            get() = _left-- > 0
+
+        override fun say(text: String) {
+            said.add(text)
+            _left = frames
+        }
+
+        override fun stop() {
+            stops++
+            _left = 0
+        }
+    }
+
+    private fun sendOnly(text: String) =
+        PracticeItem(text, listOf(Step.Send(text), Step.Pause(3.0)))
+
     @Test
     fun parisTakesTheRightTimeAtEverySpeed() {
         // "PARIS " has 10 dits, 4 dahs, 9 element gaps, 4 character gaps and 1 word gap
-        for (wpm in MorseSender.MIN_WPM..MorseSender.MAX_WPM) {
-            val t = MorseTiming(wpm)
-            val secs = 10 * t.dit + 4 * t.dah + 9 * t.elementGap + 4 * t.characterGap + t.wordGap
-            assertEquals("at $wpm wpm", 60.0 / wpm, secs, 0.0001)
-            assertTrue(t.characterGap > t.elementGap)
+        for (character in MorseSender.MIN_CHARACTER_WPM..MorseSender.MAX_WPM) {
+            for (overall in MorseSender.MIN_WPM..character) {
+                val t = MorseTiming(overall, character)
+                val secs =
+                    10 * t.dit + 4 * t.dah + 9 * t.elementGap + 4 * t.characterGap + t.wordGap
+                assertEquals("$character/$overall wpm", 60.0 / overall, secs, 0.0001)
+                assertEquals(1.2 / character, t.dit, 0.0001)
+                assertTrue(t.characterGap > t.elementGap * 2.9)
+            }
         }
     }
 
     @Test
     fun audioDecodesBackToTheText() {
-        val text = "the quick brown fox, 1234567890, jumps over a lazy dog. ok?"
-        for (wpm in listOf(5, 12, 18, 25, 40)) {
-            val sender = MorseSender { text }
-            sender.wpm = wpm
+        val text = "the quick brown fox, 1234567890, jumps over a lazy dog. ok? k1abc/p"
+        for ((overall, character) in listOf(5 to 20, 8 to 20, 18 to 18, 12 to 25, 40 to 40)) {
+            val sender = MorseSender({ sendOnly(text) }, FakeSpeaker())
+            sender.overallWpm = overall
+            sender.characterWpm = character
             sender.enabled = true
-            val secs = 12.0 * 60 / wpm + 10     // more than one pass through the text
-            val decoded = decode(record(sender, secs), wpm)
-            assertTrue("at $wpm wpm: $decoded", decoded.startsWith("$text "))
+            val decoded = decode(record(sender, 16.0 * 60 / overall + 10), overall, character)
+            assertTrue("$character/$overall wpm: $decoded", decoded.startsWith("$text "))
         }
     }
 
     @Test
     fun speedChangesPartWayThrough() {
-        val sender = MorseSender { "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee" }
-        sender.wpm = 18
+        val sender = MorseSender({ sendOnly("e".repeat(50)) }, FakeSpeaker())
+        sender.overallWpm = 18
+        sender.characterWpm = 18
         sender.enabled = true
         val slow = runs(record(sender, 3.0))
-        sender.wpm = 36
+        sender.overallWpm = 36
         val fast = runs(record(sender, 3.0))
-        assertEquals(MorseTiming(18).characterGap, slow[4], 0.01)
-        assertEquals(MorseTiming(36).characterGap, fast[4], 0.01)
+        assertEquals(MorseTiming(18, 18).characterGap, slow[4], 0.01)
+        assertEquals(MorseTiming(36, 18).characterGap, fast[4], 0.01)
+    }
+
+    @Test
+    fun sendsThenPausesThenSpeaksThenSendsAgain() {
+        val speaker = FakeSpeaker(frames = rate)     // one second of speech
+        val phases = mutableListOf<Pair<Phase, String?>>()
+        val item = PracticeItem(
+            "t", listOf(
+                Step.Send("t"), Step.Pause(2.0), Step.Speak("tango"), Step.Pause(0.5),
+                Step.Send("t"), Step.Pause(1.5),
+            )
+        )
+        val sender = MorseSender({ item }, speaker, { phase, shown -> phases.add(phase to shown) })
+        sender.enabled = true
+        val lengths = runs(record(sender, 7.0))
+
+        val dah = MorseTiming(8, 20).dah
+        assertEquals(MorseSender.LEAD_IN_SECS, lengths[0], 0.01)
+        assertEquals(dah, lengths[1], 0.01)
+        assertEquals(2.0 + 1.0 + 0.5, lengths[2], 0.02)     // the guess, the answer, the gap
+        assertEquals(dah, lengths[3], 0.01)
+        assertEquals(1.5, lengths[4], 0.02)
+        assertEquals("tango", speaker.said[0])
+        assertEquals(
+            listOf(
+                Phase.LISTEN to null, Phase.GUESS to null, Phase.ANSWER to "t",
+                Phase.AGAIN to "t", Phase.LISTEN to null,
+            ), phases.take(5)
+        )
+    }
+
+    @Test
+    fun everyNewItemStartsWithABlip() {
+        val item = PracticeItem("t", listOf(Step.Blip, Step.Send("t"), Step.Pause(1.0)))
+        val sender = MorseSender({ item }, FakeSpeaker())
+        sender.enabled = true
+        val audio = record(sender, 4.0)
+        // Two notes that dip to silence between them, then a gap, then the Morse
+        val lengths = runs(audio).filter { it > 0.01 }
+        assertEquals(MorseSender.LEAD_IN_SECS, lengths[0], 0.02)
+        assertTrue(lengths[1] < 0.075 && lengths[2] < 0.075)
+        assertEquals(MorseSender.BLIP_GAP_SECS, lengths[3], 0.03)
+        assertEquals(MorseTiming(8, 20).dah, lengths[4], 0.01)
+        assertTrue((1 until audio.size).all { abs(audio[it] - audio[it - 1]) < 0.06f })
+
+        val practice = Practice(CharacterStats(), { "a sentence." })
+        Material.values().forEach {
+            assertEquals(Step.Blip, practice.nextItem(it, true).steps.first())
+        }
+    }
+
+    @Test
+    fun repeatAndSkip() {
+        val texts = ArrayDeque(listOf("tttt", "eeee", "iiii"))
+        val sender = MorseSender({ sendOnly(texts.removeFirst()) }, FakeSpeaker())
+        sender.overallWpm = 20
+        sender.enabled = true
+        fun firstCharacter() = decode(record(sender, 1.6), 20, 20).first()
+
+        assertEquals('t', firstCharacter())
+        sender.request(MorseSender.Request.REPEAT)
+        record(sender, 0.2)
+        assertEquals('t', firstCharacter())
+        assertEquals(2, texts.size)
+        sender.request(MorseSender.Request.SKIP)
+        record(sender, 0.2)
+        assertEquals('e', firstCharacter())
+        assertEquals(1, texts.size)
     }
 
     @Test
     fun switchingOffFinishesTheToneThenRestoresTheMusic() {
-        var passagesUsed = 0
-        val sender = MorseSender { passagesUsed++; "ttttttttttttttttttttt" }
+        var itemsUsed = 0
+        val speaker = FakeSpeaker()
+        val sender = MorseSender({ itemsUsed++; sendOnly("t".repeat(30)) }, speaker)
+        sender.overallWpm = 20
 
         // Off: the music is untouched
         assertTrue(record(sender, 0.5, music = 0.5f).all { it == 0.5f })
-        assertEquals(0, passagesUsed)
+        assertEquals(0, itemsUsed)
 
         sender.enabled = true
         val on = record(sender, 0.7, music = 0.5f)
@@ -117,22 +215,131 @@ class MorseTest {
         sender.enabled = false
         val off = record(sender, 1.5)
         val lastSound = off.indexOfLast { it != 0.0f }
-        assertTrue(lastSound < MorseTiming(18).dah * rate + 1)
+        assertTrue(lastSound < MorseTiming(20, 20).dah * rate + 1)
+        assertEquals(1, speaker.stops)
         assertTrue(record(sender, 0.1, music = 0.5f).all { it == 0.5f })
 
         // On again: something new
         sender.enabled = true
         record(sender, 0.1)
-        assertEquals(2, passagesUsed)
+        assertEquals(2, itemsUsed)
     }
 
     @Test
     fun toneHasNoClicks() {
-        val sender = MorseSender { "paris paris paris" }
+        val sender = MorseSender({ sendOnly("paris paris paris") }, FakeSpeaker())
         sender.enabled = true
         val audio = record(sender, 5.0)
-        // The steepest a 650Hz tone at this level gets between two samples is about 0.028
-        assertTrue((1 until audio.size).all { abs(audio[it] - audio[it - 1]) < 0.03f })
+        // The steepest a 650Hz tone at this level gets between two samples is about 0.042
+        assertTrue((1 until audio.size).all { abs(audio[it] - audio[it - 1]) < 0.045f })
+    }
+
+    @Test
+    fun drillCharactersDecode() {
+        for (c in ('a'..'z') + ('0'..'9') + listOf('?', '/')) {
+            val samples = MorseTone.renderCharacter(c, 20)
+            val audio = FloatArray(samples.size + rate) {
+                if (it < samples.size) samples[it] / 32767.0f else 0.0f
+            }
+            val padded = FloatArray(rate / 10) + audio
+            val lengths = runs(padded).drop(1)
+            val timing = MorseTiming(20, 20)
+            val code = lengths.filterIndexed { i, _ -> i % 2 == 0 }
+                .joinToString("") { if (it > timing.dit * 2) "-" else "." }
+            assertEquals(MorseCode.codeFor(c), code)
+        }
+    }
+
+    @Test
+    fun slowAndMissedCharactersComeUpMoreOften() {
+        val stats = CharacterStats()
+        for (c in 'a'..'z') repeat(4) { stats.recordRight(c, if (c == 'q') 1600 else 500) }
+        repeat(3) { stats.recordMiss('y') }
+        assertTrue(stats.weight('q') > 3 * stats.weight('a'))
+        assertTrue(stats.weight('y') > 2 * stats.weight('a'))
+        assertEquals(setOf('q', 'y'), stats.weakest(2).map { it.first }.toSet())
+
+        val practice = Practice(stats, { "" }, Random(1))
+        val counts = List(5000) { practice.nextCharacter(false) }.groupingBy { it }.eachCount()
+        assertEquals(26, counts.size)       // nothing is left out altogether
+        assertTrue(counts['q']!! > 3 * counts['a']!!)
+
+        // Words that use them are favoured too
+        val words = List(5000) { practice.nextItem(Material.WORDS, false).shown }
+        val withWeak = words.count { 'q' in it || 'y' in it } / 5000.0
+        val expected = PracticeText.WORDS.count { 'q' in it || 'y' in it } /
+                PracticeText.WORDS.size.toDouble()
+        assertTrue("$withWeak vs $expected", withWeak > 1.5 * expected)
+    }
+
+    @Test
+    fun wordsRarelyRepeatEvenAcrossRuns() {
+        val saved = mutableMapOf<Material, List<String>>()
+        val history = object : PracticeHistory {
+            override fun load(material: Material) = saved[material] ?: emptyList()
+            override fun save(material: Material, sent: List<String>) {
+                saved[material] = sent.toList()
+            }
+        }
+        val size = PracticeText.SHORT_WORDS.size
+        assertTrue("only $size words", size >= 600)
+
+        // Three runs, each starting afresh from what was saved
+        val heard = (1..3).flatMap { run ->
+            val practice = Practice(CharacterStats(), { "" }, Random(run), history)
+            List(250) { practice.nextItem(Material.SHORT_WORDS, true).shown }
+        }
+        val gaps = heard.indices.mapNotNull { i ->
+            heard.subList(0, i).lastIndexOf(heard[i]).takeIf { it >= 0 }?.let { i - it }
+        }
+        // An item sent again is taken out of the history, so gaps can run slightly short
+        assertTrue("shortest gap ${gaps.minOrNull()}", gaps.all { it >= 0.7 * size })
+    }
+
+    @Test
+    fun wordsWithWeakLettersComeBackSooner() {
+        val stats = CharacterStats()
+        for (c in 'a'..'z') repeat(4) { stats.recordRight(c, if (c in "qzjx") 3000 else 500) }
+        val practice = Practice(stats, { "" }, Random(3))
+        val heard = List(3000) { practice.nextItem(Material.SHORT_WORDS, true).shown }
+        val counts = heard.groupingBy { it }.eachCount()
+        fun average(words: List<String>) = words.sumOf { counts[it] ?: 0 }.toDouble() / words.size
+        val (weak, others) = PracticeText.SHORT_WORDS.partition { w -> w.any { it in "qzjx" } }
+        assertTrue("${average(weak)} vs ${average(others)}", average(weak) > 1.5 * average(others))
+        assertTrue(others.count { it in counts } > 0.95 * others.size)
+    }
+
+    @Test
+    fun statsSurviveSavingAndIgnoreJunk() {
+        val stats = CharacterStats()
+        stats.recordRight('q', 1234)
+        stats.recordRight('q', 1300)
+        stats.recordMiss('?')
+        stats.recordMiss('?')
+        val loaded = CharacterStats(stats.encode())
+        assertEquals(stats.weakest(5), loaded.weakest(5))
+        assertEquals(listOf('?' to null), loaded.weakest(1))
+        assertEquals(emptyList<Any>(), CharacterStats("junk : a:b:c:d x:1").weakest(5))
+    }
+
+    @Test
+    fun everyMaterialCanBeSentAndSpoken() {
+        val practice = Practice(CharacterStats(), { "a sentence." }, Random(2))
+        for (material in Material.values()) {
+            repeat(2000) {
+                val item = practice.nextItem(material, true)
+                val sent = item.steps.filterIsInstance<Step.Send>()
+                assertTrue(sent.isNotEmpty())
+                sent.forEach { step ->
+                    assertTrue(step.text, step.text.isNotBlank())
+                    assertTrue(
+                        step.text, step.text.all { it == ' ' || MorseCode.codeFor(it) != null })
+                }
+                assertEquals(1, item.steps.count { it is Step.Speak })
+            }
+        }
+        assertTrue(PracticeText.PHRASES.none { it.isBlank() })
+        assertEquals("kilo one alpha bravo charlie", Practice.spellPhonetically("k1abc"))
     }
 
     @Test
