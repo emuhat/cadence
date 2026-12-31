@@ -7,6 +7,9 @@ class CharacterStats(encoded: String = "") {
 
     private val _entries = mutableMapOf<Char, Entry>()
 
+    // Worked out when first needed, and again after anything is recorded
+    private val _weights = mutableMapOf<Char, Double>()
+
     init {
         // One "char:tries:ms:missRate" per character; ms is empty until there's a right answer
         encoded.split(' ').forEach { part ->
@@ -30,19 +33,23 @@ class CharacterStats(encoded: String = "") {
         val capped = ms.coerceIn(0, MAX_MS).toDouble()
         entry.ms = entry.ms?.let { it + SMOOTHING * (capped - it) } ?: capped
         entry.missRate -= SMOOTHING * entry.missRate
+        _weights.clear()
     }
 
     @Synchronized
     fun recordMiss(c: Char) {
         val entry = entryFor(c)
         entry.missRate += SMOOTHING * (1.0 - entry.missRate)
+        _weights.clear()
     }
 
     private fun entryFor(c: Char) = _entries.getOrPut(c) { Entry(0, null, 0.0) }.also { it.tries++ }
 
     /** How often to play this, relative to a typical character: about 1, and up to 7. */
     @Synchronized
-    fun weight(c: Char): Double {
+    fun weight(c: Char): Double = _weights.getOrPut(c) { workOutWeight(c) }
+
+    private fun workOutWeight(c: Char): Double {
         val entry = _entries[c] ?: return 1.0
         val typical = typicalMs()
         val ms = entry.ms
@@ -50,9 +57,17 @@ class CharacterStats(encoded: String = "") {
         return (slowness * slowness).coerceIn(0.5, 4.0) + 3.0 * entry.missRate
     }
 
+    @Synchronized
     fun weight(text: String): Double {
-        val letters = text.filter { it != ' ' }
-        return if (letters.isEmpty()) 1.0 else letters.sumOf { weight(it) } / letters.length
+        var total = 0.0
+        var count = 0
+        for (c in text) {
+            if (c != ' ') {
+                total += weight(c)
+                count++
+            }
+        }
+        return if (count == 0) 1.0 else total / count
     }
 
     /** The characters most in need of work, worst first, with their time if there is one. */

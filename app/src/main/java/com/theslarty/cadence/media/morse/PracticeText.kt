@@ -3,7 +3,7 @@ package com.theslarty.cadence.media.morse
 object PracticeText {
     private fun words(text: String) = text.split(Regex("\\s+")).filter { it.isNotEmpty() }
 
-    val WORDS = words(
+    private val BASIC_WORDS = words(
         """
         the of and a to in is you that it he was for on are as with his they i at be this have
         from or one had by word but not what all were we when your can said there use an each
@@ -24,9 +24,9 @@ object PracticeText {
         watch far really almost let above girl sometimes mountain cut young talk soon list song
         being leave family quick box zero just six fox jump yes quiet key week extra
         """
-    ).distinct()
+    )
 
-    val SHORT_WORDS = (WORDS.filter { it.length in 2..4 } + words(
+    val SHORT_WORDS = (BASIC_WORDS.filter { it.length in 2..4 } + words(
         """
         am oh ok hi ace act age ago aid aim ant arc arm art ash ate awe axe bag bar bat bay bed
         bee bet bid bin bit bow bun bus buy cab cap cat cob cow cub cup dad dam den dew dig dim
@@ -69,6 +69,67 @@ object PracticeText {
         wipe wire wise wish wolf wood wool wore wrap yard yarn yeah yell zero zone
         """
     )).distinct()
+
+    val LONGER_WORDS = (BASIC_WORDS.filter { it.length in 5..8 } + words(
+        """
+        about above across action active actual address advice afraid after again against agree
+        ahead allow almost alone along already although always amount ancient angle animal
+        another answer antenna anyone anything apart apple arrive article asleep autumn average
+        awake aware balance basket beach because become before begin behind believe below bench
+        beside better between beyond bicycle birthday blanket board border borrow bottle bottom
+        bought branch bread break bridge bright bring broken brother brought brown brush build
+        building business butter button camera camping cannot captain careful carry castle catch
+        caught center central century certain chair chance change channel cheese chicken
+        children choice choose circle class clean clear climb clock close clothes cloud coast
+        coffee collect college color column common company complete computer connect consider
+        contact contain continue control cookie copper corner correct cotton could count country
+        couple course cousin cover cream create cross crowd current curtain dance daughter
+        decide degree deliver depend describe desert design detail develop dinner direct
+        discover distance doctor dollar double doubt dream dress drink drive during early earth
+        easily eight either electric eleven empty energy engine enjoy enough enter equal evening
+        event every everyone exact example except excited exercise expect explain express family
+        famous farmer father favorite feather february fence field fifteen figure final finger
+        finish first flight floor flower follow football foreign forest forget forward found
+        fourth fresh friday friend front frozen fruit future garden general gentle giant glass
+        going golden grand grass great green ground group grown guess guitar habit hammer handle
+        happen happy hardly having health heard heart heavy height hello history holiday honest
+        horse hotel house however human hundred hungry hurry husband imagine inside instead
+        interest island itself january journey juice jumped jungle kettle kitchen knock known
+        ladder language large later laugh leader learn least leather leave lemon length lesson
+        letter level library light listen little local longer lovely lucky lunch machine magic
+        manage maple march market matter maybe measure member message metal method middle might
+        minute mirror modern moment monday money monkey month morning mother motor mountain
+        mouse mouth movie museum music myself narrow nation natural nature nearly needle
+        neighbor neither never night nobody normal north nothing notice number object ocean
+        offer office often older onion online opinion orange order other outside owner package
+        paint paper parent party pattern peace pencil people pepper perfect perhaps person phone
+        photo piano picture piece pilot place plain plane planet plant plate player please
+        plenty pocket point polite popular portable position possible potato power practice
+        present pretty price print private probably problem produce program promise proper
+        protect provide public purple purpose quarter question quick quiet quite rabbit radio
+        railway rather reach ready really reason receive recent record region remain remember
+        repeat reply report require result return right river robin rocket round route runner
+        running safety salad sample sandwich saturday scale school science score season second
+        secret section seven several shade shadow shake shape share sharp sheep shelf shine
+        shirt short should shoulder shout shower signal silent silver similar simple since
+        single sister sitting sixteen sleep slowly small smart smile smooth snack social
+        somebody someone sorry sound south space speak special speech speed spell spend spoke
+        spoon sport spread spring square stairs stand start station stayed steady steam steel
+        still stone store storm story straight strange stream street string strong student study
+        subject sudden sugar suggest summer summit sunday sunny sunrise supper support suppose
+        surface surprise sweater sweet swimming system table taken talking teach teacher tennis
+        thank their there these thick thing think third thirteen thirty those thought thousand
+        three through thursday ticket tiger today together tomato tomorrow tonight tooth total
+        touch toward towel tower track traffic train transmit travel treat trouble truck trust
+        truth tuesday turkey turned twelve twenty twice under until upper usual usually valley
+        value various vehicle village visit visitor voice volume waiting walked walking wallet
+        warning watch water weather weekend weight welcome western wheel where whether which
+        while whisper white whole window winter within without woman wonder wooden worker world
+        worry worth would write writing wrong yellow young yourself
+        """
+    )).distinct()
+
+    val WORDS = (BASIC_WORDS + SHORT_WORDS + LONGER_WORDS).distinct()
 
     /** What's sent, and what to say for it. */
     val ON_AIR = linkedMapOf(
@@ -136,67 +197,4 @@ object PracticeText {
         "az" to "A Z, Arizona", "ut" to "U T, Utah", "ca" to "C A, California",
         "or" to "O R, Oregon", "wa" to "W A, Washington",
     )
-
-    val PHRASES = """
-        in the morning
-        how are you
-        at the end
-        on the way home
-        a cup of tea
-        one more time
-        out of the box
-        up the hill
-        by the river
-        see you later
-        good to hear
-        all day long
-        over and over
-        what is the time
-        i will be there
-        it was a good run
-        down the road
-        next to the house
-        back in an hour
-        this is the one
-        going for a walk
-        rain all day here
-        sun is out now
-        we had a good time
-        the dog is asleep
-        just in time
-        a very quick lunch
-        five more minutes
-        not too bad
-        time to go
-        thanks for the call
-        name is tom
-        my name is ann
-        ur rst 599
-        ur 5nn 5nn
-        tnx for call
-        tu es 73
-        cq cq cq de
-        cq pota de
-        cq sota de
-        hw cpy?
-        pse agn
-        ur name?
-        qth is maine
-        qth is ohio
-        rig is qrp
-        pwr is 5 watts
-        ant is a dipole
-        ant is a long wire
-        wx is sunny
-        wx hr is cold
-        wx is rain
-        gm es tnx
-        fb om 73
-        qrz de
-        gl es 73
-        cul 73
-        good luck in the test
-        solid copy here
-        first time in the park
-    """.trimIndent().lines()
 }

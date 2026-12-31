@@ -1,0 +1,4 @@
+Most of the phrases in morse_phrases.txt are sentences from Tatoeba
+(https://tatoeba.org), by its contributors, used under CC BY 2.0
+(https://creativecommons.org/licenses/by/2.0/). They have been selected,
+put into lower case and had punctuation removed.

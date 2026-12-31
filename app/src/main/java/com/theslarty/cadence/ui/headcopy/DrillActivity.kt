@@ -3,11 +3,14 @@ package com.theslarty.cadence.ui.headcopy
 import android.content.res.ColorStateList
 import android.media.AudioAttributes
 import android.media.AudioFormat
+import android.media.AudioTimestamp
 import android.media.AudioTrack
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
+import android.view.MotionEvent
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
@@ -26,7 +29,7 @@ class DrillActivity : AppCompatActivity() {
     private lateinit var binding: ActivityDrillBinding
     private val trainer get() = DataManager.shared.sessionPlayer.morse
     // Not the trainer's own, which belongs to the audio thread
-    private val _practice by lazy { Practice(trainer.stats, { "" }) }
+    private val _practice by lazy { Practice(trainer.stats, { "" }, { "" }) }
     private val _handler = Handler(Looper.getMainLooper())
     private val _keys = mutableMapOf<Char, Button>()
 
@@ -35,7 +38,13 @@ class DrillActivity : AppCompatActivity() {
 
     // The character waiting for an answer, or null between characters
     private var _waitingFor: Char? = null
-    private var _soundEndsAt = 0L
+    private var _soundFrames = 0
+    private var _soundEndsAtEstimate = 0L
+    private var _replayed = false
+
+    // A replayed character isn't scored, so it's asked again a little later instead
+    private var _askAgain: Char? = null
+    private var _askAgainIn = 0
     private var _timeoutsInARow = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,6 +55,7 @@ class DrillActivity : AppCompatActivity() {
 
         buildKeys()
         binding.drillStartStop.setOnClickListener { if (_running) stop() else start() }
+        binding.drillReplay.setOnClickListener { replay() }
         stop()
     }
 
@@ -56,7 +66,7 @@ class DrillActivity : AppCompatActivity() {
 
     private fun buildKeys() {
         val rows = if (trainer.allCharacters) {
-            listOf("1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm?/")
+            listOf("1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm.?/")
         } else {
             listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
         }
@@ -73,7 +83,11 @@ class DrillActivity : AppCompatActivity() {
                 key.minWidth = 0
                 key.minimumWidth = 0
                 key.setPadding(0, 0, 0, 0)
-                key.setOnClickListener { answered(c) }
+                // Answer on touching the key, not on letting go, and with the time it was touched
+                key.setOnTouchListener { view, event ->
+                    if (event.actionMasked == MotionEvent.ACTION_DOWN) answered(c, event.eventTime)
+                    view.onTouchEvent(event)
+                }
                 val params = LinearLayout.LayoutParams(0, (64 * density).toInt(), 1f)
                 val margin = (2 * density).toInt()
                 params.setMargins(margin, 0, margin, 0)
@@ -87,6 +101,7 @@ class DrillActivity : AppCompatActivity() {
     private fun start() {
         _running = true
         _timeoutsInARow = 0
+        _askAgain = null
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         binding.drillStartStop.text = "Stop"
         binding.drillResult.text = ""
@@ -97,6 +112,7 @@ class DrillActivity : AppCompatActivity() {
     private fun stop() {
         _running = false
         _waitingFor = null
+        binding.drillReplay.isEnabled = false
         _handler.removeCallbacksAndMessages(null)
         releaseTrack()
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -109,13 +125,43 @@ class DrillActivity : AppCompatActivity() {
     private fun playNext() {
         colorKeys()
         binding.drillResult.text = ""
-        val c = _practice.nextCharacter(trainer.allCharacters)
-        _waitingFor = c
-        _soundEndsAt = SystemClock.elapsedRealtime() + play(c)
-        _handler.postDelayed({ timedOut() }, _soundEndsAt - SystemClock.elapsedRealtime() + TIMEOUT_MS)
+        val again = _askAgain
+        val c = if (again != null && _askAgainIn-- <= 0) {
+            _askAgain = null
+            again
+        } else {
+            _practice.nextCharacter(trainer.allCharacters)
+        }
+        _replayed = false
+        ask(c)
     }
 
-    private fun answered(tapped: Char) {
+    private fun ask(c: Char) {
+        Log.d("LIZARD", "Drill asks $c, replayed $_replayed")
+        _waitingFor = c
+        binding.drillReplay.isEnabled = true
+        _handler.postDelayed({ timedOut() }, play(c) + TIMEOUT_MS)
+    }
+
+    private fun replay() {
+        val c = _waitingFor ?: return
+        _replayed = true
+        _timeoutsInARow = 0
+        _handler.removeCallbacksAndMessages(null)
+        ask(c)
+    }
+
+    /** When the sound finished coming out of the speaker, on the same clock as touch events. */
+    private fun soundEndedAt(): Long {
+        val timestamp = AudioTimestamp()
+        if (_track?.getTimestamp(timestamp) != true || timestamp.framePosition <= 0) {
+            return _soundEndsAtEstimate
+        }
+        val framesToEnd = _soundFrames - timestamp.framePosition
+        return timestamp.nanoTime / 1_000_000 + framesToEnd * 1000 / Settings.supportedSampleRate
+    }
+
+    private fun answered(tapped: Char, touchedAt: Long) {
         val c = _waitingFor ?: return
         _timeoutsInARow = 0
         if (tapped != c) {
@@ -124,11 +170,13 @@ class DrillActivity : AppCompatActivity() {
         }
 
         // Answering before the last dit has finished counts as instant
-        val ms = (SystemClock.elapsedRealtime() - _soundEndsAt).coerceAtLeast(0)
-        trainer.stats.recordRight(c, ms)
+        val ms = (touchedAt - soundEndedAt()).coerceAtLeast(0)
+        Log.d("LIZARD", "Drill $c: $ms ms, ${touchedAt - _soundEndsAtEstimate} without latency")
+        if (!_replayed) trainer.stats.recordRight(c, ms)
         finishCharacter()
         colorKey(c, R.color.npc_green)
-        binding.drillResult.text = "${c.uppercase()}  ${formatSecs(ms)}"
+        binding.drillResult.text =
+            c.uppercase() + "  " + if (_replayed) "(replayed)" else formatSecs(ms)
         _handler.postDelayed({ playNext() }, NEXT_DELAY_MS)
     }
 
@@ -145,7 +193,7 @@ class DrillActivity : AppCompatActivity() {
 
     /** Shows the right answer and plays it again, so the sound goes with the letter. */
     private fun missed(c: Char, tapped: Char?) {
-        trainer.stats.recordMiss(c)
+        if (!_replayed) trainer.stats.recordMiss(c)
         finishCharacter()
         tapped?.let { colorKey(it, R.color.crayola) }
         colorKey(c, R.color.npc_green)
@@ -157,7 +205,12 @@ class DrillActivity : AppCompatActivity() {
     }
 
     private fun finishCharacter() {
+        if (_replayed) {
+            _askAgain = _waitingFor
+            _askAgainIn = ASK_AGAIN_AFTER
+        }
         _waitingFor = null
+        binding.drillReplay.isEnabled = false
         _handler.removeCallbacksAndMessages(null)
         trainer.saveStats()
         updateStats()
@@ -167,7 +220,9 @@ class DrillActivity : AppCompatActivity() {
     private fun play(c: Char): Long {
         releaseTrack()
         val rate = Settings.supportedSampleRate
-        val samples = MorseTone.renderCharacter(c, trainer.characterWpm)
+        val sound = MorseTone.renderCharacter(c, trainer.characterWpm)
+        // Silence afterwards keeps the track running, so that it can say when the sound ended
+        val samples = sound.copyOf(sound.size + (rate * (TIMEOUT_MS + 500) / 1000).toInt())
         val track = AudioTrack.Builder()
             .setAudioAttributes(
                 AudioAttributes.Builder()
@@ -188,7 +243,10 @@ class DrillActivity : AppCompatActivity() {
         track.write(samples, 0, samples.size)
         track.play()
         _track = track
-        return samples.size * 1000L / rate
+        _soundFrames = sound.size
+        val soundMs = sound.size * 1000L / rate
+        _soundEndsAtEstimate = SystemClock.uptimeMillis() + soundMs
+        return soundMs
     }
 
     private fun releaseTrack() {
@@ -221,5 +279,6 @@ class DrillActivity : AppCompatActivity() {
         private const val AFTER_MISS_MS = 1000L
         private const val TIMEOUT_MS = 5000L
         private const val MAX_TIMEOUTS = 3
+        private const val ASK_AGAIN_AFTER = 2
     }
 }

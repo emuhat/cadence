@@ -15,14 +15,27 @@ class MorseTrainer(context: Context) {
     private val _prefs = _context.getSharedPreferences("morse", Context.MODE_PRIVATE)
     private val _mainThreadHandler = Handler(Looper.getMainLooper())
 
-    private val _sentences by lazy {
-        val lines = _context.assets.open(PASSAGES_ASSET).bufferedReader().use { it.readLines() }
-        PassageDeck(
-            lines.filter { it.isNotBlank() },
-            seed = _prefs.getLong(PREF_SEED, Random.nextLong()),
-            position = _prefs.getInt(PREF_POSITION, 0),
+    // Text that's dealt from a file, carrying on from the same place next time
+    private inner class SavedDeck(asset: String, private val prefix: String) {
+        private val _deck = PassageDeck(
+            _context.assets.open(asset).bufferedReader().use { it.readLines() }
+                .filter { it.isNotBlank() },
+            seed = _prefs.getLong(prefix + PREF_SEED, Random.nextLong()),
+            position = _prefs.getInt(prefix + PREF_POSITION, 0),
         )
+
+        fun next(): String {
+            val text = _deck.next()
+            _prefs.edit()
+                .putLong(prefix + PREF_SEED, _deck.seed)
+                .putInt(prefix + PREF_POSITION, _deck.position)
+                .apply()
+            return text
+        }
     }
+
+    private val _sentences by lazy { SavedDeck("morse_passages.txt", "passage") }
+    private val _phrases by lazy { SavedDeck("morse_phrases.txt", "phrase") }
 
     private val _speaker by lazy { SpokenAnswers(_context) }
     private var _sessionGain = 1.0f
@@ -44,7 +57,9 @@ class MorseTrainer(context: Context) {
             _prefs.edit().putString(PREF_SENT + material.name, sent.joinToString("\n")).apply()
         }
     }
-    private val _practice = Practice(stats, ::nextSentence, history = _history)
+    private val _practice = Practice(
+        stats, { _sentences.next() }, { _phrases.next() }, history = _history
+    )
 
     val sender = MorseSender(
         { _practice.nextItem(material, allCharacters) }, _lazySpeaker, ::onPhase
@@ -69,12 +84,13 @@ class MorseTrainer(context: Context) {
         ?: Material.SHORT_WORDS
         set(value) {
             if (field == value) return
+            if (enabled) prepare(value)
             field = value
             _prefs.edit().putString(PREF_MATERIAL, value.name).apply()
             sender.request(MorseSender.Request.SKIP)
         }
 
-    /** Whether single characters include numbers, ? and /, as well as letters. */
+    /** Whether single characters include numbers, period, ? and /, as well as letters. */
     @Volatile
     var allCharacters = _prefs.getBoolean(PREF_ALL_CHARACTERS, true)
         set(value) {
@@ -98,9 +114,7 @@ class MorseTrainer(context: Context) {
     fun start(overSession: Boolean) {
         if (enabled) return
         _speaker.volume = if (overSession) _sessionGain else 1.0f
-        if (material == Material.SENTENCES) {
-            _sentences      // load the text here, rather than on the audio thread
-        }
+        prepare(material)
         if (!overSession && !_player.start()) return
         answer = null
         phase = Phase.LISTEN
@@ -166,25 +180,24 @@ class MorseTrainer(context: Context) {
         }
     }
 
-    private fun nextSentence(): String {
-        val sentence = _sentences.next()
-        _prefs.edit()
-            .putLong(PREF_SEED, _sentences.seed)
-            .putInt(PREF_POSITION, _sentences.position)
-            .apply()
-        return sentence
+    /** Loads any text this needs, so that the audio thread doesn't have to. */
+    private fun prepare(material: Material) {
+        when (material) {
+            Material.SENTENCES -> _sentences
+            Material.PHRASES -> _phrases
+            else -> {}
+        }
     }
 
     companion object {
-        private const val PASSAGES_ASSET = "morse_passages.txt"
         private const val PREF_OVERALL_WPM = "overall_wpm"
         private const val PREF_CHARACTER_WPM = "character_wpm"
         private const val PREF_MATERIAL = "material"
         private const val PREF_ALL_CHARACTERS = "all_characters"
         private const val PREF_STATS = "character_stats"
         private const val PREF_SENT = "sent_"
-        private const val PREF_SEED = "passage_seed"
-        private const val PREF_POSITION = "passage_position"
+        private const val PREF_SEED = "_seed"
+        private const val PREF_POSITION = "_position"
     }
 }
 

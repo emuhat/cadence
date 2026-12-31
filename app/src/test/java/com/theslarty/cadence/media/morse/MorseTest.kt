@@ -87,6 +87,8 @@ class MorseTest {
     private fun sendOnly(text: String) =
         PracticeItem(text, listOf(Step.Send(text), Step.Pause(3.0)))
 
+    private val phrases = File("src/main/assets/morse_phrases.txt").readLines()
+
     @Test
     fun parisTakesTheRightTimeAtEverySpeed() {
         // "PARIS " has 10 dits, 4 dahs, 9 element gaps, 4 character gaps and 1 word gap
@@ -171,7 +173,7 @@ class MorseTest {
         assertEquals(MorseTiming(8, 20).dah, lengths[4], 0.01)
         assertTrue((1 until audio.size).all { abs(audio[it] - audio[it - 1]) < 0.06f })
 
-        val practice = Practice(CharacterStats(), { "a sentence." })
+        val practice = Practice(CharacterStats(), { "a sentence." }, { "a phrase" })
         Material.values().forEach {
             assertEquals(Step.Blip, practice.nextItem(it, true).steps.first())
         }
@@ -236,7 +238,7 @@ class MorseTest {
 
     @Test
     fun drillCharactersDecode() {
-        for (c in ('a'..'z') + ('0'..'9') + listOf('?', '/')) {
+        for (c in ('a'..'z') + ('0'..'9') + listOf('.', '?', '/')) {
             val samples = MorseTone.renderCharacter(c, 20)
             val audio = FloatArray(samples.size + rate) {
                 if (it < samples.size) samples[it] / 32767.0f else 0.0f
@@ -259,7 +261,7 @@ class MorseTest {
         assertTrue(stats.weight('y') > 2 * stats.weight('a'))
         assertEquals(setOf('q', 'y'), stats.weakest(2).map { it.first }.toSet())
 
-        val practice = Practice(stats, { "" }, Random(1))
+        val practice = Practice(stats, { "" }, { "a phrase" }, Random(1))
         val counts = List(5000) { practice.nextCharacter(false) }.groupingBy { it }.eachCount()
         assertEquals(26, counts.size)       // nothing is left out altogether
         assertTrue(counts['q']!! > 3 * counts['a']!!)
@@ -286,7 +288,7 @@ class MorseTest {
 
         // Three runs, each starting afresh from what was saved
         val heard = (1..3).flatMap { run ->
-            val practice = Practice(CharacterStats(), { "" }, Random(run), history)
+            val practice = Practice(CharacterStats(), { "" }, { "a phrase" }, Random(run), history)
             List(250) { practice.nextItem(Material.SHORT_WORDS, true).shown }
         }
         val gaps = heard.indices.mapNotNull { i ->
@@ -300,13 +302,63 @@ class MorseTest {
     fun wordsWithWeakLettersComeBackSooner() {
         val stats = CharacterStats()
         for (c in 'a'..'z') repeat(4) { stats.recordRight(c, if (c in "qzjx") 3000 else 500) }
-        val practice = Practice(stats, { "" }, Random(3))
+        val practice = Practice(stats, { "" }, { "a phrase" }, Random(3))
         val heard = List(3000) { practice.nextItem(Material.SHORT_WORDS, true).shown }
         val counts = heard.groupingBy { it }.eachCount()
         fun average(words: List<String>) = words.sumOf { counts[it] ?: 0 }.toDouble() / words.size
         val (weak, others) = PracticeText.SHORT_WORDS.partition { w -> w.any { it in "qzjx" } }
         assertTrue("${average(weak)} vs ${average(others)}", average(weak) > 1.5 * average(others))
         assertTrue(others.count { it in counts } > 0.95 * others.size)
+    }
+
+    @Test
+    fun phrasesKeepComingUpNew() {
+        assertTrue("only ${phrases.size}", phrases.size > 5000)
+        assertEquals(phrases.size, phrases.toSet().size)
+        val deck = PassageDeck(phrases, seed = 5, position = 0)
+        val practice = Practice(CharacterStats(), { "" }, { deck.next() }, Random(5))
+        val items = List(2000) { practice.nextItem(Material.PHRASES, true) }
+        val texts = items.map { it.shown }
+        val everyday = texts.filter { it in phrases }
+        val calls = texts.count { t -> Regex("\\b[a-z]{1,2}[0-9][a-z]{2,3}\\b") in t }
+        val heard = mutableSetOf<String>()
+        val repeats = texts.take(300).count { !heard.add(it) }
+        println("PHRASES ${everyday.size} everyday, $calls callsigns, of 2000; $repeats repeats in 300")
+        println("  " + items.takeLast(40).joinToString("\n  ") {
+            "${it.shown}  =>  ${it.steps.filterIsInstance<Step.Speak>().first().text}"
+        })
+        assertEquals(everyday.size, everyday.toSet().size)      // never the same one twice
+        assertTrue("$repeats repeats", repeats < 10)
+        assertTrue("$calls callsigns", calls in 80..240)
+    }
+
+    @Test
+    fun someCqsAreSentInFull() {
+        val ham = HamPhrases(Random(7))
+        val cqs = List(3000) { ham.makeUp() }.filter { it.text.startsWith("cq ") }
+        val full = cqs.filter { Regex(" (\\S+) \\1( k)?$") in it.text }
+        println("CQS ${full.size} in full of ${cqs.size}")
+        cqs.take(14).forEach { println("  ${it.text}  =>  ${it.spoken}") }
+        assertTrue("${full.size} of ${cqs.size}", full.size in cqs.size / 3..cqs.size * 2 / 3)
+        full.forEach {
+            assertEquals(it.text, "test" !in it.text, it.text.endsWith(" k"))
+            assertEquals(it.text, "test" !in it.text, it.spoken.endsWith(", go ahead"))
+        }
+    }
+
+    @Test
+    fun pickingAWordIsQuickEnoughForTheAudioThread() {
+        val stats = CharacterStats()
+        for (c in ('a'..'z') + ('0'..'9')) repeat(4) { stats.recordRight(c, 500L + c.code) }
+        val practice = Practice(stats, { "" }, { "a phrase" }, Random(4))
+        val times = List(1500) {
+            val start = System.nanoTime()
+            practice.nextItem(Material.WORDS, true)
+            (System.nanoTime() - start) / 1e6
+        }.drop(500).sorted()
+        println("PICK median ${times[500]} ms, 99% ${times[990]} ms")
+        // One audio buffer is about 23ms, and a phone is several times slower than this
+        assertTrue("median ${times[500]} ms", times[500] < 1.0)
     }
 
     @Test
@@ -324,7 +376,7 @@ class MorseTest {
 
     @Test
     fun everyMaterialCanBeSentAndSpoken() {
-        val practice = Practice(CharacterStats(), { "a sentence." }, Random(2))
+        val practice = Practice(CharacterStats(), { "a sentence." }, { "a phrase" }, Random(2))
         for (material in Material.values()) {
             repeat(2000) {
                 val item = practice.nextItem(material, true)
@@ -338,7 +390,14 @@ class MorseTest {
                 assertEquals(1, item.steps.count { it is Step.Speak })
             }
         }
-        assertTrue(PracticeText.PHRASES.none { it.isBlank() })
+        (HamPhrases.SAYINGS.keys + phrases).forEach { text ->
+            assertTrue(text, text.isNotBlank() && text.trim() == text)
+            assertTrue(text, text.all { it == ' ' || MorseCode.codeFor(it) != null })
+        }
+        assertTrue("only ${PracticeText.LONGER_WORDS.size}", PracticeText.LONGER_WORDS.size > 500)
+        assertTrue(PracticeText.LONGER_WORDS.all { it.length in 5..8 })
+        assertTrue(PracticeText.WORDS.containsAll(PracticeText.SHORT_WORDS))
+        assertEquals("period", Practice.spokenCharacter('.'))
         assertEquals("kilo one alpha bravo charlie", Practice.spellPhonetically("k1abc"))
     }
 

@@ -5,6 +5,7 @@ import kotlin.random.Random
 enum class Material(val label: String) {
     CHARACTERS("Single characters"),
     SHORT_WORDS("Short words"),
+    LONGER_WORDS("Longer words"),
     WORDS("Common words"),
     ON_AIR("On-air words"),
     CALLSIGNS("Callsigns"),
@@ -28,9 +29,12 @@ interface PracticeHistory {
 class Practice(
     private val stats: CharacterStats,
     private val nextSentence: () -> String,
+    private val nextPhrase: () -> String,
     private val random: Random = Random.Default,
     private val history: PracticeHistory = PracticeHistory.None,
 ) {
+    private val _ham = HamPhrases(random)
+    private val _hand = mutableListOf<String>()
     private val _sent = mutableMapOf<Material, MutableList<String>>()
 
     fun nextCharacter(allCharacters: Boolean): Char =
@@ -45,13 +49,17 @@ class Practice(
         }
 
         Material.SHORT_WORDS -> pick(Material.SHORT_WORDS, PracticeText.SHORT_WORDS).let { item(it, it, 2.0) }
+        Material.LONGER_WORDS -> pick(Material.LONGER_WORDS, PracticeText.LONGER_WORDS).let {
+            item(it, it, 2.0)
+        }
+
         Material.WORDS -> pick(Material.WORDS, PracticeText.WORDS).let { item(it, it, 2.0) }
         Material.ON_AIR -> pick(Material.ON_AIR, ON_AIR_TERMS).let {
             item(it, PracticeText.ON_AIR.getValue(it), 2.0)
         }
 
-        Material.CALLSIGNS -> randomCallsign().let { item(it, spellPhonetically(it), 2.5) }
-        Material.PHRASES -> pick(Material.PHRASES, PracticeText.PHRASES).let { item(it, it, 2.5) }
+        Material.CALLSIGNS -> randomCallsign(random).let { item(it, spellPhonetically(it), 2.5) }
+        Material.PHRASES -> choosePhrase().let { item(it.text, it.spoken, 2.5) }
 
         // Too long to be worth sending twice
         Material.SENTENCES -> nextSentence().let {
@@ -101,27 +109,31 @@ class Practice(
         return picked
     }
 
-    private fun randomCallsign(): String {
-        val letters = ('a'..'z').toList()
-        // Mostly US calls, weighted towards the common 1x2, 1x3 and 2x3 shapes
-        val prefix = when (random.nextInt(10)) {
-            in 0..5 -> listOf("k", "n", "w").random(random)
-            in 6..8 -> listOf("a", "k", "n", "w").random(random).let {
-                it + if (it == "a") ('a'..'g').random(random) else letters.random(random)
-            }
-            else -> listOf("ve", "va", "g", "m", "dl", "ea", "f", "i", "ja", "on").random(random)
+    /** Two in three are everyday phrases, and the rest are ham radio. */
+    private fun choosePhrase(): HamPhrases.Phrase = when (random.nextInt(15)) {
+        in 0..9 -> HamPhrases.Phrase(everydayPhrase())
+        in 10..12 -> _ham.makeUp()
+        else -> pick(Material.PHRASES, HAM_SAYINGS).let {
+            HamPhrases.Phrase(it, HamPhrases.SAYINGS.getValue(it))
         }
-        val suffixLength = if (random.nextInt(4) == 0) 2 else 3
-        val suffix = (1..suffixLength).map { letters.random(random) }.joinToString("")
-        return prefix + random.nextInt(10) + suffix
+    }
+
+    /** Plays the one from the hand that most needs work, more or less, and deals another. */
+    private fun everydayPhrase(): String {
+        while (_hand.size < HAND_SIZE) _hand.add(nextPhrase())
+        val played = _hand.maxByOrNull { stats.weight(it) * random.nextDouble(0.5, 1.0) }!!
+        _hand.remove(played)
+        return played
     }
 
     companion object {
         private const val REST_SHARE = 0.75
         private const val MIN_REST = 2.0
+        private const val HAND_SIZE = 5
 
         val LETTERS = ('a'..'z').map { it.toString() }
-        val EXTRAS = ('0'..'9').map { it.toString() } + listOf("?", "/")
+        val EXTRAS = ('0'..'9').map { it.toString() } + listOf(".", "?", "/")
+        private val HAM_SAYINGS = HamPhrases.SAYINGS.keys.toList()
         private val ON_AIR_TERMS = PracticeText.ON_AIR.keys.toList()
 
         private val PHONETICS = listOf(
@@ -136,9 +148,25 @@ class Practice(
         private fun phonetic(c: Char): String = when (c) {
             in 'a'..'z' -> PHONETICS[c - 'a']
             in '0'..'9' -> DIGITS[c - '0']
+            '.' -> "period"
             '?' -> "question mark"
             '/' -> "slash"
             else -> c.toString()
+        }
+
+        fun randomCallsign(random: Random): String {
+            val letters = ('a'..'z').toList()
+            // Mostly US calls, weighted towards the common 1x2, 1x3 and 2x3 shapes
+            val prefix = when (random.nextInt(10)) {
+                in 0..5 -> listOf("k", "n", "w").random(random)
+                in 6..8 -> listOf("a", "k", "n", "w").random(random).let {
+                    it + if (it == "a") ('a'..'g').random(random) else letters.random(random)
+                }
+                else -> listOf("ve", "va", "g", "m", "dl", "ea", "f", "i", "ja", "on").random(random)
+            }
+            val suffixLength = if (random.nextInt(4) == 0) 2 else 3
+            val suffix = (1..suffixLength).map { letters.random(random) }.joinToString("")
+            return prefix + random.nextInt(10) + suffix
         }
 
         fun spokenCharacter(c: Char): String =

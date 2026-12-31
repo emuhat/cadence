@@ -22,12 +22,30 @@
         android:padding="8dp"
         android:textSize="16sp" />
 
-    <Button
-        android:id="@+id/drill_start_stop"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="72dp"
-        android:textSize="22sp"
-        app:backgroundTint="@color/npc_green" />
+        android:layout_height="80dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/drill_start_stop"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="5dp"
+            android:layout_weight="1"
+            android:textSize="22sp"
+            app:backgroundTint="@color/npc_green" />
+
+        <Button
+            android:id="@+id/drill_replay"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="5dp"
+            android:layout_weight="1"
+            android:text="Replay"
+            android:textSize="22sp"
+            app:backgroundTint="@color/npc_blue" />
+    </LinearLayout>
 
     <LinearLayout
         android:id="@+id/drill_keys"
